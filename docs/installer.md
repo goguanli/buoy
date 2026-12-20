@@ -53,7 +53,9 @@ rem 卸载：
 
 ## 应用内更新
 
-「设置 › 关于 › 检查更新」会读取 `update/latest.json`，与当前版本比较；有新版时按清单里的 `url`、`mirrors` 顺序依次尝试下载安装包到 `%TEMP%\Buoy-update`，每个源下载后都会校验 SHA-256，某源失败或校验不符会自动切换到下一个源，全部失败才报错。校验通过后静默调起安装器（`/VERYSILENT /CLOSEAPPLICATIONS /RELAUNCH=1`），装完自动重启。失败只提示，不会改动当前版本；安装前会把数据库备份到 `%APPDATA%\Buoy\backups\pre-update-<时间>`。
+应用启动约 2 秒后会静默检查一次更新清单：发现比当前版本更高、且未被跳过的新版本时弹出主题化提醒，可选择「立即更新」「稍后提醒」或「跳过此版本」。跳过只针对当前版本（保存在本机设置 `update.skipped-version`），出现更高版本时仍会提醒；启动检测失败或已是最新版本时不打扰，设置页的手动「检查更新」始终可用。
+
+清单读取按 `https://gitee.com/goguanli/buoy/raw/master/update/latest.json`、`https://raw.githubusercontent.com/goguanli/buoy/master/update/latest.json` 顺序尝试，任一源成功即停止。下载时按清单里的 `url`、`mirrors` 顺序依次尝试安装包到 `%TEMP%\Buoy-update`，每个源下载后都会校验 SHA-256，某源失败或校验不符会自动切换到下一个源，全部失败才报错。校验通过后静默调起安装器（`/VERYSILENT /CLOSEAPPLICATIONS /RELAUNCH=1`），装完自动重启。失败只提示，不会改动当前版本；安装前会把数据库备份到 `%APPDATA%\Buoy\backups\pre-update-<时间>`。
 
 `update/latest.json` 示例：
 
@@ -79,7 +81,7 @@ rem 卸载：
 3. 把 `artifacts\update\latest.json` 复制为仓库 `update/latest.json` 并推送。
 4. 仓库需设为公开，应用才能匿名读取 raw 清单和 Release 附件。
 
-清单地址固定在 `UpdateService.ManifestUrl`：`https://gitee.com/goguanli/buoy/raw/master/update/latest.json`。只升不降，版本号无效或校验值不符会直接拒绝。
+清单地址固定在 `UpdateService.ManifestUrls`（Gitee raw 主源、GitHub raw 备用源）。只升不降，版本号无效或校验值不符会直接拒绝。
 
 ## 远程内容与在线插件目录
 

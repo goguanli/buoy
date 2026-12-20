@@ -26,6 +26,109 @@ public class UpdateServiceTests
     public void IsNewer_compares_versions(string remote, string local, bool expected) =>
         Assert.Equal(expected, UpdateService.IsNewer(remote, local));
 
+    [Theory]
+    [InlineData("1.1.0", "1.0.0", null, true)]
+    [InlineData("1.1.0", "1.0.0", "", true)]
+    [InlineData("1.1.0", "1.0.0", "1.1.0", false)]
+    [InlineData("v1.1.0", "1.0.0", "1.1.0", false)]
+    [InlineData("1.2.0", "1.0.0", "1.1.0", true)]
+    [InlineData("1.0.0", "1.0.0", "1.1.0", false)]
+    [InlineData("oops", "1.0.0", null, false)]
+    public void ShouldNotify_respects_skipped_version(
+        string remote,
+        string current,
+        string? skipped,
+        bool expected) =>
+        Assert.Equal(expected, UpdateService.ShouldNotify(remote, current, skipped));
+
+    [Fact]
+    public void ManifestUrls_use_gitee_then_github_raw()
+    {
+        Assert.Equal(
+            "https://gitee.com/goguanli/buoy/raw/master/update/latest.json",
+            UpdateService.ManifestUrl);
+        Assert.Equal(
+            "https://raw.githubusercontent.com/goguanli/buoy/master/update/latest.json",
+            UpdateService.ManifestMirrorUrl);
+        Assert.Equal(
+            [UpdateService.ManifestUrl, UpdateService.ManifestMirrorUrl],
+            UpdateService.ManifestUrls);
+    }
+
+    [Fact]
+    public async Task CheckAsync_falls_back_to_github_raw_when_gitee_fails()
+    {
+        var requests = new List<string>();
+        var handler = new StubHandler(request =>
+        {
+            var uri = request.RequestUri!.AbsoluteUri;
+            requests.Add(uri);
+            return uri.StartsWith("https://gitee.com/", StringComparison.Ordinal)
+                ? new HttpResponseMessage(HttpStatusCode.BadGateway)
+                : JsonResponse(ManifestJson("1.2.0"));
+        });
+
+        var manifest = await UpdateService.CheckAsync(
+            CancellationToken.None, new HttpClient(handler));
+
+        Assert.Equal("1.2.0", manifest.Version);
+        Assert.Equal(UpdateService.ManifestUrls, requests);
+    }
+
+    [Fact]
+    public async Task CheckAsync_falls_back_when_primary_manifest_is_invalid()
+    {
+        var requests = new List<string>();
+        var handler = new StubHandler(request =>
+        {
+            var uri = request.RequestUri!.AbsoluteUri;
+            requests.Add(uri);
+            return uri.StartsWith("https://gitee.com/", StringComparison.Ordinal)
+                ? JsonResponse("not json")
+                : JsonResponse(ManifestJson("1.3.0"));
+        });
+
+        var manifest = await UpdateService.CheckAsync(
+            CancellationToken.None, new HttpClient(handler));
+
+        Assert.Equal("1.3.0", manifest.Version);
+        Assert.Equal(UpdateService.ManifestUrls, requests);
+    }
+
+    [Fact]
+    public async Task CheckAsync_stops_at_primary_when_manifest_is_valid()
+    {
+        var requests = new List<string>();
+        var handler = new StubHandler(request =>
+        {
+            requests.Add(request.RequestUri!.AbsoluteUri);
+            return JsonResponse(ManifestJson("1.1.0"));
+        });
+
+        var manifest = await UpdateService.CheckAsync(
+            CancellationToken.None, new HttpClient(handler));
+
+        Assert.Equal("1.1.0", manifest.Version);
+        Assert.Equal([UpdateService.ManifestUrl], requests);
+    }
+
+    [Fact]
+    public async Task CheckAsync_throws_after_both_manifest_sources_fail()
+    {
+        var requests = new List<string>();
+        var handler = new StubHandler(request =>
+        {
+            requests.Add(request.RequestUri!.AbsoluteUri);
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+
+        var error = await Assert.ThrowsAsync<UpdateException>(() =>
+            UpdateService.CheckAsync(CancellationToken.None, new HttpClient(handler)));
+
+        Assert.Equal("检查更新失败（HTTP 404）。", error.Message);
+        Assert.Equal(UpdateService.ManifestUrls, requests);
+    }
+
     [Fact]
     public void ParseManifest_reads_https_package()
     {
@@ -225,6 +328,16 @@ public class UpdateServiceTests
         {
             File.Delete(path);
         }
+    }
+
+    private static string ManifestJson(string version) => $$"""
+        {"version":"{{version}}","url":"https://example.com/Buoy-{{version}}-setup.exe","sha256":"{{Sha}}"}
+        """;
+
+    private static HttpResponseMessage JsonResponse(string json)
+    {
+        var content = new StringContent(json, Encoding.UTF8, "application/json");
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
     }
 
     private static string Sha256For(byte[] bytes) =>

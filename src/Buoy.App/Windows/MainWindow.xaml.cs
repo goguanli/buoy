@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -92,6 +93,7 @@ public partial class MainWindow : Window
     private const int ShotHotKeyId = 0xB0A8;
     private const string ShotHotKeySettingKey = "shot.hotkey";
     private const string ShotPluginId = "shot";
+    private const string UpdateSkippedVersionKey = "update.skipped-version";
     private HwndSource? _hotKeySource;
     private bool _hotKeyRegistered;
     private bool _capturingHotKey;
@@ -103,6 +105,8 @@ public partial class MainWindow : Window
     private ShotTrigger _shotTriggerBeforeCapture = ShotTrigger.Default;
     private GlobalMouseHook? _shotMouseHook;
     private CancellationTokenSource? _updateCancellation;
+    private CancellationTokenSource? _startupUpdateCheckCancellation;
+    private UpdateDialog? _updateDialog;
     private bool _updateBusy;
     private bool _updateLaunching;
     private readonly DispatcherTimer _tickerTimer = new()
@@ -171,6 +175,163 @@ public partial class MainWindow : Window
         AboutFeedbackText.Text = hasEmail ? $"{_feedbackLabel}：{_feedbackEmail}" : "";
         ApplyTicker(content.Ticker);
         ApplyHelpTips();
+    }
+
+    public void StartStartupUpdateCheck()
+    {
+        _startupUpdateCheckCancellation?.Cancel();
+        _startupUpdateCheckCancellation?.Dispose();
+        _startupUpdateCheckCancellation = new CancellationTokenSource();
+        _ = CheckStartupUpdateAsync(_startupUpdateCheckCancellation.Token);
+    }
+
+    private async Task CheckStartupUpdateAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken).ConfigureAwait(true);
+            var manifest = await UpdateService
+                .CheckAsync(cancellationToken)
+                .ConfigureAwait(true);
+            if (cancellationToken.IsCancellationRequested || _updateBusy)
+            {
+                return;
+            }
+
+            var skipped = _viewModel.GetSetting(UpdateSkippedVersionKey);
+            if (!UpdateService.ShouldNotify(
+                    manifest.Version,
+                    UpdateService.CurrentVersion,
+                    skipped))
+            {
+                return;
+            }
+
+            ShowUpdateDialog(manifest);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception)
+        {
+            // 启动静默检测失败不打扰用户，设置页仍可手动检查更新
+        }
+    }
+
+    private void ShowUpdateDialog(UpdateManifest manifest)
+    {
+        if (_updateDialog is not null)
+        {
+            _updateDialog.Activate();
+            return;
+        }
+
+        var dialog = new UpdateDialog(manifest);
+        _updateDialog = dialog;
+        dialog.UpdateRequested += async (_, _) =>
+            await StartUpdateFromDialogAsync(dialog, manifest);
+        dialog.SkipRequested += (_, _) => SkipUpdateVersion(dialog, manifest);
+        dialog.CancelRequested += (_, _) => _updateCancellation?.Cancel();
+        dialog.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_updateDialog, dialog))
+            {
+                _updateDialog = null;
+            }
+        };
+        dialog.Show();
+    }
+
+    private void SkipUpdateVersion(UpdateDialog dialog, UpdateManifest manifest)
+    {
+        try
+        {
+            _viewModel.SetSetting(UpdateSkippedVersionKey, manifest.Version);
+        }
+        catch (Exception error)
+        {
+            CrashLogger.Write(error);
+            ShowUpdateError("没能保存跳过设置，请稍后再试。", error, dialog);
+            return;
+        }
+
+        dialog.Close();
+    }
+
+    private async Task StartUpdateFromDialogAsync(UpdateDialog dialog, UpdateManifest manifest)
+    {
+        if (_updateBusy)
+        {
+            return;
+        }
+
+        _updateBusy = true;
+        _updateLaunching = false;
+        _updateCancellation = new CancellationTokenSource();
+        CheckUpdateButton.IsEnabled = false;
+        dialog.ShowDownloading();
+        try
+        {
+            var progress = new Progress<double>(value => dialog.SetProgress(Math.Round(value * 100)));
+            var setupPath = await DownloadUpdateAsync(
+                manifest, progress, _updateCancellation.Token);
+            if (!dialog.IsVisible)
+            {
+                return;
+            }
+
+            dialog.ShowInstalling();
+            UpdateService.LaunchInstaller(setupPath);
+            _updateLaunching = true;
+            Application.Current.Shutdown();
+        }
+        catch (OperationCanceledException)
+        {
+            if (dialog.IsVisible)
+            {
+                dialog.EndDownload(cancelled: true);
+            }
+        }
+        catch (UpdateException error)
+        {
+            if (dialog.IsVisible)
+            {
+                dialog.EndDownload(cancelled: false, failed: true);
+                ShowUpdateError(error.Message, error, dialog);
+            }
+        }
+        catch (Exception error)
+        {
+            if (dialog.IsVisible)
+            {
+                dialog.EndDownload(cancelled: false, failed: true);
+                ShowUpdateError("更新失败，请检查网络后重试。", error, dialog);
+            }
+        }
+        finally
+        {
+            _updateCancellation?.Dispose();
+            _updateCancellation = null;
+            if (!_updateLaunching)
+            {
+                _updateBusy = false;
+                CheckUpdateButton.IsEnabled = true;
+            }
+        }
+    }
+
+    private async Task<string> DownloadUpdateAsync(
+        UpdateManifest manifest,
+        IProgress<double> progress,
+        CancellationToken cancellationToken)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "Buoy-update");
+        Directory.CreateDirectory(folder);
+        var setupPath = Path.Combine(
+            folder, $"Buoy-{manifest.Version}-win-x64-setup.exe");
+        await UpdateService.DownloadAsync(manifest, setupPath, progress, cancellationToken);
+        UpdateService.BackupDatabase(DataPathText.Text);
+        return setupPath;
     }
 
     public void ShowNearEdge()
@@ -257,6 +418,17 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _tickerTimer.Stop();
+        _startupUpdateCheckCancellation?.Cancel();
+        _startupUpdateCheckCancellation?.Dispose();
+        _startupUpdateCheckCancellation = null;
+        _updateCancellation?.Cancel();
+        if (_updateDialog is not null)
+        {
+            var dialog = _updateDialog;
+            _updateDialog = null;
+            dialog.CloseForExit();
+        }
+
         _viewModel.PluginItems.CollectionChanged -= OnPluginItemsChanged;
         _viewModel.Stages.CollectionChanged -= OnStagesChanged;
         UnregisterShotTrigger();
@@ -3485,6 +3657,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        _updateDialog?.Close();
         _updateBusy = true;
         _updateLaunching = false;
         _updateCancellation = new CancellationTokenSource();
@@ -3504,19 +3677,14 @@ public partial class MainWindow : Window
 
             SetUpdateStatus($"发现新版本 {manifest.Version}，正在下载…", error: false);
             UpdateProgressBar.Visibility = Visibility.Visible;
-            var folder = Path.Combine(Path.GetTempPath(), "Buoy-update");
-            Directory.CreateDirectory(folder);
-            var setupPath = Path.Combine(
-                folder, $"Buoy-{manifest.Version}-win-x64-setup.exe");
             var progress = new Progress<double>(value =>
                 UpdateProgressBar.Value = Math.Round(value * 100));
-            await UpdateService.DownloadAsync(
-                manifest, setupPath, progress, _updateCancellation.Token);
+            var setupPath = await DownloadUpdateAsync(
+                manifest, progress, _updateCancellation.Token);
 
-            UpdateService.BackupDatabase(DataPathText.Text);
             SetUpdateStatus("正在安装，应用即将重启…", error: false);
-            _updateLaunching = true;
             UpdateService.LaunchInstaller(setupPath);
+            _updateLaunching = true;
             Application.Current.Shutdown();
         }
         catch (OperationCanceledException)
@@ -3554,9 +3722,15 @@ public partial class MainWindow : Window
             : (Brush)FindResource("MutedBrush");
     }
 
-    private void ShowUpdateError(string message, Exception? error)
+    private void ShowUpdateError(string message, Exception? error, Window? owner = null)
     {
-        var dialog = new ErrorDialog(message, error) { Owner = this };
+        var dialog = new ErrorDialog(message, error);
+        var ownerWindow = owner ?? this;
+        if (ownerWindow.IsVisible)
+        {
+            dialog.Owner = ownerWindow;
+        }
+
         dialog.ShowDialog();
     }
 

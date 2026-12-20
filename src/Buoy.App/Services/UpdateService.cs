@@ -53,7 +53,13 @@ public static class UpdateService
     // 仓库公开后应用从这里取清单；安装包地址由清单的 url 与 mirrors 依次提供。
     public const string ManifestUrl = RemoteResources.RawBase + "update/latest.json";
 
+    public const string ManifestMirrorUrl = RemoteResources.GitHubRawBase + "update/latest.json";
+
+    public static IReadOnlyList<string> ManifestUrls { get; } = [ManifestUrl, ManifestMirrorUrl];
+
     private const long MaxPackageBytes = 300L * 1024 * 1024;
+
+    private static readonly TimeSpan ManifestTimeout = TimeSpan.FromSeconds(15);
 
     private static readonly HttpClient Client = new()
     {
@@ -73,6 +79,26 @@ public static class UpdateService
         Version.TryParse(NormalizeVersion(remoteVersion), out var remote)
         && Version.TryParse(NormalizeVersion(localVersion), out var local)
         && remote > local;
+
+    public static bool ShouldNotify(
+        string remoteVersion,
+        string currentVersion,
+        string? skippedVersion)
+    {
+        if (!IsNewer(remoteVersion, currentVersion))
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(skippedVersion))
+        {
+            return true;
+        }
+
+        return !Version.TryParse(NormalizeVersion(skippedVersion), out var skipped)
+            || !Version.TryParse(NormalizeVersion(remoteVersion), out var remote)
+            || remote != skipped;
+    }
 
     public static UpdateManifest ParseManifest(string json)
     {
@@ -120,20 +146,52 @@ public static class UpdateService
         }
     }
 
-    public static async Task<UpdateManifest> CheckAsync(CancellationToken cancellationToken)
+    public static async Task<UpdateManifest> CheckAsync(
+        CancellationToken cancellationToken,
+        HttpClient? client = null)
     {
-        using var response = await Client
-            .GetAsync(ManifestUrl, cancellationToken)
-            .ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
+        var http = client ?? Client;
+        Exception? lastError = null;
+        foreach (var url in ManifestUrls)
         {
-            throw new UpdateException($"检查更新失败（HTTP {(int)response.StatusCode}）。");
+            cancellationToken.ThrowIfCancellationRequested();
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(ManifestTimeout);
+            try
+            {
+                using var response = await http
+                    .GetAsync(url, timeout.Token)
+                    .ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode)
+                {
+                    throw new UpdateException($"检查更新失败（HTTP {(int)response.StatusCode}）。");
+                }
+
+                var json = await response.Content
+                    .ReadAsStringAsync(timeout.Token)
+                    .ConfigureAwait(false);
+                return ParseManifest(json);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception error) when (
+                error is UpdateException
+                    or HttpRequestException
+                    or IOException
+                    or OperationCanceledException)
+            {
+                lastError = error;
+            }
         }
 
-        var json = await response.Content
-            .ReadAsStringAsync(cancellationToken)
-            .ConfigureAwait(false);
-        return ParseManifest(json);
+        if (lastError is UpdateException updateError)
+        {
+            throw updateError;
+        }
+
+        throw new UpdateException("检查更新失败，请确认网络后重试。", lastError);
     }
 
     public static async Task DownloadAsync(

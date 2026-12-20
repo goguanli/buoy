@@ -8,6 +8,8 @@ public static class RemoteResources
 {
     public const string RawBase = "https://gitee.com/goguanli/buoy/raw/master/";
 
+    public const string GitHubRawBase = "https://raw.githubusercontent.com/goguanli/buoy/master/";
+
     public const string ContentUrl = RawBase + "update/content.json";
 
     public const string PluginCatalogUrl = RawBase + "update/plugins.json";

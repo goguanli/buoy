@@ -93,6 +93,7 @@ public sealed class AppController : IDisposable
         QueueCatalogIcons(_catalogEntries);
         _remoteTimer.Start();
         _ = RefreshRemoteAsync(manual: false);
+        _panel.StartStartupUpdateCheck();
     }
 
     public void Dispose()

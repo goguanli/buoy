@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>小浮标 · 启动更新提醒设计稿</title>
+<style>
+  :root{
+    --bg:#eef2f8; --surface:#fff; --surface-2:#f7f9fc; --subtle:#f8fafd;
+    --line:#e4eaf2; --line-soft:#edf1f7; --divider:#e9edf4;
+    --text:#101828; --soft:#3d4a5e; --muted:#5f6c82; --faint:#7d8a9e; --hint:#a3aec0;
+    --accent:#2f6feb; --accent-hover:#2863d6; --accent-text:#2960d0; --accent-soft:#ebf1fe; --accent-chip:#d8e5fd; --accent-line:#c7d8fa;
+    --chip:#eef2f7; --hover:#f0f4f9; --track:#e4e9f1;
+    --warning:#b26b00; --warning-soft:#fbf3e6; --warning-line:#f0ddbb;
+    --danger:#dc4c56; --danger-soft:#fceeef; --danger-line:#f3c9cd;
+    --green:#14855f; --green-soft:#e8f5ef; --green-line:#bfe3d4;
+    --shadow:0 14px 38px rgba(15,23,42,.10), 0 2px 8px rgba(15,23,42,.04);
+    --dialog-shadow:0 22px 56px rgba(15,23,42,.16), 0 3px 10px rgba(15,23,42,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:"Microsoft YaHei UI","PingFang SC","Segoe UI",system-ui,sans-serif;color:var(--text);
+    background:radial-gradient(1000px 520px at 8% -6%, #e1ebff 0%, rgba(225,235,255,0) 60%),radial-gradient(900px 480px at 100% 0%, #e9f0ff 0%, rgba(233,240,255,0) 58%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .page{max-width:1040px;margin:0 auto;padding:32px 20px 64px}
+  .ms{font-family:"Segoe MDL2 Assets";font-style:normal;font-weight:400;line-height:1}
+  .kicker{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(47,111,235,.1);border:1px solid rgba(47,111,235,.28);color:var(--accent);font-size:11px;letter-spacing:.6px}
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  h1{margin:14px 0 8px;font-size:26px;letter-spacing:-.4px}
+  .sub{margin:0 0 22px;max-width:900px;color:var(--muted);font-size:13px;line-height:1.8}
+
+  .stage{position:relative;min-height:520px;border-radius:24px;border:1px solid rgba(255,255,255,.9);overflow:hidden;
+    background:linear-gradient(150deg,#dfe9fb 0%,#eef3fc 46%,#f6f8fc 100%);box-shadow:0 12px 34px rgba(16,24,40,.07);
+    display:flex;align-items:center;justify-content:center;padding:30px 16px}
+  .stage::before{content:"";position:absolute;inset:0;background:
+    radial-gradient(420px 240px at 12% 18%, rgba(255,255,255,.85), rgba(255,255,255,0) 70%),
+    radial-gradient(360px 220px at 88% 82%, rgba(47,111,235,.10), rgba(47,111,235,0) 70%);pointer-events:none}
+  .mock-bar{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:46px;padding:10px 0;border-radius:16px;
+    background:rgba(255,255,255,.86);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;gap:9px;z-index:1}
+  .mock-bar b{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,#5b9bff,#2f6feb);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+  .mock-bar span{width:26px;height:26px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line-soft);display:grid;place-items:center;color:var(--faint);font-size:11px}
+  .mock-bar span.on{background:var(--accent-soft);color:var(--accent-text);border-color:var(--accent-line)}
+
+  /* ===== 更新弹窗 ===== */
+  .dialog{position:relative;z-index:2;width:min(452px,100%);background:#f0f3f9;border:1px solid var(--line);border-radius:18px;box-shadow:var(--dialog-shadow)}
+  .dialog-inner{padding:20px 24px 20px}
+  .dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;cursor:default;user-select:none}
+  .dialog-title{font-size:15px;font-weight:600;line-height:22px;padding-top:1px}
+  .close-btn{width:32px;height:32px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-family:inherit;font-size:13px;cursor:pointer;display:grid;place-items:center;flex:none;margin:-5px -7px -5px 0}
+  .close-btn:hover{background:var(--hover);color:var(--text)}
+  .dialog-body{display:flex;align-items:flex-start;gap:14px;margin-top:18px}
+  .icon-circle{width:40px;height:40px;border-radius:20px;flex:none;display:grid;place-items:center;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent);font-size:17px}
+  .pack{flex:1;min-width:0}
+  .pack-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:15px;font-weight:600;line-height:22px}
+  .version-pill{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:6px;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-text);font-size:10.5px;font-weight:600}
+  .pack-meta{font-size:11px;color:var(--faint);margin-top:4px;line-height:17px}
+  .pack-desc{font-size:12px;color:var(--soft);line-height:20px;margin:10px 0 0;text-wrap:pretty}
+
+  .status{margin-top:14px;padding:10px 12px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line-soft)}
+  .status.hidden{display:none}
+  .status-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;line-height:18px;color:var(--muted)}
+  .status-row .pct{font-variant-numeric:tabular-nums;font-weight:600;color:var(--accent-text)}
+  .progress{height:4px;border-radius:999px;background:var(--track);margin-top:8px;overflow:hidden}
+  .progress i{display:block;height:100%;width:0;border-radius:999px;background:var(--accent);transition:width .18s ease}
+  .progress.hidden{display:none}
+  .status.error{background:var(--danger-soft);border-color:var(--danger-line)}
+  .status.error .status-row{color:var(--danger)}
+  .status.cancelled .status-row{color:var(--muted)}
+
+  .dialog-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .btn{height:34px;padding:0 14px;border-radius:10px;border:0;font-family:inherit;font-size:12px;cursor:pointer;white-space:nowrap;transition:background .13s,color .13s,opacity .13s}
+  .btn.ghost{background:transparent;color:var(--muted)}
+  .btn.ghost:hover{background:var(--hover);color:var(--text)}
+  .btn.solid{background:var(--accent);color:#fff;font-weight:600;min-width:84px}
+  .btn.solid:hover{background:var(--accent-hover)}
+  .btn:disabled{opacity:.42;cursor:default;pointer-events:none}
+  .skip-btn{padding:0 10px;color:var(--muted)}
+  .hint{font-size:10.5px;color:var(--faint);line-height:17px;margin:10px 0 0}
+  .hint.hidden{display:none}
+
+  .toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;
+    padding:9px 14px;border-radius:12px;background:rgba(255,255,255,.94);border:1px solid var(--green-line);color:var(--green);
+    font-size:11.5px;box-shadow:var(--shadow);white-space:nowrap;max-width:calc(100% - 32px)}
+  .toast.hidden{display:none}
+  .reopen{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid var(--accent-line);
+    background:rgba(255,255,255,.92);color:var(--accent-text);font-family:inherit;font-size:12px;font-weight:600;border-radius:12px;
+    padding:10px 16px;cursor:pointer;box-shadow:var(--shadow)}
+  .reopen.hidden{display:none}
+
+  /* ===== 说明与状态控制 ===== */
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+  .controls b{font-size:11px;color:var(--muted);font-weight:600;margin-right:2px}
+  .chip{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--soft);font-family:inherit;font-size:11px;cursor:pointer}
+  .chip:hover{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-text)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+
+  .notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+  .note{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}
+  .note h3{margin:0 0 8px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:7px}
+  .note h3 i{width:22px;height:22px;border-radius:7px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font-size:11px}
+  .note p{margin:0;font-size:11px;line-height:1.8;color:var(--muted)}
+  .note code{font-family:Consolas,ui-monospace,monospace;font-size:10px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px;color:var(--accent-text);word-break:break-all}
+  .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:10.5px;color:var(--soft)}
+  .flow span{padding:3px 7px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line-soft)}
+  .flow em{font-style:normal;color:var(--faint)}
+
+  pre#selftest{margin:18px 0 0;padding:12px 14px;border-radius:12px;background:#0f172a;color:#bbf7d0;font:10.5px/1.6 Consolas,ui-monospace,monospace;white-space:pre-wrap;word-break:break-word}
+  @media (max-width:760px){
+    .notes{grid-template-columns:1fr}
+    .stage{min-height:500px;padding:24px 12px}
+    .mock-bar{display:none}
+    .dialog-inner{padding:20px}
+  }
+  @media (max-width:430px){
+    .dialog-foot{align-items:stretch}
+    .actions{width:100%;margin-left:0}
+    .actions .btn{flex:1}
+    .skip-btn{width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="kicker">启动更新提醒 · 设计稿</span>
+  <h1>小浮标启动时检测更新</h1>
+  <p class="sub">启动后静默检查更新清单：先请求 Gitee，失败自动回退 GitHub；有新版本且未被跳过时，弹出主题化提醒。用户可立即更新、稍后提醒或跳过当前版本；跳过只针对这一个版本，有新版本时仍会提醒。</p>
+
+  <div class="stage" id="stage">
+    <div class="mock-bar" aria-hidden="true">
+      <b>浮</b><span class="on">今</span><span>任</span><span>物</span><span>设</span>
+    </div>
+
+    <div class="dialog" id="dialog" role="dialog" aria-labelledby="dialogTitle">
+      <div class="dialog-inner">
+        <div class="dialog-head">
+          <div class="dialog-title" id="dialogTitle">发现新版本</div>
+          <button class="close-btn" id="closeBtn" type="button" aria-label="关闭">✕</button>
+        </div>
+
+        <div class="dialog-body">
+          <div class="icon-circle"><i class="ms">&#xE896;</i></div>
+          <div class="pack">
+            <div class="pack-title">
+              <span id="packTitle">小浮标 1.1.0</span>
+              <span class="version-pill">新版本</span>
+            </div>
+            <div class="pack-meta" id="packMeta">当前版本 1.0.0 · 更新后会重启应用</div>
+            <p class="pack-desc">下载完成后会自动校验安装包并重启，任务、进度和设置都保留在本机。</p>
+          </div>
+        </div>
+
+        <div class="status hidden" id="statusPanel">
+          <div class="status-row">
+            <span id="statusText">正在下载更新…</span>
+            <span class="pct" id="statusPct">0%</span>
+          </div>
+          <div class="progress" id="progress"><i id="progressBar"></i></div>
+        </div>
+
+        <div class="dialog-foot">
+          <button class="btn ghost skip-btn" id="skipBtn" type="button">跳过此版本</button>
+          <div class="actions">
+            <button class="btn ghost" id="laterBtn" type="button">稍后提醒</button>
+            <button class="btn solid" id="updateBtn" type="button">立即更新</button>
+          </div>
+        </div>
+        <p class="hint" id="skipHint">「跳过此版本」后，下次启动不再提醒 1.1.0；有新版本时仍会提醒。</p>
+      </div>
+    </div>
+
+    <div class="toast hidden" id="toast"><i class="ms">&#xE73E;</i><span id="toastText"></span></div>
+    <button class="reopen hidden" id="reopenBtn" type="button">重新打开更新提醒</button>
+  </div>
+
+  <div class="controls">
+    <b>状态演示</b>
+    <button class="chip on" data-state="prompt" type="button">发现新版本</button>
+    <button class="chip" data-state="downloading" type="button">下载中 42%</button>
+    <button class="chip" data-state="installing" type="button">正在安装</button>
+    <button class="chip" data-state="cancelled" type="button">已取消</button>
+    <button class="chip" data-state="failed" type="button">更新失败</button>
+    <button class="chip" data-state="skipped" type="button">已跳过</button>
+    <button class="chip" data-state="later" type="button">已稍后</button>
+  </div>
+
+  <div class="notes">
+    <div class="note">
+      <h3><i class="ms">&#xE774;</i>检测与下载双源</h3>
+      <p>启动后静默检查清单，成功后不再打扰；网络异常时不弹错误。只有发现更高版本、且不是已跳过版本时才弹出提醒。</p>
+      <div class="flow"><span>Gitee raw 清单</span><em>→ 失败回退 →</em><span>GitHub raw 清单</span></div>
+      <div class="flow"><span>Gitee Release 安装包</span><em>→ 校验失败/下载失败 →</em><span>GitHub Release 安装包</span></div>
+    </div>
+    <div class="note">
+      <h3><i class="ms">&#xE8BB;</i>三个选择，含义明确</h3>
+      <p><b>立即更新</b>：弹窗内显示下载进度，校验后自动安装并重启。<br><b>稍后提醒</b>：本次关闭，下次启动仍会提醒。<br><b>跳过此版本</b>：写入本机设置，1.1.0 不再主动提醒，1.2.0 等更新版本仍会提醒；设置页「检查更新」手动入口不受影响。</p>
+    </div>
+    <div class="note">
+      <h3><i class="ms">&#xE72C;</i>下载中可取消</h3>
+      <p>提示为非模态窗口，不阻塞看板与边条；下载时「稍后提醒」变为「取消下载」，关闭按钮同样触发取消。取消或失败后回到三个选择，可重试、跳过或稍后。</p>
+    </div>
+  </div>
+
+  <pre id="selftest" hidden></pre>
+</div>
+
+<script>
+(function(){
+  var dialog = document.getElementById('dialog');
+  var statusPanel = document.getElementById('statusPanel');
+  var statusText = document.getElementById('statusText');
+  var statusPct = document.getElementById('statusPct');
+  var progress = document.getElementById('progress');
+  var progressBar = document.getElementById('progressBar');
+  var updateBtn = document.getElementById('updateBtn');
+  var laterBtn = document.getElementById('laterBtn');
+  var skipBtn = document.getElementById('skipBtn');
+  var skipHint = document.getElementById('skipHint');
+  var toast = document.getElementById('toast');
+  var toastText = document.getElementById('toastText');
+  var reopenBtn = document.getElementById('reopenBtn');
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var mode = 'prompt';
+  var percent = 0;
+
+  function setChip(name){
+    chips.forEach(function(c){ c.classList.toggle('on', c.dataset.state === name); });
+  }
+
+  function hideExtras(){
+    toast.classList.add('hidden');
+    reopenBtn.classList.add('hidden');
+    dialog.style.display = '';
+  }
+
+  function render(next, value){
+    mode = next;
+    if (typeof value === 'number') { percent = value; }
+    setChip(mode);
+    hideExtras();
+    switch(mode){
+      case 'prompt':
+        dialog.style.display = '';
+        statusPanel.classList.add('hidden');
+        progress.classList.remove('hidden');
+        updateBtn.textContent = '立即更新'; updateBtn.disabled = false;
+        laterBtn.textContent = '稍后提醒'; laterBtn.style.display = ''; laterBtn.disabled = false;
+        skipBtn.disabled = false; skipHint.classList.remove('hidden');
+        break;
+      case 'downloading':
+        dialog.style.display = '';
+        statusPanel.classList.remove('hidden');
+        statusPanel.className = 'status';
+        statusText.textContent = '正在下载更新…';
+        statusPct.textContent = Math.round(percent) + '%';
+        statusPct.style.display = '';
+        progress.classList.remove('hidden');
+        progressBar.style.width = Math.max(0, Math.min(100, percent)) + '%';
+        updateBtn.textContent = '正在下载…'; updateBtn.disabled = true;
+        laterBtn.textContent = '取消下载'; laterBtn.disabled = false;
+        skipBtn.disabled = true; skipHint.classList.remove('hidden');
+        break;
+      case 'installing':
+        dialog.style.display = '';
+        statusPanel.classList.remove('hidden');
+        statusPanel.className = 'status';
+        statusText.textContent = '正在安装，应用即将重启…';
+        statusPct.textContent = '100%';
+        statusPct.style.display = '';
+        progress.classList.remove('hidden');
+        progressBar.style.width = '100%';
+        updateBtn.textContent = '正在安装…'; updateBtn.disabled = true;
+        laterBtn.textContent = '稍后提醒'; laterBtn.disabled = true;
+        skipBtn.disabled = true; skipHint.classList.remove('hidden');
+        break;
+      case 'cancelled':
+        dialog.style.display = '';
+        statusPanel.classList.remove('hidden');
+        statusPanel.className = 'status cancelled';
+        statusText.textContent = '已取消更新。';
+        statusPct.style.display = 'none';
+        progress.classList.add('hidden');
+        updateBtn.textContent = '立即更新'; updateBtn.disabled = false;
+        laterBtn.textContent = '稍后提醒'; laterBtn.disabled = false;
+        skipBtn.disabled = false; skipHint.classList.remove('hidden');
+        break;
+      case 'failed':
+        dialog.style.display = '';
+        statusPanel.classList.remove('hidden');
+        statusPanel.className = 'status error';
+        statusText.textContent = '更新失败，可重试。';
+        statusPct.style.display = 'none';
+        progress.classList.add('hidden');
+        updateBtn.textContent = '立即更新'; updateBtn.disabled = false;
+        laterBtn.textContent = '稍后提醒'; laterBtn.disabled = false;
+        skipBtn.disabled = false; skipHint.classList.remove('hidden');
+        break;
+      case 'skipped':
+        dialog.style.display = 'none';
+        toast.classList.remove('hidden');
+        toastText.textContent = '已跳过 1.1.0，下次启动不再提醒此版本。';
+        reopenBtn.classList.remove('hidden');
+        break;
+      case 'later':
+        dialog.style.display = 'none';
+        toast.classList.remove('hidden');
+        toastText.textContent = '已稍后提醒，下次启动仍会提醒 1.1.0。';
+        reopenBtn.classList.remove('hidden');
+        break;
+    }
+  }
+
+  chips.forEach(function(c){
+    c.addEventListener('click', function(){ render(c.dataset.state, c.dataset.state === 'downloading' ? 42 : percent); });
+  });
+  updateBtn.addEventListener('click', function(){
+    if (mode === 'prompt' || mode === 'cancelled' || mode === 'failed') { render('downloading', 0); }
+  });
+  laterBtn.addEventListener('click', function(){
+    if (mode === 'downloading') { render('cancelled'); }
+    else if (mode === 'prompt' || mode === 'cancelled' || mode === 'failed') { render('later'); }
+  });
+  skipBtn.addEventListener('click', function(){
+    if (mode === 'prompt' || mode === 'cancelled' || mode === 'failed') { render('skipped'); }
+  });
+  document.getElementById('closeBtn').addEventListener('click', function(){
+    if (mode === 'downloading') { render('cancelled'); }
+    else if (mode === 'prompt' || mode === 'cancelled' || mode === 'failed') { render('later'); }
+  });
+  reopenBtn.addEventListener('click', function(){ render('prompt'); });
+
+  window.__updateDemo = { render: render, getMode: function(){ return mode; } };
+
+  function runSelfTest(){
+    var out = [];
+    function ok(name, pass){ out.push((pass ? 'PASS ' : 'FAIL ') + name); }
+    function $(sel){ return document.querySelector(sel); }
+    function css(el, prop){ return getComputedStyle(el)[prop]; }
+    var err = null;
+    try {
+      // 初始状态
+      render('prompt');
+      ok('prompt.dialogVisible', dialog.style.display === '');
+      ok('prompt.statusHidden', statusPanel.classList.contains('hidden'));
+      ok('prompt.primaryText', updateBtn.textContent === '立即更新' && updateBtn.disabled === false);
+      ok('prompt.laterText', laterBtn.textContent === '稍后提醒');
+      ok('prompt.skipText', skipBtn.textContent === '跳过此版本' && skipBtn.disabled === false);
+      ok('prompt.versionCopy', document.getElementById('packTitle').textContent === '小浮标 1.1.0');
+      ok('prompt.currentVersion', document.getElementById('packMeta').textContent.indexOf('当前版本 1.0.0') >= 0);
+      ok('prompt.skipHint', skipHint.textContent.indexOf('下次启动不再提醒 1.1.0') >= 0 && skipHint.textContent.indexOf('有新版本时仍会提醒') >= 0);
+      ok('prompt.primaryAccent', css(updateBtn, 'backgroundColor') === 'rgb(47, 111, 235)');
+
+      // 点击立即更新 -> 下载中
+      updateBtn.click();
+      ok('download.entered', mode === 'downloading');
+      ok('download.percentText', statusText.textContent === '正在下载更新…' && statusPct.textContent === '0%');
+      ok('download.primaryDisabled', updateBtn.disabled === true && updateBtn.textContent === '正在下载…');
+      ok('download.laterCancel', laterBtn.textContent === '取消下载' && laterBtn.disabled === false);
+      ok('download.skipDisabled', skipBtn.disabled === true);
+      render('downloading', 42);
+      ok('download.progressText', statusPct.textContent === '42%');
+      ok('download.progressWidth', progressBar.style.width === '42%');
+      ok('download.progressInside', progressBar.getBoundingClientRect().width <= progress.getBoundingClientRect().width + 1);
+
+      // 下载中取消 -> 可重试
+      laterBtn.click();
+      ok('cancel.state', mode === 'cancelled' && statusText.textContent === '已取消更新。');
+      ok('cancel.progressHidden', progress.classList.contains('hidden'));
+      ok('cancel.buttonsReset', updateBtn.disabled === false && laterBtn.textContent === '稍后提醒' && skipBtn.disabled === false);
+
+      // 失败状态
+      render('failed');
+      ok('failed.status', statusText.textContent === '更新失败，可重试。' && statusPanel.classList.contains('error'));
+      ok('failed.buttonsReset', updateBtn.disabled === false && laterBtn.textContent === '稍后提醒' && skipBtn.disabled === false);
+      updateBtn.click();
+      ok('failed.canRetry', mode === 'downloading');
+
+      // 安装状态
+      render('installing');
+      ok('install.status', statusText.textContent === '正在安装，应用即将重启…' && statusPct.textContent === '100%');
+      ok('install.allDisabled', updateBtn.disabled && laterBtn.disabled && skipBtn.disabled);
+      ok('install.progressFull', progressBar.style.width === '100%');
+
+      // 跳过
+      render('prompt');
+      skipBtn.click();
+      ok('skip.closesDialog', dialog.style.display === 'none' && mode === 'skipped');
+      ok('skip.toast', toast.classList.contains('hidden') === false && toastText.textContent.indexOf('已跳过 1.1.0') >= 0);
+      ok('skip.reopen', reopenBtn.classList.contains('hidden') === false);
+      reopenBtn.click();
+      ok('skip.reopenPrompt', mode === 'prompt' && dialog.style.display === '');
+
+      // 稍后
+      laterBtn.click();
+      ok('later.closesDialog', mode === 'later' && dialog.style.display === 'none');
+      ok('later.toast', toastText.textContent.indexOf('下次启动仍会提醒') >= 0);
+      reopenBtn.click();
+
+      // 关闭按钮 = 稍后
+      document.getElementById('closeBtn').click();
+      ok('close.behavesAsLater', mode === 'later');
+      reopenBtn.click();
+
+      // 布局
+      render('prompt');
+      var doc = document.documentElement;
+      ok('layout.noHorizontalOverflow', doc.scrollWidth <= doc.clientWidth + 1);
+      var drect = dialog.getBoundingClientRect();
+      var srect = document.getElementById('stage').getBoundingClientRect();
+      ok('layout.dialogInsideStage', drect.left >= srect.left - 1 && drect.right <= srect.right + 1 && drect.top >= srect.top - 1 && drect.bottom <= srect.bottom + 1);
+      ok('layout.buttonsInsideDialog', laterBtn.getBoundingClientRect().right <= drect.right + 1 && skipBtn.getBoundingClientRect().left >= drect.left - 1);
+      ok('layout.actionsSameRow', Math.abs(updateBtn.getBoundingClientRect().top - laterBtn.getBoundingClientRect().top) <= 1 || doc.clientWidth <= 430);
+      if (doc.clientWidth <= 760) {
+        ok('narrow.mockBarHidden', css($('.mock-bar'), 'display') === 'none');
+        ok('narrow.notesSingleColumn', document.querySelectorAll('.note').length === 3 && css($('.notes'), 'gridTemplateColumns').split(' ').length === 1);
+      }
+      render('prompt');
+    } catch (e) { err = String(e && (e.message || e)); }
+    var fails = out.filter(function(l){ return l.indexOf('PASS ') !== 0; }).length;
+    if (err) { fails++; out.push('FAIL selftest.exception: ' + err); }
+    var pre = document.getElementById('selftest');
+    pre.hidden = false;
+    pre.textContent = out.join('\n');
+    document.title = 'SELFTEST ' + fails + ' fails / ' + out.length;
+  }
+  runSelfTest();
+})();
+</script>
+</body>
+</html>
