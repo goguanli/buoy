@@ -4,6 +4,6 @@
     "mirrors":  [
                     "https://github.com/goguanli/buoy/releases/download/v1.0.0/Buoy-1.0.0-win-x64-setup.exe"
                 ],
-    "sha256":  "7aa00100932a69757f39e49ba9c9ed22542ccba7de1e1850c645b3a2837f4b17",
+    "sha256":  "b33300348f236bee38517795c0eaaf59c5afc4902ad4d8ede2597daf9b437548",
     "notes":  ""
 }
