@@ -138,10 +138,12 @@ Write-Host ("Installer: {0} ({1} MB)" -f $setupInfo.FullName, [Math]::Round($set
 # 应用内更新清单：连同安装包一起发布，应用从仓库 raw 路径读取。
 $updateDir = Join-Path $root "artifacts\update"
 New-Item -ItemType Directory -Path $updateDir -Force | Out-Null
-$releaseUrl = "https://gitee.com/goguanli/buoy/releases/download/v{0}/{1}" -f $version, $setupInfo.Name
+$giteeUrl = "https://gitee.com/goguanli/buoy/releases/download/v{0}/{1}" -f $version, $setupInfo.Name
+$githubUrl = "https://github.com/goguanli/buoy/releases/download/v{0}/{1}" -f $version, $setupInfo.Name
 $manifest = [ordered]@{
     version = $version
-    url = $releaseUrl
+    url = $giteeUrl
+    mirrors = @($githubUrl)
     sha256 = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
     notes = ""
 }

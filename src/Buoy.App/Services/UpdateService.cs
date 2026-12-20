@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -10,7 +12,32 @@ using System.Threading.Tasks;
 
 namespace Buoy.App.Services;
 
-public sealed record UpdateManifest(string Version, string Url, string Sha256);
+public sealed record UpdateManifest(string Version, string Url, string Sha256)
+{
+    public IReadOnlyList<string> Mirrors { get; init; } = [];
+
+    public IReadOnlyList<string> DownloadUrls
+    {
+        get
+        {
+            if (Mirrors.Count == 0)
+            {
+                return [Url];
+            }
+
+            var urls = new List<string>(Mirrors.Count + 1) { Url };
+            foreach (var mirror in Mirrors)
+            {
+                if (!urls.Contains(mirror, StringComparer.OrdinalIgnoreCase))
+                {
+                    urls.Add(mirror);
+                }
+            }
+
+            return urls;
+        }
+    }
+}
 
 public sealed class UpdateException : Exception
 {
@@ -23,7 +50,7 @@ public sealed class UpdateException : Exception
 /// <summary>检查远程清单、下载安装包并调起安装器；由安装器原地覆盖已安装副本。</summary>
 public static class UpdateService
 {
-    // 仓库公开后应用从这里取清单；安装包地址由清单指定（Gitee Releases）。
+    // 仓库公开后应用从这里取清单；安装包地址由清单的 url 与 mirrors 依次提供。
     public const string ManifestUrl = RemoteResources.RawBase + "update/latest.json";
 
     private const long MaxPackageBytes = 300L * 1024 * 1024;
@@ -86,7 +113,10 @@ public static class UpdateService
                 throw new UpdateException("更新清单缺少有效的校验值。");
             }
 
-            return new UpdateManifest(version.Trim(), uri.AbsoluteUri, sha256);
+            return new UpdateManifest(version.Trim(), uri.AbsoluteUri, sha256)
+            {
+                Mirrors = ReadMirrors(root, uri.AbsoluteUri)
+            };
         }
     }
 
@@ -110,10 +140,62 @@ public static class UpdateService
         UpdateManifest manifest,
         string targetPath,
         IProgress<double>? progress,
+        CancellationToken cancellationToken,
+        HttpClient? client = null)
+    {
+        var http = client ?? Client;
+        Exception? lastError = null;
+        foreach (var url in manifest.DownloadUrls)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(0);
+            try
+            {
+                await DownloadFromUrlAsync(http, url, targetPath, progress, cancellationToken)
+                    .ConfigureAwait(false);
+                if (!string.Equals(
+                        ComputeSha256(targetPath),
+                        manifest.Sha256,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new UpdateException("安装包校验失败，已取消本次更新。");
+                }
+
+                return;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                TryDeleteFile(targetPath);
+                throw;
+            }
+            catch (Exception error) when (
+                error is UpdateException
+                    or HttpRequestException
+                    or IOException
+                    or OperationCanceledException)
+            {
+                TryDeleteFile(targetPath);
+                lastError = error;
+            }
+        }
+
+        if (lastError is UpdateException updateError)
+        {
+            throw updateError;
+        }
+
+        throw new UpdateException("下载安装包失败，请检查网络后重试。", lastError);
+    }
+
+    private static async Task DownloadFromUrlAsync(
+        HttpClient client,
+        string url,
+        string targetPath,
+        IProgress<double>? progress,
         CancellationToken cancellationToken)
     {
-        using var response = await Client
-            .GetAsync(manifest.Url, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+        using var response = await client
+            .GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
@@ -149,6 +231,64 @@ public static class UpdateService
             {
                 progress?.Report((double)received / total);
             }
+        }
+
+        progress?.Report(1);
+    }
+
+    private static List<string> ReadMirrors(JsonElement root, string primaryUrl)
+    {
+        var mirrors = new List<string>();
+        if (!root.TryGetProperty("mirrors", out var element)
+            || element.ValueKind != JsonValueKind.Array)
+        {
+            return mirrors;
+        }
+
+        foreach (var item in element.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.String)
+            {
+                continue;
+            }
+
+            var value = item.GetString();
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                continue;
+            }
+
+            if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri)
+                || (uri.Scheme != Uri.UriSchemeHttps && !uri.IsLoopback))
+            {
+                continue;
+            }
+
+            var absolute = uri.AbsoluteUri;
+            if (string.Equals(absolute, primaryUrl, StringComparison.OrdinalIgnoreCase)
+                || mirrors.Exists(existing =>
+                    string.Equals(existing, absolute, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            mirrors.Add(absolute);
+        }
+
+        return mirrors;
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
         }
     }
 

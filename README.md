@@ -12,7 +12,7 @@
 
 ## 安装使用
 
-从 [Gitee Releases](https://gitee.com/goguanli/buoy/releases) 下载 `Buoy-<版本>-win-x64-setup.exe` 并运行安装即可。安装包已内置 .NET 10 运行时，无需另行安装。
+从 [Gitee Releases](https://gitee.com/goguanli/buoy/releases) 或 [GitHub Releases](https://github.com/goguanli/buoy/releases) 下载 `Buoy-<版本>-win-x64-setup.exe` 并运行安装即可。安装包已内置 .NET 10 运行时，无需另行安装。
 
 - 安装目录：`%LOCALAPPDATA%\Programs\Buoy`
 - 用户数据：`%APPDATA%\Buoy\buoy.db`

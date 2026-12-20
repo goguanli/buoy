@@ -53,12 +53,29 @@ rem 卸载：
 
 ## 应用内更新
 
-「设置 › 关于 › 检查更新」会读取 `update/latest.json`，与当前版本比较；有新版时下载安装包到 `%TEMP%\Buoy-update`，校验 SHA-256 后静默调起安装器（`/VERYSILENT /CLOSEAPPLICATIONS /RELAUNCH=1`），装完自动重启。失败只提示，不会改动当前版本；安装前会把数据库备份到 `%APPDATA%\Buoy\backups\pre-update-<时间>`。
+「设置 › 关于 › 检查更新」会读取 `update/latest.json`，与当前版本比较；有新版时按清单里的 `url`、`mirrors` 顺序依次尝试下载安装包到 `%TEMP%\Buoy-update`，每个源下载后都会校验 SHA-256，某源失败或校验不符会自动切换到下一个源，全部失败才报错。校验通过后静默调起安装器（`/VERYSILENT /CLOSEAPPLICATIONS /RELAUNCH=1`），装完自动重启。失败只提示，不会改动当前版本；安装前会把数据库备份到 `%APPDATA%\Buoy\backups\pre-update-<时间>`。
+
+`update/latest.json` 示例：
+
+```json
+{
+    "version":  "1.0.0",
+    "url":  "https://gitee.com/goguanli/buoy/releases/download/v1.0.0/Buoy-1.0.0-win-x64-setup.exe",
+    "mirrors":  [
+        "https://github.com/goguanli/buoy/releases/download/v1.0.0/Buoy-1.0.0-win-x64-setup.exe"
+    ],
+    "sha256":  "<64 位十六进制 SHA-256>",
+    "notes":  ""
+}
+```
+
+- `url`：主下载源（Gitee Releases），旧版客户端只识别该字段，必须保留。
+- `mirrors`：备用下载源数组（GitHub Releases），当前客户端按顺序回退；只接受 HTTPS（或本机回环 HTTP），无效条目会被忽略。
 
 发布新版本：
 
-1. `build\publish.ps1` 生成安装包和 `artifacts\update\latest.json`（版本、下载地址、SHA-256）。
-2. 把安装包上传到 Gitee Releases，tag 用 `v<版本>`（与清单里的下载地址一致）。
+1. `build\publish.ps1` 生成安装包和 `artifacts\update\latest.json`（版本、Gitee 主源、GitHub 备用源、SHA-256）。
+2. 把安装包上传到 Gitee Releases 与 GitHub Releases，tag 都用 `v<版本>`（与清单里的下载地址一致）；只发布一个源时另一个源下载会失败并自动回退到可用源。
 3. 把 `artifacts\update\latest.json` 复制为仓库 `update/latest.json` 并推送。
 4. 仓库需设为公开，应用才能匿名读取 raw 清单和 Release 附件。
 

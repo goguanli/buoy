@@ -3513,16 +3513,6 @@ public partial class MainWindow : Window
             await UpdateService.DownloadAsync(
                 manifest, setupPath, progress, _updateCancellation.Token);
 
-            SetUpdateStatus("正在校验安装包…", error: false);
-            if (!string.Equals(
-                    UpdateService.ComputeSha256(setupPath),
-                    manifest.Sha256,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                TryDeleteFile(setupPath);
-                throw new UpdateException("安装包校验失败，已取消本次更新。");
-            }
-
             UpdateService.BackupDatabase(DataPathText.Text);
             SetUpdateStatus("正在安装，应用即将重启…", error: false);
             _updateLaunching = true;
@@ -3568,20 +3558,6 @@ public partial class MainWindow : Window
     {
         var dialog = new ErrorDialog(message, error) { Owner = this };
         dialog.ShowDialog();
-    }
-
-    private static void TryDeleteFile(string path)
-    {
-        try
-        {
-            File.Delete(path);
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
-        }
     }
 
     private void Export_Click(object sender, RoutedEventArgs e)

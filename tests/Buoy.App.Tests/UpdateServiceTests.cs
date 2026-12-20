@@ -1,4 +1,11 @@
+using System.Collections.Generic;
 using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using Buoy.App.Services;
 
 namespace Buoy.App.Tests;
@@ -31,6 +38,128 @@ public class UpdateServiceTests
         Assert.Equal("0.9.0", manifest.Version);
         Assert.Equal("https://example.com/Buoy-0.9.0-setup.exe", manifest.Url);
         Assert.Equal(Sha, manifest.Sha256);
+        Assert.Empty(manifest.Mirrors);
+        Assert.Equal([manifest.Url], manifest.DownloadUrls);
+    }
+
+    [Fact]
+    public void ParseManifest_reads_mirrors_and_builds_ordered_download_urls()
+    {
+        const string giteeUrl =
+            "https://gitee.com/goguanli/buoy/releases/download/v1.0.0/Buoy-1.0.0-win-x64-setup.exe";
+        const string githubUrl =
+            "https://github.com/goguanli/buoy/releases/download/v1.0.0/Buoy-1.0.0-win-x64-setup.exe";
+        var json = $$"""
+        {
+          "version": "1.0.0",
+          "url": "{{giteeUrl}}",
+          "mirrors": [
+            "{{githubUrl}}",
+            "{{giteeUrl}}",
+            "http://example.com/unsafe.exe",
+            "{{githubUrl}}",
+            42
+          ],
+          "sha256": "{{Sha}}",
+          "notes": ""
+        }
+        """;
+
+        var manifest = UpdateService.ParseManifest(json);
+
+        Assert.Equal(giteeUrl, manifest.Url);
+        Assert.Equal([githubUrl], manifest.Mirrors);
+        Assert.Equal([giteeUrl, githubUrl], manifest.DownloadUrls);
+    }
+
+    [Fact]
+    public async Task DownloadAsync_falls_back_to_mirror_on_http_error()
+    {
+        using var temp = new TempDirectory();
+        var bytes = Encoding.UTF8.GetBytes("installer-from-github");
+        var requests = new List<string>();
+        var handler = new StubHandler(request =>
+        {
+            var uri = request.RequestUri!.AbsoluteUri;
+            requests.Add(uri);
+            return uri.StartsWith("https://gitee.com/", StringComparison.Ordinal)
+                ? new HttpResponseMessage(HttpStatusCode.BadGateway)
+                : ByteResponse(bytes);
+        });
+        var manifest = new UpdateManifest(
+            "1.0.0",
+            "https://gitee.com/goguanli/buoy/releases/download/v1.0.0/Buoy-setup.exe",
+            Sha256For(bytes))
+        {
+            Mirrors = ["https://github.com/goguanli/buoy/releases/download/v1.0.0/Buoy-setup.exe"]
+        };
+        var target = Path.Combine(temp.Root, "Buoy-setup.exe");
+
+        await UpdateService.DownloadAsync(
+            manifest, target, null, CancellationToken.None, new HttpClient(handler));
+
+        Assert.Equal(manifest.DownloadUrls, requests);
+        Assert.Equal(bytes, File.ReadAllBytes(target));
+    }
+
+    [Fact]
+    public async Task DownloadAsync_falls_back_when_primary_checksum_mismatches()
+    {
+        using var temp = new TempDirectory();
+        var wrong = Encoding.UTF8.GetBytes("broken primary payload");
+        var good = Encoding.UTF8.GetBytes("mirror payload");
+        var requests = new List<string>();
+        var handler = new StubHandler(request =>
+        {
+            var uri = request.RequestUri!.AbsoluteUri;
+            requests.Add(uri);
+            return uri.StartsWith("https://gitee.com/", StringComparison.Ordinal)
+                ? ByteResponse(wrong)
+                : ByteResponse(good);
+        });
+        var manifest = new UpdateManifest(
+            "1.0.0",
+            "https://gitee.com/goguanli/buoy/releases/download/v1.0.0/Buoy-setup.exe",
+            Sha256For(good))
+        {
+            Mirrors = ["https://github.com/goguanli/buoy/releases/download/v1.0.0/Buoy-setup.exe"]
+        };
+        var target = Path.Combine(temp.Root, "Buoy-setup.exe");
+
+        await UpdateService.DownloadAsync(
+            manifest, target, null, CancellationToken.None, new HttpClient(handler));
+
+        Assert.Equal(manifest.DownloadUrls, requests);
+        Assert.Equal(good, File.ReadAllBytes(target));
+    }
+
+    [Fact]
+    public async Task DownloadAsync_throws_after_all_sources_fail_and_removes_partial_file()
+    {
+        using var temp = new TempDirectory();
+        var requests = new List<string>();
+        var handler = new StubHandler(request =>
+        {
+            requests.Add(request.RequestUri!.AbsoluteUri);
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+        var manifest = new UpdateManifest(
+            "1.0.0",
+            "https://gitee.com/goguanli/buoy/releases/download/v1.0.0/Buoy-setup.exe",
+            Sha)
+        {
+            Mirrors = ["https://github.com/goguanli/buoy/releases/download/v1.0.0/Buoy-setup.exe"]
+        };
+        var target = Path.Combine(temp.Root, "Buoy-setup.exe");
+        await File.WriteAllBytesAsync(target, [1, 2, 3]);
+
+        var error = await Assert.ThrowsAsync<UpdateException>(() =>
+            UpdateService.DownloadAsync(
+                manifest, target, null, CancellationToken.None, new HttpClient(handler)));
+
+        Assert.Equal("下载安装包失败（HTTP 404）。", error.Message);
+        Assert.Equal(manifest.DownloadUrls, requests);
+        Assert.False(File.Exists(target));
     }
 
     [Fact]
@@ -95,6 +224,54 @@ public class UpdateServiceTests
         finally
         {
             File.Delete(path);
+        }
+    }
+
+    private static string Sha256For(byte[] bytes) =>
+        Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+
+    private static HttpResponseMessage ByteResponse(byte[] bytes)
+    {
+        var content = new ByteArrayContent(bytes);
+        content.Headers.ContentLength = bytes.Length;
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+    }
+
+    private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder)
+        : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(responder(request));
+        }
+    }
+
+    private sealed class TempDirectory : IDisposable
+    {
+        public string Root { get; } = Path.Combine(
+            Path.GetTempPath(),
+            $"buoy-update-tests-{Guid.NewGuid():N}");
+
+        public TempDirectory()
+        {
+            Directory.CreateDirectory(Root);
+        }
+
+        public void Dispose()
+        {
+            try
+            {
+                Directory.Delete(Root, true);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
         }
     }
 }
