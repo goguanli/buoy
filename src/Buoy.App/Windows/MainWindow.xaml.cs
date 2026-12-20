@@ -156,7 +156,7 @@ public partial class MainWindow : Window
     /// <summary>应用远程/缓存/内置的帮助提示与关于信息；版本号始终读取程序集。</summary>
     public void ApplyRemoteContent(RemoteContent content)
     {
-        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.9.2";
+        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
         AboutVersionText.Text = $"{content.AboutName} {version}";
         AboutTaglineText.Text = content.AboutTagline;
         AboutDescriptionText.Text = content.AboutDescription;

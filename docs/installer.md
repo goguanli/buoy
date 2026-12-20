@@ -6,9 +6,9 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `artifacts\installer\Buoy-0.8.0-win-x64-setup.exe` | Windows 安装包（约 52 MB，内置 .NET 10 运行时） |
+| `artifacts\installer\Buoy-1.0.0-win-x64-setup.exe` | Windows 安装包（约 52 MB，内置 .NET 10 运行时） |
 | `artifacts\publish\win-x64\` | 自包含发布目录（内置 .NET 10 运行时），安装包内容来源 |
-| `artifacts\installer\Buoy-0.8.0-win-x64-framework-setup.exe` | 轻量安装包（约 3 MB，框架依赖版，需预装 .NET 10 桌面运行时） |
+| `artifacts\installer\Buoy-1.0.0-win-x64-framework-setup.exe` | 轻量安装包（约 3 MB，框架依赖版，需预装 .NET 10 桌面运行时） |
 | `artifacts\publish\win-x64-framework\` | 框架依赖发布目录（约 3.2 MB），轻量安装包内容来源 |
 
 安装包为 **自包含版本**，目标机无需预装 .NET 运行时。安装后程序目录约占用 174 MB。
@@ -41,7 +41,7 @@
 静默安装/卸载（供脚本使用）：
 
 ```bat
-set SETUP=artifacts\installer\Buoy-0.8.0-win-x64-setup.exe
+set SETUP=artifacts\installer\Buoy-1.0.0-win-x64-setup.exe
 "%SETUP%" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-
 
 rem 需要桌面快捷方式与开机自启时：

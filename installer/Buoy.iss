@@ -1,10 +1,10 @@
 ; 小浮标 Windows 安装包
 ; 自包含版：build\publish.ps1
 ; 框架依赖版：build\publish.ps1 -FrameworkDependent（目标机需 .NET 10 桌面运行时）
-; 编译：ISCC.exe /DAppVersion=0.9.2 installer\Buoy.iss
+; 编译：ISCC.exe /DAppVersion=1.0.0 installer\Buoy.iss
 
 #ifndef AppVersion
-  #define AppVersion "0.9.2"
+  #define AppVersion "1.0.0"
 #endif
 
 #ifndef PublishDir
