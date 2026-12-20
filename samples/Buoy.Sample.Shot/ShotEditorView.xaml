@@ -1,0 +1,166 @@
+<UserControl x:Class="Buoy.Sample.Shot.ShotEditorView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Background="#060B14"
+        FontFamily="Microsoft YaHei UI"
+        HorizontalContentAlignment="Stretch"
+        VerticalContentAlignment="Stretch"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+    <UserControl.Resources>
+        <Style x:Key="BarButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="ColorDot" TargetType="Button">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="Ring"
+                                    CornerRadius="11"
+                                    BorderThickness="1.5"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    Background="Transparent" />
+                            <Ellipse Width="14" Height="14" Fill="{TemplateBinding Background}" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource BorderSoftBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid x:Name="Root" Background="#060B14">
+        <Image x:Name="DesktopImage" Stretch="Fill" IsHitTestVisible="False" />
+        <Path x:Name="DimPath" Fill="#99060B14" IsHitTestVisible="False" />
+
+        <Grid x:Name="StageHost"
+              HorizontalAlignment="Left"
+              VerticalAlignment="Top"
+              ClipToBounds="True">
+            <Image x:Name="BaseImage" Stretch="Fill" IsHitTestVisible="False" />
+            <Canvas x:Name="Annotations"
+                    Background="Transparent"
+                    MouseLeftButtonDown="Canvas_MouseLeftButtonDown"
+                    MouseMove="Canvas_MouseMove"
+                    MouseLeftButtonUp="Canvas_MouseLeftButtonUp" />
+        </Grid>
+
+        <Rectangle x:Name="SelectionOutline"
+                   IsHitTestVisible="False"
+                   Stroke="#3B82F6"
+                   StrokeThickness="1.5"
+                   HorizontalAlignment="Left"
+                   VerticalAlignment="Top" />
+
+        <Border x:Name="Toolbar"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource BorderSoftBrush}"
+                BorderThickness="1"
+                CornerRadius="14"
+                Padding="10,8,10,7">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="24" ShadowDepth="4" Direction="270" Opacity="0.28" Color="#17202B" />
+            </Border.Effect>
+            <DockPanel LastChildFill="False">
+                <StackPanel x:Name="ToolsHost" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" />
+                <Border DockPanel.Dock="Left" Width="1" Height="18" Margin="8,0" Background="{DynamicResource DividerBrush}" />
+                <StackPanel x:Name="ColorsHost" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" />
+                <Border DockPanel.Dock="Left" Width="1" Height="18" Margin="8,0" Background="{DynamicResource DividerBrush}" />
+                <StackPanel x:Name="WidthsHost" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" />
+                <Border DockPanel.Dock="Left" Width="1" Height="18" Margin="8,0" Background="{DynamicResource DividerBrush}" />
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="UndoButton"
+                            Content="撤销"
+                            Style="{StaticResource BarButton}"
+                            AutomationProperties.AutomationId="ShotUndoButton"
+                            AutomationProperties.Name="撤销"
+                            Click="Undo_Click" />
+                    <Button x:Name="RedoButton"
+                            Content="重做"
+                            Style="{StaticResource BarButton}"
+                            Margin="2,0,0,0"
+                            AutomationProperties.AutomationId="ShotRedoButton"
+                            AutomationProperties.Name="重做"
+                            Click="Redo_Click" />
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="SaveButton"
+                            Style="{StaticResource BarButton}"
+                            ToolTip="保存为图片（Ctrl+S）"
+                            AutomationProperties.AutomationId="ShotSaveButton"
+                            AutomationProperties.Name="保存"
+                            Click="Save_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE74E;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="11"
+                                       Margin="0,0,6,0"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="保存" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="DoneButton"
+                            Style="{DynamicResource AccentButton}"
+                            Height="30"
+                            Padding="14,0"
+                            FontSize="12"
+                            Margin="6,0,0,0"
+                            VerticalAlignment="Center"
+                            ToolTip="复制到剪贴板并关闭（Ctrl+C 或回车）"
+                            AutomationProperties.AutomationId="ShotDoneButton"
+                            AutomationProperties.Name="完成（复制到剪贴板）"
+                            Click="Done_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE73E;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="11"
+                                       Foreground="White"
+                                       Margin="0,0,6,0"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="完成" Foreground="White" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="CloseButton"
+                            Content="✕"
+                            Style="{StaticResource BarButton}"
+                            Width="30"
+                            Padding="0"
+                            FontSize="11"
+                            Margin="8,0,0,0"
+                            AutomationProperties.AutomationId="ShotCancelButton"
+                            AutomationProperties.Name="关闭"
+                            Click="Close_Click" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Border x:Name="StatusBar"
+                Visibility="Collapsed"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                Margin="0,0,0,22"
+                Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource BorderSoftBrush}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="12,7">
+            <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource TextBrush}" />
+        </Border>
+    </Grid>
+</UserControl>

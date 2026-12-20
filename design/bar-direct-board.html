@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>浮标 Buoy · 边条直达看板设计稿</title>
+<style>
+  :root{
+    --bg:#eef2f8; --surface:#fff; --surface-2:#f6f8fc; --subtle:#f8fafd;
+    --line:#e4eaf2; --line-soft:#edf1f7; --text:#1b2430; --text-2:#3d4a5c;
+    --soft:#47546a; --muted:#66748a; --faint:#8a97a8; --hint:#a3aebd;
+    --accent:#2f6feb; --accent-text:#2960d0; --accent-soft:#eaf2ff; --accent-line:#d6e4ff;
+    --danger:#d64545; --danger-soft:#fdeeee; --danger-line:#f6cccc;
+    --overdue:#c2620d; --overdue-soft:#fdf3e6; --overdue-line:#f2ddc0;
+    --warning:#b26b00; --warning-soft:#fff4e2; --warning-line:#f3e0c2;
+    --green:#15855f; --green-soft:#e6f6f0; --green-line:#c5e8da;
+    --chip:#eef2f7; --track:#e4e9f1; --divider:#e9edf4;
+    --shadow:0 18px 50px rgba(15,23,42,.14), 0 2px 8px rgba(15,23,42,.04);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:"Microsoft YaHei UI","PingFang SC","Segoe UI",system-ui,sans-serif;color:var(--text);
+    background:
+      radial-gradient(1000px 520px at 8% -6%, #e1ebff 0%, rgba(225,235,255,0) 60%),
+      radial-gradient(900px 480px at 100% 0%, #e9f0ff 0%, rgba(233,240,255,0) 58%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .page{max-width:1240px;margin:0 auto;padding:34px 20px 72px}
+  .kicker{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(47,111,235,.1);border:1px solid rgba(47,111,235,.28);color:var(--accent);font-size:11px;letter-spacing:.6px}
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  h1{margin:14px 0 8px;font-size:28px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .sub{margin:0 0 26px;max-width:940px;color:var(--muted);font-size:13px;line-height:1.8}
+  .section{margin-top:36px}
+  .sec-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .sec-no{width:26px;height:26px;border-radius:9px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+  .sec-head h2{margin:0;font-size:17px;letter-spacing:-.2px}
+  .tag{margin-left:auto;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--muted);font-size:11px;white-space:nowrap}
+  .is-hidden{display:none !important}
+
+  /* ---------- 边条胶囊（横向） ---------- */
+  .hdesk{background:radial-gradient(180px 110px at 82% 18%, rgba(255,214,102,.5), transparent 70%),linear-gradient(160deg,#5E7FA8,#3D5A7C);border-radius:18px;padding:14px;position:relative}
+  .hdock{min-height:48px;border-radius:16px;background:rgba(252,253,255,.96);border:1px solid rgba(255,255,255,.85);
+    box-shadow:0 10px 24px rgba(10,22,44,.24);display:flex;align-items:center;gap:7px;padding:6px 10px;min-width:0;flex-wrap:nowrap}
+  .hdock.mini{min-height:40px;border-radius:14px;padding:5px 8px;gap:5px;box-shadow:0 6px 14px rgba(10,22,44,.22)}
+  .hdock-brand{width:32px;height:32px;border-radius:10px;background:linear-gradient(145deg,#4E8AF7,#2F6FEB);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;flex:none}
+  .hdock.mini .hdock-brand{width:26px;height:26px;border-radius:9px;font-size:12px}
+  .hp{height:28px;border-radius:10px;padding:0 10px;display:inline-flex;align-items:center;gap:5px;font-size:10.5px;border:1px solid var(--line);
+    background:var(--chip);color:var(--soft);white-space:nowrap;flex:none;cursor:pointer;font-family:inherit}
+  .hp b{font-size:14px;font-weight:700;color:var(--text)}
+  .hdock.mini .hp{height:23px;padding:0 7px;border-radius:8px;font-size:9px;gap:4px}
+  .hdock.mini .hp b{font-size:11.5px}
+  .hp.open{background:var(--accent-soft);border-color:var(--accent-line)}
+  .hp.open b{color:var(--accent-text)}
+  .hp.overdue{background:var(--warning-soft);border-color:var(--warning-line)}
+  .hp.overdue b{color:var(--overdue)}
+  .hp.urgent{background:var(--danger-soft);border-color:var(--danger-line)}
+  .hp.urgent b{color:var(--danger)}
+  .hp.focus{box-shadow:0 0 0 2px rgba(194,98,13,.26)}
+  .hp.is-current,.hstage.is-current{outline:2px solid var(--accent);outline-offset:1px}
+  .hstage{height:24px;border-radius:12px;padding:0 9px;display:inline-flex;align-items:center;gap:6px;font-size:10px;color:var(--soft);
+    background:var(--chip);white-space:nowrap;flex:none;cursor:pointer;border:0;font-family:inherit}
+  .hstage i{width:6px;height:6px;border-radius:50%;display:inline-block}
+  .hstage b{font-size:10px;font-weight:600;color:var(--text)}
+  .hspacer{flex:1}
+  .hsep{width:1px;height:20px;background:var(--track);flex:none}
+  .htool{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:var(--muted);flex:none}
+  .htool svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .htool.pinned{background:var(--accent-soft);color:var(--accent-text)}
+  .hfab{width:30px;height:30px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 6px 14px rgba(47,111,235,.32);flex:none}
+  .hfab svg{width:15px;height:15px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round}
+
+  .bar-tip{position:absolute;left:172px;top:66px;background:#1b2430;color:#fff;font-size:10.5px;border-radius:8px;padding:5px 10px;white-space:nowrap;box-shadow:0 8px 18px rgba(15,23,42,.25)}
+  .bar-tip::before{content:"";position:absolute;left:30px;top:-4px;width:8px;height:8px;background:#1b2430;transform:rotate(45deg)}
+  .tip-bubble{position:absolute;left:150px;top:54px;background:#1b2430;color:#fff;font-size:9.5px;border-radius:7px;padding:4px 8px;white-space:nowrap;box-shadow:0 6px 14px rgba(15,23,42,.25)}
+  .tip-bubble::before{content:"";position:absolute;left:26px;top:-3px;width:7px;height:7px;background:#1b2430;transform:rotate(45deg)}
+
+  /* ---------- 1 改前 / 改后 ---------- */
+  .flow{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(16,24,40,.06)}
+  .flow + .flow{margin-top:14px}
+  .flow-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:12px}
+  .flow-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
+  .flow-badge.bad{background:var(--danger-soft);color:var(--danger);border:1px solid var(--danger-line)}
+  .flow-badge.good{background:var(--green-soft);color:var(--green);border:1px solid var(--green-line)}
+  .flow-body{display:grid;grid-template-columns:1fr 18px 1fr 18px 1fr;gap:8px;align-items:center}
+  .flow-body.two{grid-template-columns:1fr 18px 1fr}
+  .farrow{color:var(--hint);font-size:16px;text-align:center}
+  .fstep-cap{font-size:11px;color:var(--muted);margin-bottom:7px;line-height:1.6;min-height:36px}
+  .flow-note{margin-top:12px;font-size:11.5px;line-height:1.75;color:var(--soft);border-radius:12px;padding:10px 12px}
+  .bad-note{background:#fdf4f5;border:1px solid #f6dcdd}
+  .good-note{background:#f0faf6;border:1px solid #cdeade}
+
+  .popup-mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:10px;max-width:300px;margin:0 auto}
+  .pm-head{display:flex;align-items:center;gap:6px;padding:2px 4px 8px}
+  .pm-head .dot{width:7px;height:7px;border-radius:50%}
+  .pm-head b{font-size:12px}
+  .pm-count{font-size:10px;color:var(--muted);background:var(--chip);border-radius:8px;padding:2px 7px;margin-left:auto}
+  .pm-x{color:var(--faint);font-size:10px;margin-left:8px}
+  .pm-list{border-top:1px solid var(--line-soft);padding-top:8px}
+  .pm-row{border-radius:10px;border:1px solid var(--overdue-line);background:var(--overdue-soft);padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+  .pm-title{font-size:11.5px;font-weight:600}
+  .pm-meta{font-size:10px;color:var(--overdue)}
+  .pm-foot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line-soft);margin-top:8px;padding-top:8px;font-size:10px;color:var(--muted)}
+  .pm-foot .sync{display:flex;align-items:center;gap:5px}
+  .pm-foot .sync i{width:6px;height:6px;border-radius:50%;background:var(--green)}
+  .pm-foot .link{color:var(--accent-text);font-weight:600}
+
+  .mini-board{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:10px}
+  .mini-board.hit{background:#f7faff;border-color:var(--accent-line)}
+  .mb-bar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:9px}
+  .mb-bar .chip{height:22px;padding:0 8px;border-radius:7px;background:#fff;border:1px solid var(--line);font-size:9.5px;color:var(--muted);display:inline-flex;align-items:center;white-space:nowrap}
+  .mb-bar .chip.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-text);font-weight:600}
+  .mb-bar .mb-sum{font-size:9.5px;color:var(--muted);white-space:nowrap}
+  .mb-bar .mb-clear{font-size:9.5px;color:var(--muted);padding:0 3px}
+  .mb-cols{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .mb-cols i{height:70px;border-radius:9px;background:#fff;border:1px solid var(--line-soft)}
+  .mb-cols b{height:70px;border-radius:9px;background:var(--accent-soft);border:1px solid var(--accent-line)}
+
+  /* ---------- 2 边条去向 ---------- */
+  .bar-mocks{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:14px;align-items:start}
+  .bar-main{min-width:0}
+  .vdesk{position:relative;border-radius:18px;background:radial-gradient(140px 100px at 80% 16%, rgba(255,214,102,.5), transparent 70%),linear-gradient(160deg,#5E7FA8,#3D5A7C);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 10px}
+  .vdock{width:56px;border-radius:18px;background:rgba(252,253,255,.96);border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 24px rgba(10,22,44,.24);padding:8px 6px 9px;display:flex;flex-direction:column;align-items:center;gap:5px}
+  .vbrand{width:32px;height:32px;border-radius:10px;background:linear-gradient(145deg,#4E8AF7,#2F6FEB);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+  .vmetric{width:42px;height:34px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--subtle);border:1px solid var(--line-soft)}
+  .vmetric span{font-size:8px;color:var(--muted);line-height:1.1}
+  .vmetric b{font-size:13px;line-height:1.15;margin-top:1px}
+  .vmetric.open b{color:var(--accent-text)}
+  .vmetric.overdue{background:var(--warning-soft);border-color:var(--warning-line)}
+  .vmetric.overdue b{color:var(--overdue)}
+  .vmetric.urgent{background:var(--danger-soft);border-color:var(--danger-line)}
+  .vmetric.urgent b{color:var(--danger)}
+  .vstage{width:42px;border-radius:10px;padding:4px 0 3px;display:flex;flex-direction:column;align-items:center;gap:1px;background:var(--overdue-soft);font-size:8px;color:var(--soft)}
+  .vstage i{width:5px;height:5px;border-radius:50%}
+  .vstage b{font-size:11px;color:var(--text)}
+  .vsep{width:22px;height:1px;background:var(--divider);margin:1px 0}
+  .vtool{width:30px;height:30px;border-radius:10px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center}
+  .vtool svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .vfab{width:34px;height:34px;border-radius:12px;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 6px 14px rgba(47,111,235,.32)}
+  .vfab svg{width:15px;height:15px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round}
+  .vmock-cap{font-size:10px;color:rgba(255,255,255,.86);line-height:1.55;text-align:center}
+
+  .map{width:100%;border-collapse:separate;border-spacing:0;margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:11.5px}
+  .map th{text-align:left;font-size:10.5px;color:var(--muted);font-weight:600;padding:10px 12px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+  .map td{padding:9px 12px;border-bottom:1px solid var(--line-soft);line-height:1.6;color:var(--soft);vertical-align:top}
+  .map tr:last-child td{border-bottom:0}
+  .map td b{color:var(--text);font-weight:600}
+  .map .k{display:inline-flex;align-items:center;gap:6px}
+  .map .k i{width:8px;height:8px;border-radius:3px;display:inline-block}
+
+  .note-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+  .note{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:11px;line-height:1.75;color:var(--soft)}
+  .note b{color:var(--text)}
+
+  /* ---------- 3 看板工具栏 ---------- */
+  .toolbar-demo{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(16,24,40,.06)}
+  .tb-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tb-search{height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:0 12px;display:inline-flex;align-items:center;color:var(--hint);font-size:11px;white-space:nowrap}
+  .tb-search.wide{width:200px}
+  .tb-combo{height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;gap:8px;font-size:11px;color:var(--text-2);white-space:nowrap}
+  .tb-combo i{font-style:normal;font-size:9px;color:var(--faint)}
+  .tb-combo.new{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-text);font-weight:600;box-shadow:0 0 0 2px rgba(47,111,235,.14)}
+  .tb-combo.new i{color:var(--accent-text)}
+  .tb-sum{font-size:10.5px;color:var(--muted);white-space:nowrap}
+  .tb-clear{font-size:10.5px;color:var(--muted);padding:4px 8px;border-radius:8px;white-space:nowrap}
+  .tb-spacer{flex:1}
+  .tb-btn{height:34px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:11px;display:inline-flex;align-items:center;color:var(--text-2);white-space:nowrap}
+  .tb-btn.primary{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-text);font-weight:600}
+  .tb-callout{margin-top:10px;font-size:11px;color:var(--muted);line-height:1.7}
+  .tb-callout .num{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:6px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;margin-right:5px;vertical-align:1px}
+  .menu-wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;margin-top:14px;align-items:start}
+  .lane-menu{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px}
+  .lane-menu .opt{display:flex;align-items:center;gap:8px;height:32px;padding:0 9px;border-radius:8px;font-size:11.5px;color:var(--text-2)}
+  .lane-menu .opt i{width:8px;height:8px;border-radius:50%;flex:none}
+  .lane-menu .opt.sel{background:var(--accent-soft);color:var(--accent-text);font-weight:600}
+  .lane-menu .opt .opt-note{margin-left:auto;font-size:9.5px;color:var(--faint);font-weight:400}
+  .lane-menu .opt-sep{height:1px;background:var(--line-soft);margin:4px 6px}
+  .menu-notes{display:flex;flex-direction:column;gap:10px}
+
+  /* ---------- 4 可交互演示 ---------- */
+  .demo-shell{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
+  .demo-bar-wrap{background:radial-gradient(220px 110px at 86% 10%, rgba(255,214,102,.45), transparent 70%),linear-gradient(160deg,#5E7FA8,#3D5A7C);padding:12px}
+  .demo-dock{box-shadow:0 6px 16px rgba(10,22,44,.2)}
+  .demo-hint{margin-left:auto;font-size:10.5px;color:var(--muted);white-space:nowrap}
+  .demo-board{padding:14px 16px 16px}
+  .db-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+  .db-heads{display:grid;grid-template-columns:82px repeat(5,minmax(0,1fr));gap:8px;margin-bottom:8px}
+  .db-head{display:flex;align-items:center;gap:6px;padding:5px 8px;font-size:11px}
+  .db-head i{width:7px;height:7px;border-radius:50%;flex:none}
+  .db-head b{font-weight:600;white-space:nowrap}
+  .db-head .cnt{margin-left:auto;min-width:18px;height:16px;border-radius:8px;background:var(--chip);color:var(--muted);font-size:9.5px;display:grid;place-items:center;padding:0 5px}
+  .db-row{display:grid;grid-template-columns:82px minmax(0,1fr);gap:8px}
+  .db-lane{background:var(--surface-2);border:1px solid var(--line-soft);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px;font-size:10px}
+  .db-lane b{font-size:11px}
+  .db-lane small{color:var(--muted);font-size:9px;line-height:1.45}
+  .db-lane .bar{height:4px;border-radius:2px;background:var(--track);overflow:hidden;margin-top:2px}
+  .db-lane .bar i{display:block;height:100%;background:var(--accent);border-radius:2px;transition:width .2s}
+  .db-cells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  .db-cell{min-height:170px;border-radius:12px;background:#f8fafd;border:1px solid var(--line-soft);padding:7px;display:flex;flex-direction:column;gap:6px}
+  .db-cards{display:flex;flex-direction:column;gap:6px}
+  .db-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 9px;box-shadow:0 1px 3px rgba(16,24,40,.05)}
+  .db-card .t{font-size:11px;font-weight:600;line-height:1.45}
+  .db-card .m{display:flex;align-items:center;gap:5px;margin-top:5px;font-size:9.5px;color:var(--muted);flex-wrap:wrap}
+  .db-card .over{color:var(--overdue);font-weight:600}
+  .db-card .p-urgent{color:var(--danger);font-weight:600}
+  .db-card .p-high{color:var(--warning);font-weight:600}
+  .db-card.done{opacity:.55}
+  .db-empty{margin-top:auto;min-height:30px;border:1px dashed var(--line);border-radius:9px;display:grid;place-items:center;font-size:9.5px;color:var(--faint);padding:4px 6px;text-align:center}
+  .db-empty.is-filtered{border-color:var(--line-soft);color:var(--faint)}
+  .demo-cap{margin-top:12px;padding:9px 12px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-text);font-size:11px;line-height:1.6}
+
+  /* ---------- 5 改动清单 ---------- */
+  .todo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .todo-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .todo-card h3{margin:0 0 8px;font-size:12.5px;display:flex;align-items:center;gap:7px}
+  .todo-card ul{margin:0;padding-left:16px;font-size:11.5px;line-height:1.85;color:var(--soft)}
+  .dot-badge{width:8px;height:8px;border-radius:3px;display:inline-block}
+
+  .foot-note{margin-top:26px;font-size:11px;color:var(--faint);line-height:1.7}
+
+  @media (max-width:1080px){
+    .bar-mocks{grid-template-columns:minmax(0,1fr)}
+    .bar-mocks > .vdesk{width:230px;justify-self:center;min-height:330px}
+  }
+
+  @media (max-width:960px){
+    .page{padding:24px 14px 56px}
+    .flow-body,.flow-body.two{grid-template-columns:1fr;gap:10px}
+    .farrow{display:none}
+    .fstep-cap{min-height:0}
+    .note-row{grid-template-columns:1fr}
+    .menu-wrap{grid-template-columns:1fr}
+    .lane-menu{max-width:260px}
+    .todo-grid{grid-template-columns:1fr}
+    .db-heads{grid-template-columns:64px repeat(5,minmax(0,1fr));gap:6px}
+    .db-row{grid-template-columns:64px minmax(0,1fr);gap:6px}
+    .db-cells{gap:6px}
+    .db-cell{padding:5px;min-height:150px}
+    .demo-hint{display:none}
+    .bar-tip{left:120px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="kicker">Buoy · 边条交互改版设计稿</span>
+  <h1>边条点一下，<em>直接到看板里找任务</em></h1>
+  <p class="sub">去掉边条的“迷你任务列表”弹窗：边条上的统计胶囊和泳道胶囊改成一步打开主页看板并套用对应筛选；看板工具栏只新增一个「全部泳道」下拉来承接「未完成」和泳道筛选。数字、筛选标签和看板结果三处口径一致。</p>
+
+  <!-- ============ 1 ============ -->
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">1</span><h2>为什么改：现在的弹窗是条死胡同</h2><span class="tag">问题 · 结论</span></div>
+
+    <div class="flow">
+      <div class="flow-title"><span class="flow-badge bad">现在</span>3 步才到看板，筛选还丢了</div>
+      <div class="flow-body">
+        <div class="fstep">
+          <div class="fstep-cap">① 悬停 / 点击边条「逾期 1」</div>
+          <div class="hdesk" style="padding:10px">
+            <div class="hdock mini">
+              <span class="hdock-brand">浮</span>
+              <span class="hp">全部任务 <b>4</b></span>
+              <span class="hp open">未完成 <b>3</b></span>
+              <span class="hp overdue focus">逾期 <b>1</b></span>
+              <span class="hp urgent">紧急 <b>1</b></span>
+            </div>
+          </div>
+        </div>
+        <div class="farrow">→</div>
+        <div class="fstep">
+          <div class="fstep-cap">② 弹出迷你列表：窄、只能滚动，看不到泳道列，不能新增 / 拖拽</div>
+          <div class="popup-mock">
+            <div class="pm-head"><i class="dot" style="background:#c2620d"></i><b>逾期任务</b><span class="pm-count">1 项</span><span class="pm-x">✕</span></div>
+            <div class="pm-list">
+              <div class="pm-row"><span class="pm-title">写周报（本周）</span><span class="pm-meta">逾期 28 天</span></div>
+            </div>
+            <div class="pm-foot"><span class="sync"><i></i>与看板实时同步</span><span class="link">打开完整看板 ›</span></div>
+          </div>
+        </div>
+        <div class="farrow">→</div>
+        <div class="fstep">
+          <div class="fstep-cap">③ 再点「打开完整看板 ›」才进主页，而且筛选状态没带过来</div>
+          <div class="mini-board">
+            <div class="mb-bar"><span class="chip">筛选任务…</span><span class="chip">全部优先级</span><span class="chip">全部负责人</span><span class="chip">全部时间</span></div>
+            <div class="mb-cols"><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="flow-note bad-note"><b>问题：</b>弹窗里看得到、做不了——没有泳道列、不能拖拽、不能新建；点一条任务又把焦点带到编辑窗。用户想“找任务”，最后还是得点进主页，再重新筛一遍。</div>
+    </div>
+
+    <div class="flow">
+      <div class="flow-title"><span class="flow-badge good">改后</span>1 步直达，数字和看板结果一致</div>
+      <div class="flow-body two">
+        <div class="fstep">
+          <div class="fstep-cap">① 点击边条「逾期 1」（悬停只显示文字提示，不再弹窗）</div>
+          <div class="hdesk" style="padding:10px 10px 38px">
+            <div class="hdock mini">
+              <span class="hdock-brand">浮</span>
+              <span class="hp">全部任务 <b>4</b></span>
+              <span class="hp open">未完成 <b>3</b></span>
+              <span class="hp overdue focus">逾期 <b>1</b></span>
+              <span class="hp urgent">紧急 <b>1</b></span>
+            </div>
+            <div class="tip-bubble">打开看板 · 只看逾期任务</div>
+          </div>
+        </div>
+        <div class="farrow">→</div>
+        <div class="fstep">
+          <div class="fstep-cap">② 主页看板立刻打开，筛选已套用：到期 = 已逾期</div>
+          <div class="mini-board hit">
+            <div class="mb-bar"><span class="chip">筛选任务…</span><span class="chip">全部优先级</span><span class="chip">全部负责人</span><span class="chip">全部泳道</span><span class="chip on">已逾期</span><span class="mb-sum">筛出 1 / 4 项</span><span class="mb-clear">清除</span></div>
+            <div class="mb-cols"><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="flow-note good-note"><b>结论：</b>边条上的每个数字都变成看板的入口，不再有“迷你列表”这一层。点击时先清空其它筛选、只保留对应条件，所以看板筛出的数量一定等于胶囊上的数字。</div>
+    </div>
+  </section>
+
+  <!-- ============ 2 ============ -->
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">2</span><h2>边条：每个胶囊点下去，就是看板的一个筛选视图</h2><span class="tag">横向 / 竖向边条</span></div>
+    <div class="bar-mocks">
+      <div class="bar-main">
+      <div class="hdesk" style="padding-bottom:42px">
+        <div class="hdock">
+          <span class="hdock-brand" title="打开主界面，保持当前筛选">浮</span>
+          <span class="hp">全部任务 <b>4</b></span>
+          <span class="hp open">未完成 <b>3</b></span>
+          <span class="hp overdue focus">逾期 <b>1</b></span>
+          <span class="hp urgent">紧急 <b>1</b></span>
+          <span class="hstage"><i style="background:#b87400"></i>进行中 <b>1</b></span>
+          <span class="hspacer"></span>
+          <span class="hsep"></span>
+          <span class="htool pinned"><svg viewBox="0 0 16 16"><path d="M9.6 2.2l4.2 4.2-1.7.6-2.4 2.4.2 2.4-1 .9-2.6-2.6-3 3M5.4 7.8L3 5.2l.9-1 2.4.2 2.4-2.4.6-1.7"/></svg></span>
+          <span class="htool"><svg viewBox="0 0 16 16"><path d="M6.2 1.8v3M4.6 4.8h3v2.2c0 1.2.9 1.4 1.9 2.2 1.1.9 1.6 2 1.6 3.4a2.8 2.8 0 0 1-5.6 0c0-1.4.5-2.5 1.6-3.4 1-.8 1.9-1 1.9-2.2V4.8"/></svg></span>
+          <span class="hfab"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></span>
+        </div>
+        <div class="bar-tip">打开看板 · 只看逾期任务</div>
+      </div>
+
+      <table class="map">
+        <thead><tr><th style="width:22%">点边条哪里</th><th style="width:32%">看板上套用的筛选</th><th>看板看到的结果</th></tr></thead>
+        <tbody>
+          <tr><td><b>品牌图标</b></td><td>不改变当前筛选</td><td>打开看板（保持上次的筛选状态）</td></tr>
+          <tr><td><b>全部任务 4</b></td><td>清空全部筛选</td><td>全部 4 项</td></tr>
+          <tr><td><b>未完成 3</b></td><td>泳道 = 未完成</td><td>除「已完成」泳道外的 3 项</td></tr>
+          <tr><td><b>逾期 1</b></td><td>到期 = 已逾期</td><td>未完成且过期的 1 项</td></tr>
+          <tr><td><b>紧急 1</b></td><td>优先级 = 紧急 + 泳道 = 未完成</td><td>未完成的紧急任务 1 项（与边条数字同口径，不含已完成的紧急任务）</td></tr>
+          <tr><td><b>泳道胶囊「进行中」</b></td><td>泳道 = 进行中</td><td>该泳道的全部任务（数字 = 边条胶囊上的数字）</td></tr>
+        </tbody>
+      </table>
+
+      <div class="note-row">
+        <div class="note"><b>悬停不再弹窗：</b>鼠标扫过胶囊只高亮 + 显示文字提示「打开看板 · 只看逾期任务」，想进才点，不再打断。</div>
+        <div class="note"><b>纵向边条一样：</b>四个指标、固定泳道磁贴沿用同一张去向表；图钉、插件浮层、＋ 展开面板、右键“从边条移除”都不变。</div>
+        <div class="note"><b>任务操作没丢：</b>弹窗里“点任务开编辑窗 / 拖出成便签”在看板卡片上本来就有（双击打开、拖出成便签），不损失能力。</div>
+      </div>
+      </div>
+      <div class="vdesk">
+        <div class="vdock">
+          <span class="vbrand">浮</span>
+          <div class="vmetric"><span>任务</span><b>4</b></div>
+          <div class="vmetric open"><span>未完成</span><b>3</b></div>
+          <div class="vmetric overdue"><span>逾期</span><b>1</b></div>
+          <div class="vmetric urgent"><span>紧急</span><b>1</b></div>
+          <div class="vstage"><i style="background:#b87400"></i><span>进行中</span><b>1</b></div>
+          <span class="vsep"></span>
+          <span class="vtool"><svg viewBox="0 0 16 16"><path d="M9.6 2.2l4.2 4.2-1.7.6-2.4 2.4.2 2.4-1 .9-2.6-2.6-3 3M5.4 7.8L3 5.2l.9-1 2.4.2 2.4-2.4.6-1.7"/></svg></span>
+          <span class="vfab"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></span>
+        </div>
+        <div class="vmock-cap">纵向边条同一套去向<br>点数字直接进看板</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3 ============ -->
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">3</span><h2>看板工具栏：只新增一个「全部泳道」下拉</h2><span class="tag">看板 · 筛选</span></div>
+    <div class="toolbar-demo">
+      <div class="tb-row">
+        <span class="tb-search wide">筛选任务…</span>
+        <span class="tb-combo">全部优先级 <i>▾</i></span>
+        <span class="tb-combo">全部负责人 <i>▾</i></span>
+        <span class="tb-combo new">全部泳道 <i>▾</i></span>
+        <span class="tb-combo">全部时间 <i>▾</i></span>
+        <span class="tb-spacer"></span>
+        <span class="tb-btn">归档已完成</span>
+        <span class="tb-btn">管理泳道</span>
+      </div>
+      <div class="tb-callout"><span class="num">新</span>插在「全部负责人」和「全部时间」之间，宽约 108px；1280 宽窗口下工具栏仍然一行放得下，不新增第二个控件。</div>
+      <div class="menu-wrap">
+        <div class="lane-menu" id="laneMenu">
+          <div class="opt sel" data-v="all">全部泳道</div>
+          <div class="opt" data-v="open">未完成<span class="opt-note">除「已完成」泳道外</span></div>
+          <div class="opt-sep"></div>
+          <div class="opt" data-v="todo"><i style="background:#3b7bea"></i>待办</div>
+          <div class="opt" data-v="doing"><i style="background:#b87400"></i>进行中</div>
+          <div class="opt" data-v="verify"><i style="background:#15855f"></i>待验收</div>
+          <div class="opt" data-v="block"><i style="background:#66748a"></i>阻塞</div>
+          <div class="opt" data-v="done"><i style="background:#66748a"></i>已完成</div>
+        </div>
+        <div class="menu-notes">
+          <div class="note"><b>为什么只加一个下拉：</b>「未完成」和泳道筛选放进同一个下拉，工具栏不增第二个控件；选中后和现有筛选一样计入「筛出 N / M 项」，点「清除」一键还原。</div>
+          <div class="note"><b>泳道列表跟「管理泳道」同步：</b>新增、改名、删除泳道后，这里自动跟着变；「未完成」固定排在「全部泳道」下面，表示所有未完成泳道里的任务。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4 ============ -->
+  <section class="section" id="demo">
+    <div class="sec-head"><span class="sec-no">4</span><h2>套用后的看板：点边条胶囊试试</h2><span class="tag">可交互演示</span></div>
+    <div class="demo-shell">
+      <div class="demo-bar-wrap">
+        <div class="hdock demo-dock">
+          <span class="hdock-brand" title="打开主界面，保持当前筛选">浮</span>
+          <button class="hp demo-pill" type="button" data-state="all">全部任务 <b>4</b></button>
+          <button class="hp open demo-pill" type="button" data-state="open">未完成 <b>3</b></button>
+          <button class="hp overdue demo-pill" type="button" data-state="overdue">逾期 <b>1</b></button>
+          <button class="hp urgent demo-pill" type="button" data-state="urgent">紧急 <b>1</b></button>
+          <button class="hstage demo-stage" type="button" data-state="stage"><i style="background:#b87400"></i>进行中 <b>1</b></button>
+          <span class="demo-hint">点上面的胶囊或泳道 → 下面看板跟着切换</span>
+        </div>
+      </div>
+      <div class="demo-board" id="demoBoard">
+        <div class="db-toolbar">
+          <span class="tb-search wide">筛选任务…</span>
+          <span class="tb-combo"><b id="comboPriText" style="font-weight:inherit">全部优先级</b><i>▾</i></span>
+          <span class="tb-combo"><b style="font-weight:inherit">全部负责人</b><i>▾</i></span>
+          <span class="tb-combo"><b id="comboLaneText" style="font-weight:inherit">全部泳道</b><i>▾</i></span>
+          <span class="tb-combo"><b id="comboDueText" style="font-weight:inherit">全部时间</b><i>▾</i></span>
+          <span class="tb-sum" id="filterSummary"></span>
+          <span class="tb-clear" id="clearBtn">清除</span>
+          <span class="tb-spacer"></span>
+          <span class="tb-btn">归档已完成</span>
+          <span class="tb-btn">管理泳道</span>
+        </div>
+        <div class="db-heads">
+          <span></span>
+          <div class="db-head"><i style="background:#3b7bea"></i><b>待办</b><span class="cnt" id="head-todo">2</span></div>
+          <div class="db-head"><i style="background:#b87400"></i><b>进行中</b><span class="cnt" id="head-doing">1</span></div>
+          <div class="db-head"><i style="background:#15855f"></i><b>待验收</b><span class="cnt" id="head-verify">0</span></div>
+          <div class="db-head"><i style="background:#66748a"></i><b>阻塞</b><span class="cnt" id="head-block">0</span></div>
+          <div class="db-head"><i style="background:#66748a"></i><b>已完成</b><span class="cnt" id="head-done">1</span></div>
+        </div>
+        <div class="db-row">
+          <div class="db-lane">
+            <b>默认分组</b>
+            <small id="laneDetail">4 项任务 · 25%</small>
+            <div class="bar"><i id="laneBar" style="width:25%"></i></div>
+          </div>
+          <div class="db-cells">
+            <div class="db-cell" data-stage="todo">
+              <div class="db-cards">
+                <div class="db-card" data-task="t1">
+                  <div class="t">写周报（本周）</div>
+                  <div class="m"><span>11-21</span><span class="over">逾期 28 天</span></div>
+                </div>
+                <div class="db-card" data-task="t3">
+                  <div class="t">整理 0.9.1 更新说明</div>
+                  <div class="m"><span>12-22</span><span class="p-high">重要</span></div>
+                </div>
+              </div>
+              <div class="db-empty">＋ 拖任务到这里</div>
+            </div>
+            <div class="db-cell" data-stage="doing">
+              <div class="db-cards">
+                <div class="db-card" data-task="t2">
+                  <div class="t">泳道底部添加测试</div>
+                  <div class="m"><span>12-20</span><span class="p-urgent">紧急</span></div>
+                </div>
+              </div>
+              <div class="db-empty">＋ 拖任务到这里</div>
+            </div>
+            <div class="db-cell" data-stage="verify">
+              <div class="db-cards"></div>
+              <div class="db-empty">＋ 拖任务到这里</div>
+            </div>
+            <div class="db-cell" data-stage="block">
+              <div class="db-cards"></div>
+              <div class="db-empty">＋ 拖任务到这里</div>
+            </div>
+            <div class="db-cell" data-stage="done">
+              <div class="db-cards">
+                <div class="db-card done" data-task="t4">
+                  <div class="t">发布 0.9.1 安装包</div>
+                  <div class="m"><span class="p-urgent">紧急</span><span>已完成</span></div>
+                </div>
+              </div>
+              <div class="db-empty">＋ 拖任务到这里</div>
+            </div>
+          </div>
+        </div>
+        <div class="demo-cap" id="demoCaption">点了边条「全部任务 4」→ 看板：清空全部筛选，4 项都在</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5 ============ -->
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">5</span><h2>确认后动手的改动清单</h2><span class="tag">范围</span></div>
+    <div class="todo-grid">
+      <div class="todo-card">
+        <h3><span class="dot-badge" style="background:var(--danger)"></span>移除</h3>
+        <ul>
+          <li>边条迷你列表弹窗（BarPopoverView 整块 <code>:xaml</code> / <code>.xaml.cs</code>）</li>
+          <li>胶囊悬停 220ms 弹出逻辑与相关定时器、定位代码</li>
+          <li>只被弹窗用到的集合与事件（PanelAll / PanelOpen / PanelOverdue / PanelForStage、TaskStickyRequested 等）</li>
+        </ul>
+      </div>
+      <div class="todo-card">
+        <h3><span class="dot-badge" style="background:var(--accent)"></span>新增 / 调整</h3>
+        <ul>
+          <li>边条胶囊、泳道胶囊点击 → 打开看板并套用对应筛选（横 / 竖两套布局同步）</li>
+          <li>胶囊加文字 ToolTip（「打开看板 · 只看逾期任务」等），悬停只高亮</li>
+          <li>看板新增「全部泳道」筛选：全部泳道 / 未完成 / 各泳道，计入「清除」与「筛出 N / M 项」</li>
+        </ul>
+      </div>
+      <div class="todo-card">
+        <h3><span class="dot-badge" style="background:var(--green)"></span>不变</h3>
+        <ul>
+          <li>品牌图标、＋ 展开面板、插件浮层、图钉、右键“从边条移除”</li>
+          <li>看板卡片双击打开、拖出成便签、管理泳道、归档已完成</li>
+          <li>既有筛选语义与数据格式；新筛选只做加法</li>
+        </ul>
+      </div>
+      <div class="todo-card">
+        <h3><span class="dot-badge" style="background:var(--muted)"></span>验证</h3>
+        <ul>
+          <li>边界：未完成 = 0 / 逾期 = 0 / 没有泳道 / 泳道被删 / 筛选组合后点清除</li>
+          <li>数字口径：点每个胶囊后看板「筛出 N / M 项」的 N 等于胶囊数字</li>
+          <li>Release 构建 0 警告 0 错误 + 全部测试通过</li>
+        </ul>
+      </div>
+    </div>
+    <p class="foot-note">设计稿：design/bar-direct-board.html · 默认数据仅作演示（4 项任务：2 项待办、1 项进行中、1 项已完成；其中 1 项逾期、2 项紧急但仅 1 项未完成）。</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  var DEMO_TASKS = [
+    { id:'t1', stage:'todo',  pri:'normal', overdue:true,  done:false },
+    { id:'t2', stage:'doing', pri:'urgent', overdue:false, done:false },
+    { id:'t3', stage:'todo',  pri:'high',   overdue:false, done:false },
+    { id:'t4', stage:'done',  pri:'urgent', overdue:false, done:true }
+  ];
+  var STAGE_IDS = ['todo','doing','verify','block','done'];
+  var DEMO_STATES = {
+    all:     { pri:'all',    lane:'all',   due:'all',     caption:'点了边条「全部任务 4」→ 看板：清空全部筛选，4 项都在' },
+    open:    { pri:'all',    lane:'open',  due:'all',     caption:'点了边条「未完成 3」→ 看板：泳道 = 未完成（「已完成」泳道里的任务被隐藏）' },
+    overdue: { pri:'all',    lane:'all',   due:'overdue', caption:'点了边条「逾期 1」→ 看板：到期 = 已逾期' },
+    urgent:  { pri:'urgent', lane:'open',  due:'all',     caption:'点了边条「紧急 1」→ 看板：优先级 = 紧急 + 泳道 = 未完成（不含已完成的紧急任务，与边条数字一致）' },
+    stage:   { pri:'all',    lane:'doing', due:'all',     caption:'点了边条泳道胶囊「进行中 1」→ 看板：泳道 = 进行中' }
+  };
+  var PRI_LABELS = { all:'全部优先级', urgent:'紧急' };
+  var LANE_LABELS = { all:'全部泳道', open:'未完成', doing:'进行中' };
+  var DUE_LABELS = { all:'全部时间', overdue:'已逾期' };
+
+  function isVisible(t, st){
+    if (st.pri !== 'all' && t.pri !== st.pri) return false;
+    if (st.due === 'overdue' && !(!t.done && t.overdue)) return false;
+    if (st.lane === 'open' && t.done) return false;
+    if (st.lane !== 'all' && st.lane !== 'open' && t.stage !== st.lane) return false;
+    return true;
+  }
+
+  var comboLaneText = document.getElementById('comboLaneText');
+  var comboLaneLabel = document.getElementById('comboLane');
+
+  function applyDemoState(key){
+    var st = DEMO_STATES[key];
+    if (!st) return;
+    document.body.setAttribute('data-state', key);
+    var vis = DEMO_TASKS.filter(function(t){ return isVisible(t, st); });
+    var visIds = {};
+    vis.forEach(function(t){ visIds[t.id] = true; });
+
+    DEMO_TASKS.forEach(function(t){
+      var el = document.querySelector('.db-card[data-task="' + t.id + '"]');
+      if (el) el.classList.toggle('is-hidden', !visIds[t.id]);
+    });
+
+    STAGE_IDS.forEach(function(sid){
+      var orig = DEMO_TASKS.filter(function(t){ return t.stage === sid; }).length;
+      var n = vis.filter(function(t){ return t.stage === sid; }).length;
+      var headEl = document.getElementById('head-' + sid);
+      if (headEl) headEl.textContent = n;
+      var cell = document.querySelector('.db-cell[data-stage="' + sid + '"]');
+      if (!cell) return;
+      var empty = cell.querySelector('.db-empty');
+      if (n === 0) {
+        empty.classList.remove('is-hidden');
+        empty.classList.toggle('is-filtered', orig > 0);
+        empty.textContent = orig > 0 ? '无匹配任务' : '＋ 拖任务到这里';
+      } else {
+        empty.classList.add('is-hidden');
+      }
+    });
+
+    document.getElementById('comboPriText').textContent = PRI_LABELS[st.pri];
+    comboLaneText.textContent = LANE_LABELS[st.lane];
+    document.getElementById('comboDueText').textContent = DUE_LABELS[st.due];
+
+    var hasFilter = st.pri !== 'all' || st.lane !== 'all' || st.due !== 'all';
+    var summary = document.getElementById('filterSummary');
+    summary.textContent = hasFilter ? ('筛出 ' + vis.length + ' / ' + DEMO_TASKS.length + ' 项') : '';
+    summary.classList.toggle('is-hidden', !hasFilter);
+    document.getElementById('clearBtn').classList.toggle('is-hidden', !hasFilter);
+
+    var doneCount = vis.filter(function(t){ return t.done; }).length;
+    var pct = vis.length ? Math.round(doneCount / vis.length * 100) : 0;
+    document.getElementById('laneDetail').textContent = vis.length + ' 项任务 · ' + pct + '%';
+    document.getElementById('laneBar').style.width = pct + '%';
+
+    document.getElementById('demoCaption').textContent = st.caption;
+
+    var btns = document.querySelectorAll('.demo-dock [data-state]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('is-current', btns[i].getAttribute('data-state') === key);
+    }
+  }
+
+  var allBtns = document.querySelectorAll('.demo-dock [data-state]');
+  for (var i = 0; i < allBtns.length; i++) {
+    (function(btn){
+      btn.addEventListener('click', function(){ applyDemoState(btn.getAttribute('data-state')); });
+    })(allBtns[i]);
+  }
+
+  var params = new URLSearchParams(location.search);
+  var initial = params.get('state');
+  applyDemoState(initial && DEMO_STATES[initial] ? initial : 'all');
+
+  function runSelfTest(){
+    var out = [];
+    function ok(name, cond){ out.push((cond ? 'PASS ' : 'FAIL ') + name); }
+    ok('viewport=' + window.innerWidth + 'x' + window.innerHeight + ' docH=' + document.documentElement.scrollHeight, window.innerWidth > 0);
+    ok('no-horizontal-overflow', document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+
+    var expect = {
+      all:     { n:4, pri:'全部优先级', lane:'全部泳道', due:'全部时间', sum:'',               todo:2, doing:1, verify:0, block:0, done:1 },
+      open:    { n:3, pri:'全部优先级', lane:'未完成',   due:'全部时间', sum:'筛出 3 / 4 项', todo:2, doing:1, verify:0, block:0, done:0 },
+      overdue: { n:1, pri:'全部优先级', lane:'全部泳道', due:'已逾期',   sum:'筛出 1 / 4 项', todo:1, doing:0, verify:0, block:0, done:0 },
+      urgent:  { n:1, pri:'紧急',       lane:'未完成',   due:'全部时间', sum:'筛出 1 / 4 项', todo:0, doing:1, verify:0, block:0, done:0 },
+      stage:   { n:1, pri:'全部优先级', lane:'进行中',   due:'全部时间', sum:'筛出 1 / 4 项', todo:0, doing:1, verify:0, block:0, done:0 }
+    };
+
+    Object.keys(expect).forEach(function(key){
+      var e = expect[key];
+      var btn = document.querySelector('.demo-dock [data-state="' + key + '"]');
+      btn.click();
+      var visible = Array.prototype.filter.call(document.querySelectorAll('.db-card'), function(c){
+        return !c.classList.contains('is-hidden');
+      }).length;
+      ok(key + '.visible=' + visible, visible === e.n);
+      ok(key + '.pri=' + document.getElementById('comboPriText').textContent, document.getElementById('comboPriText').textContent === e.pri);
+      ok(key + '.lane=' + comboLaneText.textContent, comboLaneText.textContent === e.lane);
+      ok(key + '.due=' + document.getElementById('comboDueText').textContent, document.getElementById('comboDueText').textContent === e.due);
+      ok(key + '.summary=' + document.getElementById('filterSummary').textContent, document.getElementById('filterSummary').textContent === e.sum);
+      ok(key + '.summaryVisible', document.getElementById('filterSummary').classList.contains('is-hidden') === (e.sum === ''));
+      ok(key + '.clearVisible', document.getElementById('clearBtn').classList.contains('is-hidden') === (e.sum === ''));
+      STAGE_IDS.forEach(function(sid){
+        var got = Number(document.getElementById('head-' + sid).textContent);
+        ok(key + '.head-' + sid + '=' + got, got === e[sid]);
+      });
+      var doneEmpty = document.querySelector('.db-cell[data-stage="done"] .db-empty');
+      if (key === 'all') {
+        ok(key + '.doneCellNoPlaceholder', doneEmpty.classList.contains('is-hidden'));
+      } else {
+        ok(key + '.doneCellFilteredOut', !doneEmpty.classList.contains('is-hidden') && doneEmpty.textContent === '无匹配任务' && doneEmpty.classList.contains('is-filtered'));
+      }
+      ['verify', 'block'].forEach(function(sid){
+        var empty = document.querySelector('.db-cell[data-stage="' + sid + '"] .db-empty');
+        ok(key + '.' + sid + 'CellDragHint', !empty.classList.contains('is-hidden') && empty.textContent.indexOf('拖任务到这里') >= 0 && !empty.classList.contains('is-filtered'));
+      });
+      ok(key + '.caption', document.getElementById('demoCaption').textContent.length > 0);
+      ok(key + '.currentPill', btn.classList.contains('is-current'));
+    });
+
+    var optVals = Array.prototype.map.call(document.querySelectorAll('#laneMenu .opt'), function(o){ return o.getAttribute('data-v'); }).join(',');
+    ok('laneMenuOptions=' + optVals, optVals === 'all,open,todo,doing,verify,block,done');
+
+    applyDemoState('all');
+    var pre = document.createElement('pre');
+    pre.id = 'selftest';
+    pre.style.cssText = 'margin:20px 0 0;padding:12px;border-radius:12px;background:#fff;border:1px solid #e4eaf2;font-size:11px;line-height:1.6;white-space:pre-wrap';
+    pre.textContent = out.join('\n');
+    document.body.appendChild(pre);
+  }
+  if (params.has('selftest')) {
+    setTimeout(runSelfTest, 0);
+  }
+})();
+</script>
+</body>
+</html>

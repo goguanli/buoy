@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>浮标 · 泳道布局与「添加泳道」改版</title>
+<style>
+  :root{
+    --ink:#101828; --soft:#3D4A5E; --muted:#5F6C82; --faint:#7D8A9E; --hint:#A3AEC0;
+    --line:#E4EAF2; --hair:#EEF1F6; --surface:#FFFFFF; --window:#F0F3F9; --subtle:#F7F9FC;
+    --chip:#EEF2F7; --hover:#F0F4F9; --track:#E4E9F1;
+    --accent:#2F6FEB; --accent-ink:#2960D0; --accent-soft:#EBF1FE; --accent-chip:#D8E5FD; --accent-line:#C7D8FA;
+    --danger:#DC4C56; --danger-soft:#FCEEEF; --danger-line:#F3C9CD;
+    --warn:#B26B00; --warn-soft:#FBF3E6; --warn-line:#F0DDBB;
+    --green:#14855F; --green-soft:#E8F5EF; --green-line:#BFE3D4;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;min-height:100vh;font-family:"Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);
+    background:
+      radial-gradient(1100px 560px at 14% 8%,#EAF1FC 0%,rgba(234,241,252,0) 62%),
+      radial-gradient(900px 520px at 88% 82%,#E8F5EF 0%,rgba(232,245,239,0) 58%),
+      linear-gradient(140deg,#F4F7FB 0%,#E9EFF8 46%,#E6EDF6 100%);
+    padding:32px 36px 90px;
+  }
+  header{max-width:1120px;margin:0 auto 22px}
+  header h1{margin:0;font-size:22px;letter-spacing:.02em;line-height:1.4}
+  header p{margin:8px 0 0;font-size:12.5px;color:var(--muted);line-height:1.75}
+  header b{color:var(--ink)}
+  .grid{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+  .card{min-width:0;background:rgba(255,255,255,.92);border:1px solid #DFE6F0;border-radius:16px;padding:18px 20px 20px;box-shadow:0 14px 34px rgba(31,45,66,.09)}
+  .card h2{margin:0 0 4px;font-size:14px;display:flex;align-items:center;gap:8px}
+  .num{width:21px;height:21px;border-radius:7px;background:var(--accent-soft);color:var(--accent-ink);font-size:11px;display:grid;place-items:center;font-weight:700;flex:none}
+  .card .sub{margin:0 0 14px 29px;font-size:11px;color:var(--muted);line-height:1.7}
+  .card .sub b{color:var(--ink)}
+  .fig-note{font-size:10.5px;color:var(--muted);line-height:1.7;margin-top:10px}
+  .tag-red{display:inline-block;font-size:9.5px;font-weight:700;color:#B23A3A;background:var(--danger-soft);border:1px solid var(--danger-line);border-radius:999px;padding:2px 8px;margin-right:6px;vertical-align:1px}
+  .tag-blue{display:inline-block;font-size:9.5px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:999px;padding:2px 8px;margin-right:6px;vertical-align:1px}
+  .tag-green{display:inline-block;font-size:9.5px;font-weight:700;color:var(--green);background:var(--green-soft);border:1px solid var(--green-line);border-radius:999px;padding:2px 8px;margin-right:6px;vertical-align:1px}
+
+  /* ============ 1. 旧布局问题示意 ============ */
+  .old-figure{background:var(--window);border:1px solid #DCE4F0;border-radius:16px;padding:14px 16px 16px}
+  .old-figure-cap{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--muted);margin-bottom:10px}
+  .old-figure-cap b{color:var(--ink)}
+  .old-head{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 98px;gap:8px;padding:0 8px;margin-bottom:8px}
+  .old-pill{height:32px;border-radius:8px;background:var(--subtle);border:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 9px;font-size:11px;font-weight:600;color:var(--soft);min-width:0}
+  .old-pill i{width:7px;height:7px;border-radius:50%;flex:none;background:#9AA6B8}
+  .old-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .old-pill b{margin-left:auto;font-size:9.5px;font-weight:600;color:var(--faint)}
+  .old-add-slot{height:32px;border-radius:9px;border:1.2px dashed #C9D3E2;display:grid;place-items:center;font-size:10.5px;color:var(--soft);background:rgba(255,255,255,.4);white-space:nowrap}
+  .old-band{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 98px;gap:8px;padding:8px;border-radius:14px;background:#EDF4FF;border:1px solid #D9E7FB;height:236px}
+  .old-cell{border:1px solid #E0E8F2;border-radius:11px;background:rgba(255,255,255,.86);min-width:0;padding:6px}
+  .old-drop{height:100%;border:1.2px dashed #D7DEE9;border-radius:9px;display:grid;place-items:center;font-size:10px;color:var(--hint)}
+  .old-drop.has-card{display:block;border:none;padding:0}
+  .old-mini-card{height:100%;min-height:112px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:9px;font-size:10.5px;font-weight:600;line-height:1.5;color:var(--soft);overflow:hidden}
+  .old-mini-card.urgent{background:#FCEEEF;border-color:var(--danger-line);color:#5B2B2F}
+  .old-blank{border:1.5px dashed var(--danger);border-radius:10px;background:repeating-linear-gradient(135deg,rgba(220,76,86,.07) 0 7px,rgba(220,76,86,.015) 7px 14px);display:grid;place-items:center;text-align:center;padding:6px;font-size:10px;line-height:1.55;color:#B23A3A;font-weight:600;min-width:0}
+  .old-blank small{display:block;font-weight:500;font-size:9.5px;color:#C2626A;margin-top:2px}
+
+  /* ============ 2. 新看板 ============ */
+  .demo-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px 0}
+  .dbtn{height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--soft);font-family:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+  .dbtn:hover{background:var(--hover);color:var(--ink);border-color:#D5DEEB}
+  .dbtn.primary-ghost{color:var(--accent-ink);background:var(--accent-soft);border-color:var(--accent-line)}
+  .demo-readout{font-size:10.5px;color:var(--muted);line-height:1.6;margin-left:4px;flex:1 1 260px;min-width:0}
+  .demo-readout b{color:var(--accent-ink)}
+
+  .app-frame{min-width:0;background:var(--window);border:1px solid #DCE4F0;border-radius:18px;padding:14px 18px 14px;box-shadow:0 16px 38px rgba(31,45,66,.10)}
+  .shell-title{font-size:14px;font-weight:600;margin:0 0 10px 2px;color:var(--ink)}
+  .board-content{position:relative;min-width:0}
+
+  .tb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .tb-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
+  .fld{height:36px;border-radius:10px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:11px;color:var(--soft);white-space:nowrap;flex:none}
+  .fld.search{width:198px;color:var(--hint);background:var(--subtle);justify-content:flex-start}
+  .fld.search svg{width:12px;height:12px;flex:none;color:var(--faint)}
+  .fld.select{padding-right:8px}
+  .fld.select .caret{margin-left:auto;font-size:9px;color:var(--faint);padding-left:6px}
+  .fld.w1{width:104px}.fld.w2{width:100px}.fld.w3{width:92px}
+  .tb-actions{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}
+  .btn-ghost{height:36px;border:none;background:transparent;border-radius:10px;padding:0 10px;font-family:inherit;font-size:11.5px;color:var(--soft);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn-ghost:hover{background:var(--hover);color:var(--ink)}
+  .btn-ghost .count{font-size:10px;background:var(--chip);color:var(--muted);border-radius:7px;padding:1px 6px}
+  .btn-ghost .bic{font-size:11px;color:var(--faint)}
+  .btn-add-stage{height:36px;border-radius:10px;padding:0 12px;border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent-ink);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:3px;transition:background .15s,border-color .15s,color .15s}
+  .btn-add-stage:hover{background:var(--accent-chip);border-color:#AFC8F7}
+  .btn-add-stage:active{background:#CBDDFC}
+  .btn-add-stage:disabled{background:var(--subtle);border-color:var(--line);color:var(--hint);cursor:default;font-weight:500}
+  .btn-add-stage.is-hover{background:var(--accent-chip);border-color:#AFC8F7}
+  .btn-help{width:36px;height:36px;border-radius:10px;border:none;background:transparent;color:var(--muted);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;display:grid;place-items:center}
+  .btn-help:hover{background:var(--hover);color:var(--ink)}
+
+  .urgent{height:36px;border-radius:12px;border:1px solid var(--danger-line);background:var(--danger-soft);display:flex;align-items:center;gap:8px;padding:0 10px;margin-bottom:10px;min-width:0}
+  .urgent-label{display:inline-flex;align-items:center;gap:6px;color:var(--danger);font-size:10.5px;font-weight:700;flex:none}
+  .urgent-label i{width:16px;height:16px;border-radius:50%;background:var(--danger);color:#fff;font-style:normal;font-size:10px;font-weight:700;display:grid;place-items:center}
+  .urgent-label .count{background:rgba(220,76,86,.14);border-radius:8px;padding:1px 6px;font-size:9.5px}
+  .urgent-chip{height:24px;border-radius:8px;background:rgba(255,255,255,.82);border:1px solid var(--danger-line);padding:0 8px;display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;color:var(--soft);min-width:0;overflow:hidden}
+  .urgent-chip .ut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+  .urgent-chip .ud{font-size:9.5px;color:var(--danger);flex:none}
+  .urgent-hint{margin-left:auto;font-size:9px;color:var(--muted);white-space:nowrap;flex:none}
+
+  .lane-area{position:relative}
+  .lane-hscroll{overflow-x:auto;overflow-y:hidden;padding:0 0 2px 0}
+  .lane-inner{width:100%}
+  .lane-hscroll::-webkit-scrollbar{height:6px}
+  .lane-hscroll::-webkit-scrollbar-thumb{background:#CBD7E8;border-radius:3px}
+  .lane-hscroll::-webkit-scrollbar-track{background:transparent}
+  .lane-head-row{display:grid;gap:8px;padding:0 8px;margin-bottom:2px}
+  .stage-head{position:relative;height:32px;border-radius:8px;background:var(--subtle);border:1px solid transparent;display:flex;align-items:center;gap:6px;padding:0 6px 0 9px;min-width:0;cursor:default;transition:background .14s,border-color .14s}
+  .stage-head:hover{background:var(--hover);border-color:var(--line)}
+  .stage-dot{width:8px;height:8px;border-radius:50%;flex:none;display:block}
+  .stage-name{font-size:12px;font-weight:600;color:var(--ink);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .stage-tail{position:relative;width:24px;height:22px;flex:none;display:grid;place-items:center}
+  .stage-count{min-width:18px;height:18px;padding:0 6px;border-radius:8px;background:#fff;color:var(--muted);font-size:9.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;line-height:1}
+  .stage-more{display:none;position:absolute;inset:1px 0;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--soft);font-family:inherit;font-size:13px;line-height:1;cursor:pointer;align-items:center;justify-content:center;padding:0 0 3px}
+  .stage-head.editable:hover .stage-more,.stage-head.editable:focus-within .stage-more{display:flex}
+  .stage-head.editable:hover .stage-count,.stage-head.editable:focus-within .stage-count{visibility:hidden}
+  .stage-more:hover{color:var(--ink);background:var(--hover)}
+  .lane-divider{height:1px;background:var(--hair);margin:2px 0 4px 0}
+
+  .lane-scroll{padding:2px 0 0 0}
+  .lane-band{position:relative;height:446px;border-radius:16px;border:1px solid #D9E7FB;background:#EDF4FF;overflow:hidden}
+  .lane-band .band-grid{display:grid;gap:8px;padding:8px;height:100%}
+  .lane-cell{min-width:0;min-height:0;border-radius:12px;border:1px solid #E3E9F2;background:rgba(249,251,253,.92);padding:8px;display:flex;flex-direction:column}
+  .cell-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+  .empty-drop{height:112px;flex:none;border:1.2px dashed #D7DEE9;border-radius:10px;display:grid;place-items:center;text-align:center;font-size:10px;line-height:1.4;color:var(--hint);padding:0 4px;white-space:nowrap;overflow:hidden}
+  .empty-drop.filtered{border-style:solid;border-color:var(--hair);color:var(--faint)}
+  .quick-add{flex:none;height:28px;margin-top:8px;border-radius:8px;border:1px dashed var(--line);background:transparent;color:var(--hint);font-family:inherit;font-size:10px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+  .quick-add:hover{background:#EEF5FF;border-color:#BBD4F8;color:var(--soft)}
+
+  .task-card{min-width:0;min-height:112px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:10px 10px 9px;display:flex;flex-direction:column;overflow:hidden;flex:none}
+  .task-card.urgent{background:#FCEEEF;border-color:var(--danger-line)}
+  .task-card.mint{background:#EEF8F2;border-color:var(--green-line)}
+  .tc-top{display:flex;align-items:flex-start;gap:5px;min-width:0}
+  .tc-title{flex:1;min-width:0;font-size:12px;font-weight:600;line-height:17px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+  .prio{flex:none;font-size:8.5px;font-weight:600;line-height:1.2;padding:2px 5px;border-radius:6px;white-space:nowrap}
+  .prio.normal{color:var(--accent-ink);background:var(--accent-soft)}
+  .prio.urgent{color:var(--danger);background:#FAD9DC}
+  .tc-dates{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;margin-top:6px;font-size:9.5px;line-height:1.4;color:var(--faint);min-width:0}
+  .tc-date-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .due-chip{flex:none;font-size:9px;font-weight:600;border-radius:5px;padding:1px 5px;background:#FCEEEF;color:var(--danger);white-space:nowrap}
+  .tc-owner{display:flex;align-items:center;gap:5px;margin-top:6px;min-width:0}
+  .avatar{width:20px;height:20px;border-radius:50%;background:#56657A;color:#fff;font-size:8.5px;font-weight:600;display:grid;place-items:center;flex:none}
+  .owner-name{font-size:10px;color:var(--soft);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tc-progress{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:8px;min-width:0}
+  .tc-progress .bar{flex:1;height:4px;border-radius:3px;background:var(--track);overflow:hidden;min-width:0}
+  .tc-progress .bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#7FB0FF,#3B7BEA)}
+  .tc-progress.mintbar .bar i{background:linear-gradient(90deg,#7AD3B0,#1C9A6E)}
+  .tc-progress .pct{font-size:9.5px;font-weight:700;color:var(--accent-ink);flex:none;font-variant-numeric:tabular-nums}
+  .task-card.mint .tc-progress .pct{color:var(--accent-ink)}
+
+  .ticker{height:36px;margin-top:10px;border-radius:12px;background:var(--subtle);border:1px solid var(--hair);display:flex;align-items:center;gap:10px;padding:0 12px;min-width:0}
+  .ticker span.tk{flex:1;min-width:0;font-size:11px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ticker-dots{display:flex;gap:5px;align-items:center;flex:none}
+  .ticker-dots i{width:5px;height:5px;border-radius:50%;background:#D7E0EC;display:block}
+  .ticker-dots i.on{width:16px;border-radius:3px;background:var(--accent)}
+
+  /* 添加泳道浮层 */
+  .popover{position:absolute;z-index:40;width:268px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 46px rgba(16,24,40,.16),0 4px 10px rgba(16,24,40,.06);display:none}
+  .popover.open{display:block}
+  .pop-title{font-size:12.5px;font-weight:600;color:var(--ink);margin:0 0 6px 2px}
+  .pop-label{font-size:10.5px;color:var(--muted);margin:0 2px 5px}
+  .pop-input{width:100%;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--subtle);padding:0 9px;font-family:inherit;font-size:11.5px;color:var(--ink);outline:none;display:block}
+  .pop-input::placeholder{color:var(--hint)}
+  .pop-input:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(47,111,235,.12)}
+  .pop-input.invalid{border-color:var(--danger);background:#fff}
+  .pop-error{display:none;font-size:10px;color:var(--danger);line-height:1.45;margin:5px 2px 0}
+  .swatches{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:1px 0 2px}
+  .swatch{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #D5DFEC;padding:0;cursor:pointer;flex:none}
+  .swatch.on{box-shadow:0 0 0 2px var(--accent)}
+  .swatch.custom{border:1px dashed #B9C6D8;background:#fff;box-shadow:none;display:grid;place-items:center;font-size:12px;color:var(--faint);line-height:1}
+  .swatch.custom.on{box-shadow:0 0 0 2px var(--accent)}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+  .pop-toggle-row{display:flex;align-items:center;justify-content:space-between;margin:9px 2px 0;font-size:11px;color:var(--soft)}
+  .switch{width:32px;height:18px;border-radius:9px;border:1px solid #D2DCE9;background:#E9EEF5;position:relative;cursor:pointer;padding:0;flex:none;transition:background .15s,border-color .15s}
+  .switch i{position:absolute;left:1px;top:1px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.18);transition:left .15s}
+  .switch[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
+  .switch[aria-checked="true"] i{left:14px}
+  .pop-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:12px}
+  .pop-btn{height:28px;border-radius:8px;padding:0 12px;font-family:inherit;font-size:11.5px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--soft);white-space:nowrap}
+  .pop-btn.ghost:hover{background:var(--hover);color:var(--ink)}
+  .pop-btn.primary{border:none;background:var(--accent);color:#fff;font-weight:600}
+  .pop-btn.primary:hover{background:#2863D6}
+  .pop-btn.primary:disabled{opacity:.42;cursor:default}
+  .pop-hint{font-size:10px;color:var(--hint);margin:8px 4px 1px;line-height:1.5}
+
+  .toast{position:absolute;left:50%;top:8px;transform:translate(-50%,-8px);z-index:60;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:11px;font-weight:600;color:var(--green);box-shadow:0 12px 28px rgba(16,24,40,.14);opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ============ 3. 添加入口状态 ============ */
+  .state-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .state-box{border:1px solid var(--line);border-radius:12px;background:#F9FBFE;padding:12px 14px}
+  .state-box h3{margin:0 0 6px;font-size:11px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px}
+  .state-box p{margin:6px 0 0;font-size:10.5px;color:var(--muted);line-height:1.65}
+  .state-demo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;background:var(--window);border:1px solid #DCE4F0}
+  .fake-tb{display:flex;align-items:center;gap:6px}
+  .fake-add{height:32px;border-radius:10px;padding:0 12px;border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent-ink);font-size:11px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+  .fake-add.hover{background:var(--accent-chip);border-color:#AFC8F7}
+  .fake-add.disabled{border-color:var(--line);background:var(--subtle);color:var(--hint);font-weight:500}
+  .state-pop{border:1px solid var(--line);border-radius:10px;background:#fff;padding:9px 10px;font-size:10.5px;line-height:1.5;box-shadow:0 6px 16px rgba(16,24,40,.07)}
+  .state-pop .sp-input{height:26px;border-radius:8px;border:1px solid var(--line);background:var(--subtle);padding:0 8px;display:flex;align-items:center;color:var(--ink);font-size:10.5px;margin-top:4px}
+  .state-pop .sp-input.invalid{border-color:var(--danger);background:#fff;color:var(--ink)}
+  .state-pop .sp-err{color:var(--danger);font-size:9.5px;margin-top:4px}
+  .state-pop .sp-row{display:flex;justify-content:flex-end;gap:5px;margin-top:7px}
+  .state-pop .sp-btn{height:22px;border-radius:7px;padding:0 9px;font-size:10px;display:inline-flex;align-items:center;border:1px solid var(--line);color:var(--soft);background:#fff}
+  .state-pop .sp-btn.primary{border:none;background:var(--accent);color:#fff;font-weight:600}
+  .state-pop .sp-btn.primary.disabled{opacity:.42}
+  .state-label{font-size:9.5px;color:var(--faint);margin-top:8px;line-height:1.5}
+
+  /* ============ 4. 规则与多分组 ============ */
+  .rules{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:18px;align-items:start}
+  table.spec{width:100%;border-collapse:collapse;font-size:10.5px;line-height:1.65}
+  table.spec th{text-align:left;font-size:10px;font-weight:600;color:var(--faint);padding:0 8px 6px 0;white-space:nowrap;vertical-align:top}
+  table.spec td{padding:7px 8px 7px 0;border-top:1px solid var(--hair);color:var(--muted);vertical-align:top}
+  table.spec td.k{color:var(--ink);font-weight:600;white-space:nowrap}
+  code{font-family:Consolas,"Cascadia Mono",monospace;font-size:9.5px;background:var(--chip);border-radius:4px;padding:1px 4px;color:var(--soft)}
+  .multi-figure{border:1px solid var(--line);border-radius:12px;background:var(--window);padding:12px}
+  .multi-figure h3{margin:0 0 8px;font-size:10.5px;font-weight:600;color:var(--ink)}
+  .mf-head{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;padding:0 8px;margin-bottom:6px}
+  .mf-head .mf-cap{font-size:9.5px;color:var(--hint);display:flex;align-items:center;padding-left:8px}
+  .mf-stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .mf-stages span{height:24px;border-radius:7px;background:var(--subtle);font-size:9px;font-weight:600;color:var(--soft);display:flex;align-items:center;gap:4px;padding:0 6px;min-width:0;white-space:nowrap;overflow:hidden}
+  .mf-stages i{width:6px;height:6px;border-radius:50%;flex:none}
+  .mf-band{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;border:1px solid #D9E7FB;background:#EDF4FF;border-radius:12px;padding:8px;margin-top:6px}
+  .mf-group{min-width:0}
+  .mf-group b{display:block;font-size:10px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mf-group span{font-size:9px;color:var(--muted);display:block;margin-top:2px}
+  .mf-group .bar{height:3px;border-radius:2px;background:var(--track);margin-top:5px;overflow:hidden}
+  .mf-group .bar i{display:block;height:100%;width:60%;background:var(--accent);border-radius:2px}
+  .mf-cells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;min-width:0}
+  .mf-cells i{height:42px;border-radius:8px;border:1px solid #E3E9F2;background:rgba(249,251,253,.92);display:block;min-width:0}
+  .mf-cells i.has{background:#fff;border-color:var(--line)}
+  .mf-note{font-size:10px;color:var(--muted);line-height:1.65;margin:9px 0 0}
+  .mf-note b{color:var(--ink)}
+
+  @media (max-width:760px){
+    body{padding:20px 14px 60px}
+    header h1{font-size:19px}
+    .card{padding:15px 14px 16px}
+    .card .sub{margin-left:0}
+    .app-frame{padding:12px 12px 12px;border-radius:16px}
+    .old-figure{padding:12px}
+    .old-figure-cap{flex-wrap:wrap}
+    .fld.search{width:100%;flex:1 1 180px}
+    .tb-actions{margin-left:0}
+    .state-grid{grid-template-columns:1fr}
+    .rules{grid-template-columns:1fr}
+    .lane-band{height:420px}
+    .urgent-hint{display:none}
+    .urgent-chip .ut{max-width:130px}
+    .toast{font-size:10px;padding:5px 11px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>泳道布局改版：列铺满整行，去掉右侧留空；「添加泳道」回到看板操作区</h1>
+  <p>根因：表头右端的「＋ 添加泳道」独立占了 98px 一列，分组带为了列对齐也保留了同宽的留空列，结果每条分组右侧出现一整条空白带，看起来像多出一条空泳道，同时真实泳道每列被压窄约 20px。方案：<b>移除列网格里的 98px 添加位</b>，表头与分组带同宽铺满；「＋ 添加泳道」移到看板工具栏右侧（归档已完成与「?」之间）成为唯一的添加入口，表单与校验规则保持不变。</p>
+</header>
+
+<div class="grid">
+  <!-- 1. 根因 -->
+  <section class="card" id="secCause">
+    <h2><span class="num">1</span>根因：右端 98px 添加位在表头和分组带里各占了一列</h2>
+    <p class="sub">旧布局用「表头列 = 泳道列 = 添加位」的方式对齐，结果表头下面没有对应内容 → 每条分组右侧空出一条 98px 宽、整行高的空白带；在 1280 窗口里，5 条泳道每列只剩约 180px。</p>
+    <div class="old-figure" aria-label="旧泳道布局问题示意">
+      <div class="old-figure-cap"><b>旧布局示意（问题复现）</b><span>1280 窗口 · 1 个分组 · 5 条泳道</span></div>
+      <div class="old-head">
+        <div class="old-pill"><i></i><span>待办</span><b>1</b></div>
+        <div class="old-pill"><i style="background:#4C8DFF"></i><span>进行中</span><b>1</b></div>
+        <div class="old-pill"><i style="background:#F5A524"></i><span>待验收</span><b>1</b></div>
+        <div class="old-pill"><i style="background:#FF7A5C"></i><span>阻塞</span><b>0</b></div>
+        <div class="old-pill"><i style="background:#33D69F"></i><span>已完成</span><b>0</b></div>
+        <div class="old-add-slot">＋ 添加泳道</div>
+      </div>
+      <div class="old-band">
+        <div class="old-cell"><div class="old-drop has-card"><div class="old-mini-card">泳道底部添加测试</div></div></div>
+        <div class="old-cell"><div class="old-drop has-card"><div class="old-mini-card urgent">固元膏硅谷哦给修改哦给修改六一个</div></div></div>
+        <div class="old-cell"><div class="old-drop has-card"><div class="old-mini-card">写周报（本周）</div></div></div>
+        <div class="old-cell"><div class="old-drop">＋ 拖任务到这里</div></div>
+        <div class="old-cell"><div class="old-drop">＋ 拖任务到这里</div></div>
+        <div class="old-blank" id="oldBlank">98px 留空列<small>表头只有添加按钮，下面整列空着</small></div>
+      </div>
+    </div>
+    <div class="fig-note"><span class="tag-red">旧布局问题</span>右侧留空列贯穿整条分组带，和左邻泳道一样高却没有内容；同时「＋ 添加泳道」悬在表头上方，看起来像第六列的表头，视觉重心被拉到最右。窄窗口时 5 列被挤到 180px 左右，卡片标题更容易折行。</div>
+  </section>
+
+  <!-- 2. 新看板 -->
+  <section class="card" id="secBoard">
+    <h2><span class="num">2</span>新版看板：表头、分组带、泳道列同宽铺满</h2>
+    <p class="sub">添加位不再占用列宽，5 条泳道均分整行（每列约 200px，比旧版宽约 20px），右端以最后一列自然收尾；「＋ 添加泳道」作为看板操作区的次级主按钮常驻右上角，点开仍在按钮下方原地弹出表单。空泳道的拖放提示改为顶部 112px 高的紧凑虚线块，底部「＋ 添加任务」固定，不再出现贯穿整列的高虚线框。</p>
+
+    <div class="demo-bar">
+      <button class="dbtn" type="button" id="demoReset">重置演示（5 条）</button>
+      <button class="dbtn" type="button" id="demoFill">填满到 8 条</button>
+      <button class="dbtn primary-ghost" type="button" id="demoOpen">打开「添加泳道」表单</button>
+      <span class="demo-readout" id="demoReadout">当前：5 条泳道 · 右侧无留空列；点右上角「＋ 添加泳道」试试新增。</span>
+    </div>
+
+    <div class="app-frame">
+      <div class="shell-title">任务看板</div>
+      <div class="board-content" id="boardContent">
+        <div class="tb">
+          <div class="tb-filters" aria-hidden="true">
+            <div class="fld search">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4.4"/><path d="M10.4 10.4L14 14"/></svg>
+              筛选任务…
+            </div>
+            <div class="fld select w1">全部优先级<span class="caret">▾</span></div>
+            <div class="fld select w1">全部负责人<span class="caret">▾</span></div>
+            <div class="fld select w3">全部泳道<span class="caret">▾</span></div>
+            <div class="fld select w3">全部时间<span class="caret">▾</span></div>
+          </div>
+          <div class="tb-actions">
+            <button class="btn-ghost" type="button" title="把「已完成」泳道里的任务移入归档">
+              <span class="bic">▤</span>归档已完成<span class="count">0</span>
+            </button>
+            <button class="btn-add-stage" type="button" id="addStageBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="addPopover" title="添加泳道（最多 8 条）">＋ 添加泳道</button>
+            <button class="btn-help" type="button" title="看板操作提示">?</button>
+          </div>
+        </div>
+
+        <div class="urgent" aria-hidden="true">
+          <span class="urgent-label"><i>!</i>紧急<span class="count">1</span></span>
+          <span class="urgent-chip"><span class="ut">固元膏硅谷哦给修改哦给修改六一个</span><span class="ud">未设结束</span></span>
+          <span class="urgent-hint">点击直达详情</span>
+        </div>
+
+        <div class="lane-area" id="laneArea">
+          <div class="lane-hscroll" id="laneHScroll">
+            <div class="lane-inner" id="laneInner">
+              <div class="lane-head-row" id="laneHeadRow" role="row" aria-label="泳道表头"></div>
+              <div class="lane-divider"></div>
+              <div class="lane-scroll">
+                <div class="lane-band" id="laneBand">
+                  <div class="band-grid" id="bandGrid"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ticker" aria-hidden="true">
+          <span class="tk" id="tickerText">双击泳道表头可改名 · 点色点换色 · 右上角「＋ 添加泳道」新增（最多 8 条）</span>
+          <span class="ticker-dots"><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i></span>
+        </div>
+
+        <!-- 添加泳道浮层：锚定在工具栏按钮下方 -->
+        <div class="popover" id="addPopover" role="dialog" aria-label="添加泳道">
+          <div class="pop-title">添加泳道</div>
+          <div class="pop-label"><label for="stageNameInput">名称</label></div>
+          <input class="pop-input" id="stageNameInput" type="text" maxlength="20" placeholder="泳道名称，最多 20 字" autocomplete="off" />
+          <div class="pop-error" id="stageAddError"></div>
+          <div class="pop-label" style="margin-top:10px">颜色</div>
+          <div class="swatches" id="stageSwatches"></div>
+          <input type="color" id="customColor" class="sr-only" tabindex="-1" aria-hidden="true" />
+          <div class="pop-toggle-row">
+            <span>进入需填原因</span>
+            <button class="switch" id="stageReasonToggle" type="button" role="switch" aria-checked="false" aria-label="进入需填原因"><i></i></button>
+          </div>
+          <div class="pop-actions">
+            <button class="pop-btn ghost" id="stageAddCancel" type="button">取消</button>
+            <button class="pop-btn primary" id="stageAddSubmit" type="button" disabled>添加泳道</button>
+          </div>
+          <div class="pop-hint">最多 8 条 · 新泳道加在「已完成」前</div>
+        </div>
+
+        <div class="toast" id="toast" role="status"></div>
+      </div>
+    </div>
+    <div class="fig-note"><span class="tag-green">新版要点</span>表头 5 列、分组带 5 列，宽度与左右边线一一对齐；右端不再有任何占位列。<b>添加泳道只有一个入口</b>（工具栏按钮）；「添加任务」仍固定在每个单元格底部；空列的虚线拖放区只占顶部 112px，中间留白由泳道浅色底自然承接。</div>
+  </section>
+
+  <!-- 3. 添加泳道入口与表单状态 -->
+  <section class="card" id="secAdd">
+    <h2><span class="num">3</span>「添加泳道」：一个入口、四种状态、表单规则不变</h2>
+    <p class="sub">入口固定在工具栏「归档已完成」右侧、「?」左侧；默认是浅主题色胶囊按钮，带完整文案「＋ 添加泳道」，最多 8 条满了以后变为「已满 8 条」并禁用。表单仍是名称 + 颜色 + 进入需填原因，名称为空或重名时输入框标红、提示原因并禁用「添加泳道」按钮。</p>
+    <div class="state-grid">
+      <div class="state-box">
+        <h3><span class="tag-blue">入口状态</span>可添加 / 悬停 / 已满</h3>
+        <div class="state-demo">
+          <div class="fake-tb">
+            <span class="fake-add">＋ 添加泳道</span>
+            <span class="fake-add hover">＋ 添加泳道</span>
+            <span class="fake-add disabled">已满 8 条</span>
+          </div>
+        </div>
+        <p>默认浅蓝底 + 主题色字，悬停底色略加深；达到 8 条后按钮禁用并显示「已满 8 条」，悬停提示「泳道最多 8 条，先删除一条」。按钮高度 36px，与筛选框和「归档已完成」同一基线。</p>
+      </div>
+      <div class="state-box">
+        <h3><span class="tag-blue">表单状态</span>空 / 重名 / 可提交</h3>
+        <div class="state-demo" style="gap:8px;align-items:stretch">
+          <div class="state-pop" style="flex:1;min-width:0">
+            <div class="sp-input">|</div>
+            <div class="sp-row"><span class="sp-btn">取消</span><span class="sp-btn primary disabled">添加泳道</span></div>
+            <div class="state-label">空名称：无错误文案，提交禁用</div>
+          </div>
+          <div class="state-pop" style="flex:1;min-width:0">
+            <div class="sp-input invalid">阻塞</div>
+            <div class="sp-err">已有同名泳道「阻塞」</div>
+            <div class="sp-row"><span class="sp-btn">取消</span><span class="sp-btn primary disabled">添加泳道</span></div>
+            <div class="state-label">重名：输入框标红并禁用提交</div>
+          </div>
+          <div class="state-pop" style="flex:1;min-width:0">
+            <div class="sp-input">待排期</div>
+            <div class="sp-row"><span class="sp-btn">取消</span><span class="sp-btn primary">添加泳道</span></div>
+            <div class="state-label">合法名称：提交可用，插在「已完成」前</div>
+          </div>
+        </div>
+        <p>纯空格提交时提示「泳道名称不能为空」；名称裁剪首尾空格、最长 20 字、区分同名（含待办与已完成）；新泳道默认选未使用色板中的第一个颜色，可点色板或自定义颜色，开关「进入需填原因」。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 口径 -->
+  <section class="card" id="secRules">
+    <h2><span class="num">4</span>布局与交互口径</h2>
+    <div class="rules">
+      <div>
+        <table class="spec">
+          <tr><th>项目</th><th>口径</th></tr>
+          <tr><td class="k">列宽与对齐</td><td>表头与分组带同宽铺满（左右各留 8px 内边距与 8px 列间距）；列等宽，最后一列右边线与分组带右侧对齐；无 98px 添加占位列。5 条泳道在 1280 窗口每列约 200px（旧版约 180px）。</td></tr>
+          <tr><td class="k">添加泳道入口</td><td>唯一入口在看板工具栏右侧（归档已完成与 ? 之间）；表单为 268px 浮层，右边缘对齐按钮右边缘、出现在按钮下方 6px，超出窗口时自动夹回内容区内。上限 8 条时按钮禁用并显示「已满 8 条」。</td></tr>
+          <tr><td class="k">空列</td><td>单元格仍整格接收拖放；没有任务时只在顶部显示 112px 高的虚线块（「＋ 拖任务到这里」；筛选后为「无匹配任务」），底部「＋ 添加任务」固定；不再绘制贯穿整列的高虚线框。</td></tr>
+          <tr><td class="k">表头操作</td><td>保持不变：双击名称原地改名、点色点换色、悬停「⋯」进入需填原因 / 删除、左右拖动排序、拖到边条固定胶囊；待办与已完成固定两端且锁定。表头不再放任何添加按钮。</td></tr>
+          <tr><td class="k">多分组</td><td>分组数 &gt; 1 时左侧 132px「分组」列照旧；表头与每条分组带都按「分组列 + 泳道列」铺满，无右侧留空列。</td></tr>
+          <tr><td class="k">不改动</td><td>数据库结构、泳道排序/插入位置（已完成前）、校验文案、上限 8 条、筛选、归档、拖拽、边条胶囊、任务卡片与新建任务流程全部沿用。</td></tr>
+        </table>
+      </div>
+      <div class="multi-figure" aria-label="多分组对齐示意">
+        <h3>多分组示意：分组列 + 泳道列铺满，右侧零留空</h3>
+        <div class="mf-head">
+          <div class="mf-cap">分组</div>
+          <div class="mf-stages">
+            <span><i style="background:#7F8EA6"></i>待办</span>
+            <span><i style="background:#4C8DFF"></i>进行中</span>
+            <span><i style="background:#F5A524"></i>待验收</span>
+            <span><i style="background:#FF7A5C"></i>阻塞</span>
+            <span><i style="background:#33D69F"></i>已完成</span>
+          </div>
+        </div>
+        <div class="mf-band">
+          <div class="mf-group"><b>工作看板</b><span>3 项 · 60%</span><div class="bar"><i></i></div></div>
+          <div class="mf-cells"><i class="has"></i><i class="has"></i><i class="has"></i><i></i><i></i></div>
+        </div>
+        <div class="mf-band">
+          <div class="mf-group"><b>个人事项</b><span>1 项 · 20%</span><div class="bar"><i style="width:20%"></i></div></div>
+          <div class="mf-cells"><i class="has"></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <p class="mf-note"><b>对齐口径：</b>表头泳道列与分组内单元格列同宽；分组列固定 104px（实际看板 132px）仅作示意，右侧不再出现添加列。</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  const results = [];
+  function ok(cond, name){ results.push({ ok: !!cond, name: name }); }
+  function finished(){
+    const fails = results.filter(r => !r.ok);
+    document.title = 'SELFTEST ' + fails.length + ' fails / ' + results.length;
+    const box = document.createElement('div');
+    box.id = 'selftest';
+    box.style.cssText = 'max-width:1120px;margin:18px auto 0;font-size:11px;color:' + (fails.length ? '#B23A3A' : '#15855F');
+    box.textContent = fails.length ? ('FAIL: ' + fails.map(f => f.name).join(', ')) : ('PASS ' + results.length + ' checks');
+    document.body.appendChild(box);
+  }
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // ---------- 数据 ----------
+  const PALETTE = ['#4C8DFF','#7FB0FF','#B07CFF','#F5A524','#FF7A5C','#33D69F','#FF5D6C','#7F8EA6'];
+  const BASE_STAGES = [
+    { id:'todo', name:'待办', color:'#7F8EA6', locked:true, tasks:[
+      { title:'泳道底部添加测试', prio:'普通', tone:'plain' }
+    ]},
+    { id:'doing', name:'进行中', color:'#4C8DFF', tasks:[
+      { title:'固元膏硅谷哦给修改哦给修改六一个', prio:'紧急', tone:'urgent', pct:47 }
+    ]},
+    { id:'check', name:'待验收', color:'#F5A524', tasks:[
+      { title:'写周报（本周）', prio:'普通', tone:'mint', pct:36, dates:'11-12 → 11-21', due:'逾期 29 天', owner:'陈陈' }
+    ]},
+    { id:'block', name:'阻塞', color:'#FF7A5C', requiresReason:true, tasks:[] },
+    { id:'done', name:'已完成', color:'#33D69F', locked:true, tasks:[] }
+  ];
+  let stages = [];
+  let seq = 0;
+  let popOpen = false;
+  let addColor = PALETTE[1];
+  let addReason = false;
+  let toastTimer = null;
+
+  function cloneBase(){
+    return BASE_STAGES.map(s => Object.assign({}, s, { tasks: (s.tasks || []).map(t => Object.assign({}, t)) }));
+  }
+  function nextColor(){
+    const used = new Set(stages.map(s => s.color.toUpperCase()));
+    for (const c of PALETTE) { if (!used.has(c)) return c; }
+    return PALETTE[0];
+  }
+
+  // ---------- DOM ----------
+  const boardContent = $('boardContent');
+  const laneHScroll = $('laneHScroll');
+  const laneInner = $('laneInner');
+  const laneHeadRow = $('laneHeadRow');
+  const bandGrid = $('bandGrid');
+  const laneBand = $('laneBand');
+  const addBtn = $('addStageBtn');
+  const popover = $('addPopover');
+  const nameInput = $('stageNameInput');
+  const errEl = $('stageAddError');
+  const swatchesEl = $('stageSwatches');
+  const reasonToggle = $('stageReasonToggle');
+  const submitBtn = $('stageAddSubmit');
+  const cancelBtn = $('stageAddCancel');
+  const toastEl = $('toast');
+  const readout = $('demoReadout');
+  const customColor = $('customColor');
+
+  function renderHead(){
+    laneHeadRow.style.gridTemplateColumns = 'repeat(' + Math.max(1, stages.length) + ', minmax(0,1fr))';
+    laneHeadRow.innerHTML = stages.map(s => {
+      const editable = !s.locked;
+      const tip = s.requiresReason ? '进入需填原因' : '泳道设置';
+      return '<div class="stage-head ' + (editable ? 'editable' : 'locked') + '" data-stage="' + esc(s.name) + '">'
+        + '<span class="stage-dot" style="background:' + s.color + '"></span>'
+        + '<span class="stage-name">' + esc(s.name) + '</span>'
+        + '<span class="stage-tail"><span class="stage-count">' + s.tasks.length + '</span>'
+        + (editable ? '<button class="stage-more" type="button" title="' + tip + '" aria-label="泳道设置">⋯</button>' : '')
+        + '</span></div>';
+    }).join('');
+  }
+
+  function renderCard(t){
+    let html = '<div class="task-card ' + (t.tone || 'plain') + '">';
+    html += '<div class="tc-top"><div class="tc-title">' + esc(t.title) + '</div>'
+      + '<span class="prio ' + (t.prio === '紧急' ? 'urgent' : 'normal') + '">' + esc(t.prio) + '</span></div>';
+    if (t.dates) {
+      html += '<div class="tc-dates"><span class="tc-date-text">' + esc(t.dates) + '</span>'
+        + (t.due ? '<span class="due-chip">' + esc(t.due) + '</span>' : '') + '</div>';
+    }
+    if (t.owner) {
+      html += '<div class="tc-owner"><span class="avatar">' + esc(t.owner.slice(-1)) + '</span><span class="owner-name">' + esc(t.owner) + '</span></div>';
+    }
+    if (typeof t.pct === 'number') {
+      html += '<div class="tc-progress ' + (t.tone === 'mint' ? 'mintbar' : '') + '"><div class="bar"><i style="width:' + t.pct + '%"></i></div><span class="pct">' + t.pct + '%</span></div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function renderCells(){
+    bandGrid.style.gridTemplateColumns = 'repeat(' + Math.max(1, stages.length) + ', minmax(0,1fr))';
+    bandGrid.innerHTML = stages.map(s => {
+      let body = '';
+      if (s.tasks.length > 0) {
+        body = s.tasks.map(renderCard).join('');
+      } else {
+        const text = s.filteredOut ? '无匹配任务' : '＋ 拖任务到这里';
+        body = '<div class="empty-drop' + (s.filteredOut ? ' filtered' : '') + '">' + text + '</div>';
+      }
+      return '<div class="lane-cell" data-stage="' + esc(s.name) + '">'
+        + '<div class="cell-body">' + body + '</div>'
+        + '<button class="quick-add" type="button" title="打开任务详情，在该泳道新建任务">＋  添加任务</button>'
+        + '</div>';
+    }).join('');
+  }
+
+  function renderAddButton(){
+    const can = stages.length < 8;
+    addBtn.disabled = !can;
+    addBtn.textContent = can ? '＋ 添加泳道' : '已满 8 条';
+    addBtn.title = can ? '添加泳道（最多 8 条）' : '泳道最多 8 条，先删除一条';
+    addBtn.setAttribute('aria-expanded', popOpen ? 'true' : 'false');
+  }
+
+  function layoutLaneWidths(){
+    const MIN_COL = 100;
+    const needed = stages.length * MIN_COL + Math.max(0, stages.length - 1) * 8 + 16;
+    const avail = laneHScroll.clientWidth || 0;
+    laneInner.style.width = Math.max(needed, avail) + 'px';
+  }
+
+  function renderBoard(){
+    renderHead();
+    renderCells();
+    renderAddButton();
+    layoutLaneWidths();
+    if (popOpen) positionPopover();
+  }
+
+  function showToast(text){
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+  function hideToast(){
+    clearTimeout(toastTimer);
+    toastEl.classList.remove('show');
+  }
+
+  // ---------- 添加浮层 ----------
+  function renderSwatches(){
+    const custom = !PALETTE.some(c => c.toUpperCase() === addColor.toUpperCase());
+    swatchesEl.innerHTML = PALETTE.map(c =>
+      '<button class="swatch' + (c.toUpperCase() === addColor.toUpperCase() ? ' on' : '') + '" type="button" style="background:' + c + '" data-color="' + c + '" aria-label="颜色 ' + c + '" title="' + c + '"></button>'
+    ).join('') + '<button class="swatch custom' + (custom ? ' on' : '') + '" id="customSwatch" type="button" aria-label="自定义颜色" title="自定义颜色…">＋</button>';
+    swatchesEl.querySelectorAll('.swatch[data-color]').forEach(btn => {
+      btn.addEventListener('click', () => { addColor = btn.dataset.color; renderSwatches(); });
+    });
+    const cs = $('customSwatch');
+    if (cs) cs.addEventListener('click', () => { try { customColor.click(); } catch (e) {} });
+  }
+
+  function syncForm(){
+    const raw = nameInput.value || '';
+    const name = raw.trim();
+    let error = null;
+    if (name.length === 0) {
+      if (raw.length > 0) error = '泳道名称不能为空';
+    } else if (stages.some(s => s.name === name)) {
+      error = '已有同名泳道「' + name + '」';
+    }
+    if (error) {
+      errEl.textContent = error;
+      errEl.style.display = 'block';
+      nameInput.classList.add('invalid');
+    } else {
+      errEl.textContent = '';
+      errEl.style.display = 'none';
+      nameInput.classList.remove('invalid');
+    }
+    submitBtn.disabled = !!error || name.length === 0 || stages.length >= 8;
+  }
+
+  function positionPopover(){
+    if (!popOpen) return;
+    const host = boardContent.getBoundingClientRect();
+    const br = addBtn.getBoundingClientRect();
+    const pw = popover.offsetWidth || 268;
+    const ph = popover.offsetHeight || 0;
+    let left = br.right - host.left - pw;
+    left = Math.max(8, Math.min(Math.max(8, host.width - pw - 8), left));
+    let top = br.bottom - host.top + 6;
+    if (top + ph > host.height - 8) top = Math.max(8, host.height - ph - 8);
+    popover.style.left = Math.round(left) + 'px';
+    popover.style.top = Math.round(top) + 'px';
+  }
+
+  function openPopover(){
+    if (stages.length >= 8) return;
+    popOpen = true;
+    addColor = nextColor();
+    addReason = false;
+    nameInput.value = '';
+    reasonToggle.setAttribute('aria-checked', 'false');
+    renderSwatches();
+    syncForm();
+    popover.classList.add('open');
+    addBtn.setAttribute('aria-expanded', 'true');
+    positionPopover();
+    requestAnimationFrame(positionPopover);
+    setTimeout(() => { if (popOpen) nameInput.focus(); }, 20);
+  }
+  function closePopover(){
+    if (!popOpen) return;
+    popOpen = false;
+    popover.classList.remove('open');
+    addBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function submitAdd(){
+    syncForm();
+    if (submitBtn.disabled) { nameInput.focus(); return; }
+    const name = nameInput.value.trim();
+    const doneIdx = stages.findIndex(s => s.name === '已完成');
+    const insertAt = doneIdx < 0 ? stages.length : doneIdx;
+    stages.splice(insertAt, 0, { id: 's' + (++seq), name: name, color: addColor, requiresReason: addReason, tasks: [] });
+    closePopover();
+    renderBoard();
+    const msg = '已添加泳道「' + name + '」' + (addReason ? '（进入需填原因）' : '');
+    showToast(msg);
+    readout.innerHTML = '已添加泳道「<b>' + esc(name) + '</b>」，位置在「已完成」前' + (addReason ? '，进入需填原因' : '') + '。';
+  }
+
+  addBtn.addEventListener('click', () => {
+    if (popOpen) { closePopover(); return; }
+    openPopover();
+  });
+  nameInput.addEventListener('input', syncForm);
+  nameInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); submitAdd(); }
+  });
+  reasonToggle.addEventListener('click', () => {
+    addReason = !addReason;
+    reasonToggle.setAttribute('aria-checked', addReason ? 'true' : 'false');
+  });
+  customColor.addEventListener('input', () => {
+    addColor = (customColor.value || '#2F6FEB').toUpperCase();
+    renderSwatches();
+  });
+  cancelBtn.addEventListener('click', closePopover);
+  submitBtn.addEventListener('click', submitAdd);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && popOpen) { e.preventDefault(); closePopover(); }
+  });
+  document.addEventListener('mousedown', e => {
+    if (!popOpen) return;
+    if (popover.contains(e.target) || addBtn.contains(e.target)) return;
+    closePopover();
+  });
+  window.addEventListener('resize', () => { layoutLaneWidths(); positionPopover(); });
+
+  // ---------- 演示控制 ----------
+  function resetDemo(note){
+    closePopover();
+    hideToast();
+    stages = cloneBase();
+    addColor = PALETTE[1];
+    addReason = false;
+    laneHScroll.scrollLeft = 0;
+    renderBoard();
+    readout.innerHTML = note || '当前：5 条泳道 · 右侧无留空列；点右上角「＋ 添加泳道」试试新增。';
+  }
+  function fillDemo(){
+    resetDemo('');
+    ['补一','补二','补三'].forEach((name, i) => {
+      const doneIdx = stages.findIndex(s => s.name === '已完成');
+      stages.splice(doneIdx, 0, { id: 'fill' + i, name: name, color: PALETTE[i % PALETTE.length], tasks: [] });
+    });
+    closePopover();
+    renderBoard();
+    readout.innerHTML = '已填满 <b>8 条</b>：右上角按钮禁用并显示「已满 8 条」，悬停提示「泳道最多 8 条，先删除一条」。';
+  }
+  $('demoReset').addEventListener('click', () => resetDemo());
+  $('demoFill').addEventListener('click', fillDemo);
+  $('demoOpen').addEventListener('click', () => {
+    if (stages.length >= 8) { readout.innerHTML = '已满 8 条，按钮已禁用；请先删除一条再添加。'; return; }
+    if (!popOpen) openPopover();
+  });
+
+  function setInput(v){
+    nameInput.value = v;
+    nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // ---------- 布局自检 ----------
+  function checkLayout(prefix){
+    const hs = Array.from(laneHeadRow.querySelectorAll('.stage-head'));
+    const cs = Array.from(bandGrid.querySelectorAll('.lane-cell'));
+    ok(hs.length === stages.length && cs.length === stages.length, prefix + '.countsMatch');
+    const hr = laneHeadRow.getBoundingClientRect();
+    const br = laneBand.getBoundingClientRect();
+    ok(Math.abs(hr.width - br.width) <= 2, prefix + '.headBandSameWidth');
+    const hw = hs.map(e => e.getBoundingClientRect().width);
+    const cw = cs.map(e => e.getBoundingClientRect().width);
+    ok(hw.length > 0 && Math.max.apply(null, hw) - Math.min.apply(null, hw) <= 1.2, prefix + '.equalHeaderCols');
+    ok(cw.length > 0 && Math.max.apply(null, cw) - Math.min.apply(null, cw) <= 1.2, prefix + '.equalCellCols');
+    if (hs.length && cs.length) {
+      ok(Math.abs(hs[hs.length - 1].getBoundingClientRect().right - cs[cs.length - 1].getBoundingClientRect().right) <= 2, prefix + '.lastColsAligned');
+      ok(Math.abs(hs[0].getBoundingClientRect().left - cs[0].getBoundingClientRect().left) <= 2, prefix + '.firstColsAligned');
+      ok(cw[0] >= 96, prefix + '.columnWideEnough');
+    }
+    ok(!laneHeadRow.textContent.includes('添加泳道'), prefix + '.headerHasNoAddSlot');
+    ok(bandGrid.querySelector('.blank-rail, .add-slot, .old-blank') === null, prefix + '.bandHasNoBlankRail');
+    hs.forEach((h, i) => {
+      ok(h.scrollWidth <= h.clientWidth + 1, prefix + '.headFits.' + i);
+    });
+    cs.forEach((c, i) => {
+      const qa = c.querySelector('.quick-add');
+      ok(!!qa && qa.scrollWidth <= qa.clientWidth + 1, prefix + '.quickAddFits.' + i);
+      c.querySelectorAll('.task-card,.empty-drop').forEach((el, j) => {
+        ok(el.scrollWidth <= el.clientWidth + 2, prefix + '.contentFits.' + i + '.' + j);
+      });
+    });
+  }
+
+  function checkEmptyCompact(prefix){
+    const cells = Array.from(bandGrid.querySelectorAll('.lane-cell'));
+    const emptyCells = cells.filter(c => c.querySelector('.empty-drop'));
+    ok(emptyCells.length > 0, prefix + '.hasEmptyCells');
+    emptyCells.forEach((c, i) => {
+      const cr = c.getBoundingClientRect();
+      const er = c.querySelector('.empty-drop').getBoundingClientRect();
+      const qr = c.querySelector('.quick-add').getBoundingClientRect();
+      ok(er.height <= 116 && er.height >= 100, prefix + '.emptyDropCompact.' + i);
+      ok(cr.height - er.height >= 120, prefix + '.emptyDropNotFullHeight.' + i);
+      ok(er.top - cr.top <= 24, prefix + '.emptyAtTop.' + i);
+      ok(cr.bottom - qr.bottom >= 4 && cr.bottom - qr.bottom <= 14, prefix + '.quickAddAtBottom.' + i);
+    });
+    ok(emptyCells.length === 0 || emptyCells[0].querySelector('.empty-drop').textContent.includes('拖任务到这里'), prefix + '.emptyDropText');
+  }
+
+  function inBoardBounds(el){
+    const host = boardContent.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return {
+      insideX: r.left >= host.left + 7 && r.right <= host.right - 7,
+      insideY: r.bottom <= host.bottom + 2 && r.top >= host.top - 2,
+      r: r, host: host
+    };
+  }
+
+  // ---------- 开始自检 ----------
+  resetDemo();
+
+  // 1) 旧布局示意：98px 留空列
+  const oldBlank = $('oldBlank');
+  ok(oldBlank && Math.abs(oldBlank.getBoundingClientRect().width - 98) <= 1, 'old.blankColumn98');
+  ok(!!document.querySelector('.old-add-slot') && document.querySelector('.old-figure').textContent.includes('留空'), 'old.diagramPresent');
+
+  // 2) 新布局基础
+  ok(!!addBtn.closest('.tb-actions'), 'toolbar.addButtonInActions');
+  ok(addBtn.textContent.trim() === '＋ 添加泳道', 'toolbar.addButtonFullLabel');
+  ok(addBtn.disabled === false, 'toolbar.addButtonEnabled');
+  ok(!!document.querySelector('.tb-actions .btn-ghost'), 'toolbar.archivePresent');
+  ok(document.querySelector('.tb-actions').lastElementChild.classList.contains('btn-help'), 'toolbar.helpLast');
+  ok(addBtn.compareDocumentPosition(document.querySelector('.btn-help')) & Node.DOCUMENT_POSITION_FOLLOWING, 'toolbar.addBeforeHelp');
+  checkLayout('base');
+  checkEmptyCompact('base');
+  ok(laneBand.getBoundingClientRect().width <= laneHeadRow.parentElement.getBoundingClientRect().width + 1, 'layout.bandFitsArea');
+  const baseHead = laneHeadRow.querySelector('.stage-head').getBoundingClientRect().width;
+  ok(window.innerWidth >= 1100 ? baseHead >= 185 : baseHead >= 100, 'layout.baseColumnAround200');
+
+  // 3) 打开浮层 + 表单校验
+  ok(!popover.classList.contains('open'), 'add.popoverClosedInitially');
+  addBtn.click();
+  ok(popover.classList.contains('open'), 'add.popoverOpens');
+  ok(addBtn.getAttribute('aria-expanded') === 'true', 'add.ariaExpandedTrue');
+  const pos = inBoardBounds(popover);
+  ok(pos.insideX && pos.insideY, 'add.popoverInsideBoard');
+  ok(pos.r.top >= addBtn.getBoundingClientRect().bottom + 4, 'add.popoverBelowButton');
+  const rightAligned = Math.abs(pos.r.right - addBtn.getBoundingClientRect().right) <= 4;
+  const clampedLeft = pos.r.left >= pos.host.left + 7 && pos.r.left <= pos.host.left + 10;
+  ok(rightAligned || clampedLeft, 'add.popoverRightAligned');
+  ok(submitBtn.disabled === true, 'add.submitDisabledWhenEmpty');
+  ok(errEl.style.display === 'none' || errEl.textContent === '', 'add.noErrorWhenEmpty');
+  ok(swatchesEl.querySelectorAll('.swatch[data-color]').length === 8, 'add.paletteEight');
+  ok(swatchesEl.querySelector('.swatch.on') !== null, 'add.defaultColorSelected');
+  ok(reasonToggle.getAttribute('aria-checked') === 'false', 'add.reasonOffInitially');
+
+  setInput('   ');
+  ok(errEl.textContent === '泳道名称不能为空' && errEl.style.display === 'block', 'add.whitespaceError');
+  ok(nameInput.classList.contains('invalid') && submitBtn.disabled === true, 'add.whitespaceInvalid');
+
+  setInput('阻塞');
+  ok(errEl.textContent === '已有同名泳道「阻塞」', 'add.duplicateErrorText');
+  ok(nameInput.classList.contains('invalid') && submitBtn.disabled === true, 'add.duplicateDisabled');
+  const beforeDup = stages.length;
+  submitBtn.click();
+  ok(stages.length === beforeDup && popOpen === true, 'add.duplicateDoesNotSubmit');
+
+  setInput(' 待排期 ');
+  ok(errEl.textContent === '' && errEl.style.display === 'none', 'add.validClearsError');
+  ok(!nameInput.classList.contains('invalid') && submitBtn.disabled === false, 'add.validEnablesSubmit');
+  const pickSwatch = swatchesEl.querySelectorAll('.swatch[data-color]')[2];
+  const pickedColor = pickSwatch.dataset.color;
+  pickSwatch.click();
+  ok(swatchesEl.querySelectorAll('.swatch[data-color]')[2].classList.contains('on'), 'add.swatchSelectable');
+  reasonToggle.click();
+  ok(reasonToggle.getAttribute('aria-checked') === 'true', 'add.reasonToggleOn');
+
+  submitBtn.click();
+  ok(!popover.classList.contains('open') && popOpen === false, 'add.submitClosesPopover');
+  ok(stages.length === 6, 'add.stageAdded');
+  const namesAfter = stages.map(s => s.name);
+  ok(namesAfter.indexOf('待排期') === namesAfter.indexOf('已完成') - 1, 'add.insertedBeforeDone');
+  const added = stages.find(s => s.name === '待排期');
+  ok(added.color === pickedColor && added.requiresReason === true && added.tasks.length === 0, 'add.usesFormValues');
+  ok(document.querySelectorAll('#laneHeadRow .stage-head').length === 6 && document.querySelectorAll('#bandGrid .lane-cell').length === 6, 'add.columnsRendered');
+  const addedHead = laneHeadRow.querySelector('.stage-head[data-stage="待排期"]');
+  ok(!!addedHead && addedHead.classList.contains('editable'), 'add.newHeaderEditable');
+  const addedCell = bandGrid.querySelector('.lane-cell[data-stage="待排期"]');
+  ok(!!addedCell && !!addedCell.querySelector('.empty-drop'), 'add.newCellEmpty');
+  ok(toastEl.classList.contains('show') && toastEl.textContent.includes('待排期'), 'add.toastShown');
+  ok(readout.textContent.includes('待排期') && readout.textContent.includes('已完成'), 'add.readoutUpdated');
+  checkLayout('afterAdd');
+  checkEmptyCompact('afterAdd');
+
+  // 4) 关闭方式：Esc / 点击空白 / 取消
+  addBtn.click();
+  ok(popover.classList.contains('open'), 'add.reopen');
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  ok(!popover.classList.contains('open'), 'add.escapeCloses');
+  addBtn.click();
+  boardContent.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+  ok(!popover.classList.contains('open'), 'add.outsideClickCloses');
+  addBtn.click();
+  cancelBtn.click();
+  ok(!popover.classList.contains('open'), 'add.cancelCloses');
+
+  // 5) 上限 8 条
+  $('demoFill').click();
+  ok(stages.length === 8 && popOpen === false, 'full.eightStages');
+  ok(addBtn.disabled === true, 'full.buttonDisabled');
+  ok(addBtn.textContent.trim() === '已满 8 条', 'full.buttonFullLabel');
+  ok(addBtn.title.includes('泳道最多 8 条') && addBtn.title.includes('先删除一条'), 'full.buttonTooltip');
+  addBtn.click();
+  ok(!popover.classList.contains('open'), 'full.cannotOpenPopover');
+  checkLayout('fullEight');
+  ok(laneHeadRow.querySelectorAll('.stage-head').length === 8, 'full.eightHeaders');
+
+  // 6) 重置恢复
+  $('demoReset').click();
+  ok(stages.length === 5 && addBtn.disabled === false && addBtn.textContent.trim() === '＋ 添加泳道', 'reset.restoresFive');
+  ok(!toastEl.classList.contains('show'), 'reset.hidesToast');
+  checkLayout('afterReset');
+  checkEmptyCompact('afterReset');
+
+  // 7) 窄宽度下浮层仍完整可点
+  addBtn.click();
+  const pos2 = inBoardBounds(popover);
+  ok(popover.classList.contains('open') && pos2.insideX && pos2.insideY, 'narrow.popoverInsideBoard');
+  ok(pos2.r.top >= addBtn.getBoundingClientRect().bottom + 3, 'narrow.popoverBelowButton');
+  const sw2 = swatchesEl.querySelectorAll('.swatch[data-color]');
+  ok(sw2.length === 8, 'narrow.swatchesPresent');
+  closePopover();
+
+  // 8) 多分组图与规则
+  const mfHead = document.querySelector('.mf-head .mf-stages');
+  const mfCells = document.querySelectorAll('.mf-band .mf-cells');
+  ok(!!mfHead && mfCells.length === 2, 'multi.figurePresent');
+  if (mfHead && mfCells.length) {
+    const hw2 = mfHead.getBoundingClientRect().width;
+    let same = true;
+    mfCells.forEach(el => { if (Math.abs(el.getBoundingClientRect().width - hw2) > 2) same = false; });
+    ok(same, 'multi.cellsAlignWithHeader');
+  }
+  ok(document.querySelectorAll('#secAdd .state-pop').length === 3, 'states.threeFormStates');
+  ok(document.querySelector('.state-box .fake-add.disabled').textContent.trim() === '已满 8 条', 'states.disabledLabel');
+
+  // 9) 页面整体无横向溢出
+  ok(document.documentElement.scrollWidth <= window.innerWidth + 2, 'layout.noPageOverflow');
+  const frame = document.querySelector('.app-frame');
+  ok(frame.scrollWidth <= frame.clientWidth + 2, 'layout.noFrameOverflow');
+
+  finished();
+})();
+</script>
+</body>
+</html>

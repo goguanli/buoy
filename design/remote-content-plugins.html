@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>小浮标 · 底部轮播条 / 可更换关于 / 在线插件设计稿</title>
+<style>
+  :root{
+    --bg:#eef2f8; --surface:#fff; --surface-2:#f7f9fc; --subtle:#f8fafd;
+    --line:#e4eaf2; --line-soft:#edf1f7; --divider:#e9edf4;
+    --text:#101828; --soft:#3d4a5e; --muted:#5f6c82; --faint:#7d8a9e; --hint:#a3aec0;
+    --accent:#2f6feb; --accent-text:#2960d0; --accent-soft:#ebf1fe; --accent-chip:#d8e5fd; --accent-line:#c7d8fa;
+    --chip:#eef2f7; --hover:#f0f4f9; --track:#e4e9f1;
+    --warning:#b26b00; --warning-soft:#fbf3e6; --warning-line:#f0ddbb;
+    --danger:#dc4c56; --danger-soft:#fceeef; --danger-line:#f3c9cd;
+    --green:#14855f; --green-soft:#e8f5ef; --green-line:#bfe3d4;
+    --shadow:0 14px 38px rgba(15,23,42,.10), 0 2px 8px rgba(15,23,42,.04);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:"Microsoft YaHei UI","PingFang SC","Segoe UI",system-ui,sans-serif;color:var(--text);
+    background:radial-gradient(1000px 520px at 8% -6%, #e1ebff 0%, rgba(225,235,255,0) 60%),radial-gradient(900px 480px at 100% 0%, #e9f0ff 0%, rgba(233,240,255,0) 58%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .page{max-width:1220px;margin:0 auto;padding:32px 20px 72px}
+  .ms{font-family:"Segoe MDL2 Assets";font-style:normal;font-weight:400;line-height:1}
+  .kicker{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(47,111,235,.1);border:1px solid rgba(47,111,235,.28);color:var(--accent);font-size:11px;letter-spacing:.6px}
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  h1{margin:14px 0 8px;font-size:26px;letter-spacing:-.4px}
+  .sub{margin:0 0 24px;max-width:980px;color:var(--muted);font-size:13px;line-height:1.8}
+  .section{margin-top:34px}
+  .sec-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .sec-no{width:26px;height:26px;border-radius:9px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+  .sec-head h2{margin:0;font-size:17px;letter-spacing:-.2px}
+  .sec-head .tag{margin-left:auto;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--muted);font-size:11px;white-space:nowrap}
+  .btn{border:1px solid var(--line);background:var(--surface);color:var(--soft);font-family:inherit;font-size:11.5px;border-radius:10px;padding:6px 11px;cursor:pointer;white-space:nowrap;transition:background .13s,border-color .13s}
+  .btn:hover{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-text)}
+  .btn.primary{background:var(--accent-soft);border-color:transparent;color:var(--accent-text);font-weight:600}
+  .btn.primary:hover{background:var(--accent-chip)}
+  .btn.solid{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.solid:hover{background:#2863d6}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn.sm{height:32px;min-width:64px;padding:0 14px;border-radius:16px;font-size:11.5px}
+  .btn.ghost{height:32px;border-radius:10px;background:var(--surface)}
+  .controls{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:14px}
+  .controls .ctl-title{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .controls .spacer{flex:1}
+  .ctl-note{font-size:11px;color:var(--faint);line-height:1.6}
+  .readout{font-size:11px;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
+
+  /* ===== 看板与关于 ===== */
+  .board-about{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:16px;align-items:start}
+  .board-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px 14px;box-shadow:var(--shadow);min-width:0}
+  .board-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .brand-tile{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#5b9bff,#2f6feb);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+  .board-title{font-size:13px;font-weight:600}
+  .board-chip{margin-left:auto;height:26px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line-soft);padding:0 9px;display:inline-flex;align-items:center;color:var(--muted);font-size:10.5px;white-space:nowrap}
+  .lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .lane{background:var(--surface-2);border:1px solid var(--line-soft);border-radius:12px;padding:9px;min-width:0}
+  .lane-h{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;font-weight:600;color:var(--soft);margin-bottom:7px}
+  .lane-count{font-size:9.5px;font-weight:600;color:var(--muted);background:var(--surface);border-radius:7px;padding:2px 6px;border:1px solid var(--line-soft)}
+  .mini-task{background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-size:10.5px;line-height:1.45;color:var(--soft);margin-top:6px}
+  .mini-task b{display:block;color:var(--text);font-weight:600}
+  .mini-task small{display:block;margin-top:3px;color:var(--faint);font-size:9.5px}
+  .ticker{height:36px;border-radius:12px;background:var(--subtle);border:1px solid var(--line-soft);display:flex;align-items:center;gap:10px;padding:0 12px;min-width:0;overflow:hidden}
+  .ticker-view{flex:1;min-width:0;overflow:hidden;position:relative;height:20px}
+  .ticker-view span{display:block;position:absolute;left:0;right:0;top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;line-height:20px;color:var(--soft);transition:opacity .22s ease,transform .22s ease}
+  .ticker-view span.out{opacity:0;transform:translateY(-7px)}
+  .ticker-view span.in{opacity:0;transform:translateY(7px);transition:none}
+  .ticker-dots{display:flex;align-items:center;gap:5px;flex:none}
+  .ticker-dot{width:5px;height:5px;border-radius:999px;background:var(--track);border:0;padding:0;cursor:pointer;transition:width .18s,background .18s}
+  .ticker-dot.active{width:14px;background:var(--accent)}
+  .about-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:15px 16px;box-shadow:0 6px 18px rgba(16,24,40,.04);min-width:0}
+  .about-title{font-size:13px;font-weight:600}
+  .about-name{font-size:14px;font-weight:600;margin:10px 0 0}
+  .about-line{font-size:10.5px;color:var(--muted);margin:4px 0 0;line-height:1.65}
+  .about-line.hidden{display:none}
+  .feedback-row{display:flex;align-items:center;gap:8px;margin-top:9px;min-width:0}
+  .feedback-row span{font-size:10.5px;color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .about-actions{display:flex;align-items:center;gap:8px;margin-top:11px;flex-wrap:wrap}
+  .about-status{font-size:10.5px;color:var(--green);min-height:16px}
+  .config-box{margin-top:12px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:12px;padding:11px 12px;font-size:10.5px;line-height:1.7;color:var(--soft)}
+  .config-box b{color:var(--text);font-weight:600}
+  .config-box code{font-family:Consolas,ui-monospace,monospace;font-size:10px;background:#fff;border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px;color:var(--accent-text)}
+  .config-box pre{margin:8px 0 0;padding:9px 10px;border-radius:9px;background:#fff;border:1px solid var(--line-soft);font-family:Consolas,ui-monospace,monospace;font-size:10px;line-height:1.6;color:var(--muted);white-space:pre-wrap;word-break:break-all}
+
+  /* ===== 插件页 mock ===== */
+  .browser{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow);display:grid;grid-template-columns:196px minmax(0,1fr);gap:16px;min-width:0}
+  .rail{min-width:0}
+  .rail-card{border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--surface)}
+  .rail-brand{display:flex;align-items:center;gap:10px;margin:2px 4px 10px}
+  .rail-brand .tile{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#5b9bff,#2f6feb);color:#fff;display:grid;place-items:center;font-size:14px;flex:none}
+  .rail-brand b{display:block;font-size:13px;font-weight:600}
+  .rail-brand small{display:block;font-size:9.5px;color:var(--muted);margin-top:2px}
+  .rail-item{height:34px;border-radius:10px;padding:0 10px;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--soft);margin:2px 0}
+  .rail-item.active{background:var(--accent-soft);color:var(--accent-text);font-weight:600}
+  .rail-item .cnt{margin-left:auto;font-size:10px;background:var(--chip);color:var(--muted);border-radius:999px;padding:2px 7px;font-weight:600}
+  .rail-item.active .cnt{background:var(--accent-chip);color:var(--accent-text)}
+  .rail-item .upd{background:var(--warning-soft);color:var(--warning)}
+  .main{min-width:0}
+  .toolbar{display:flex;align-items:center;gap:8px;min-width:0}
+  .search{height:38px;flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--faint);font-size:12px}
+  .search .ms{font-size:12px}
+  .cat-status{font-size:10.5px;color:var(--faint);margin:6px 2px 0;min-height:15px;display:flex;align-items:center;gap:6px}
+  .cat-status.warn{color:var(--warning)}
+  .notice{display:none;align-items:center;gap:8px;margin-top:10px;border-radius:10px;padding:8px 11px;font-size:11px;line-height:1.5;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-text)}
+  .notice.show{display:flex}
+  .notice.error{background:var(--danger-soft);border-color:var(--danger-line);color:var(--danger)}
+  .notice.ok{background:var(--green-soft);border-color:var(--green-line);color:var(--green)}
+  .sec-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 2px 9px}
+  .sec-row h3{margin:0;font-size:13.5px;font-weight:600}
+  .sec-row .sum{font-size:11px;color:var(--muted)}
+  .sec-row .online{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)}
+  .upd-pill{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 7px;border-radius:6px;background:var(--warning-soft);color:var(--warning);font-size:9.5px;font-weight:600;white-space:nowrap}
+  .upd-pill.accent{background:var(--accent-soft);color:var(--accent-text)}
+  .upd-pill.green{background:var(--green-soft);color:var(--green)}
+  .plugin-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:9px;min-width:0}
+  .plugin-card:hover{border-color:var(--accent-line)}
+  .tile{width:46px;height:46px;border-radius:14px;color:#fff;display:grid;place-items:center;font-size:17px;font-weight:700;flex:none;background:linear-gradient(135deg,#5b9bff,#2f6feb)}
+  .tile.t2{background:linear-gradient(135deg,#a48bff,#7357e8)}
+  .tile.t3{background:linear-gradient(135deg,#3ed0b2,#0f9b8e)}
+  .tile.t4{background:linear-gradient(135deg,#f6b45c,#d98324)}
+  .tile.t5{background:linear-gradient(135deg,#f584a9,#d9497f)}
+  .tile.sm{width:38px;height:38px;border-radius:11px;font-size:14px}
+  .p-main{min-width:0}
+  .p-title{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13px;font-weight:600;margin-bottom:4px}
+  .kind-chip{font-size:9.5px;font-weight:500;color:var(--muted);background:var(--chip);border-radius:6px;padding:2px 6px}
+  .ver{font-size:9.5px;color:var(--faint)}
+  .p-desc{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-actions{display:flex;align-items:center;gap:6px;flex:none}
+  .progress{height:4px;border-radius:999px;background:var(--track);margin-top:7px;overflow:hidden;display:none}
+  .progress.show{display:block}
+  .progress i{display:block;height:100%;background:var(--accent);border-radius:999px;width:0;transition:width .18s}
+  .state-text{font-size:10px;color:var(--accent-text);margin-top:4px;display:none}
+  .state-text.show{display:block}
+  .empty-catalog{padding:22px 12px;text-align:center;font-size:11px;color:var(--faint);border:1px dashed var(--line);border-radius:12px;background:var(--subtle)}
+  .foot-note{margin:22px 0 0;font-size:11px;line-height:1.75;color:var(--faint)}
+  #selftest{margin:18px 0 0;padding:12px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:11px;line-height:1.6;white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;color:var(--soft)}
+  @media (max-width:940px){
+    .board-about{grid-template-columns:1fr}
+    .browser{grid-template-columns:1fr}
+    .rail{display:none}
+  }
+  @media (max-width:620px){
+    .page{padding:24px 14px 60px}
+    .lanes{grid-template-columns:1fr}
+    .toolbar{flex-wrap:wrap}
+    .search{flex-basis:100%}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="kicker">小浮标 · 远程内容与插件目录</span>
+  <h1>底部提示条、可更换「关于」与在线插件</h1>
+  <p class="sub">三块内容都由仓库里的两个静态 JSON 驱动（<code>update/content.json</code>、<code>update/plugins.json</code>），客户端定时拉取、失败回退缓存。插件只在用户点击「安装 / 更新」后下载，校验 SHA-256 并解压到用户插件目录，不会自动安装。</p>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">1</span><h2>看板底部文字轮换 + 可远程更换的「关于」</h2><span class="tag">每 8 秒轮换 · 离线用缓存/默认</span></div>
+    <div class="controls">
+      <span class="ctl-title">远程内容演示</span>
+      <button class="btn" id="useDefault">默认内容</button>
+      <button class="btn" id="useRemote">远程自定义内容</button>
+      <button class="btn" id="nextTicker">下一句</button>
+      <button class="btn" id="toggleAuto">暂停自动轮换</button>
+      <span class="spacer"></span>
+      <span class="readout" id="tickerReadout">1 / 11 · 每 8 秒轮换</span>
+    </div>
+    <div class="board-about">
+      <div class="board-card" id="boardCard">
+        <div class="board-top">
+          <span class="brand-tile">浮</span><span class="board-title">任务看板</span>
+          <span class="board-chip">筛选任务… · 全部优先级 · 全部时间</span>
+        </div>
+        <div class="lanes">
+          <div class="lane"><div class="lane-h"><span>待办</span><span class="lane-count">2</span></div>
+            <div class="mini-task"><b>整理本周评审材料</b><small>明天到期 · 重要</small></div>
+            <div class="mini-task"><b>更新插件说明</b><small>今天到期</small></div></div>
+          <div class="lane"><div class="lane-h"><span>进行中</span><span class="lane-count">1</span></div>
+            <div class="mini-task"><b>小浮标 0.9.2 回归</b><small>负责人：我 · 进度 60%</small></div></div>
+          <div class="lane"><div class="lane-h"><span>已完成</span><span class="lane-count">1</span></div>
+            <div class="mini-task"><b>边条长度自适应</b><small>已完成</small></div></div>
+        </div>
+        <div class="ticker" id="ticker" title="当前提示">
+          <div class="ticker-view"><span id="tickerText">在泳道底部点「＋ 添加任务」，填写主题即可创建任务</span></div>
+          <div class="ticker-dots" id="tickerDots" aria-label="提示轮换指示"></div>
+        </div>
+      </div>
+
+      <div class="about-card" id="aboutCard">
+        <div class="about-title">关于</div>
+        <div class="about-name" id="aboutName">小浮标 0.9.2</div>
+        <p class="about-line" id="aboutTagline">本地优先 · 轻量易用</p>
+        <p class="about-line" id="aboutDesc">任务、进度与流程记录全部保存在本机。</p>
+        <p class="about-line hidden" id="aboutExtra"></p>
+        <div class="feedback-row" id="feedbackRow">
+          <span id="aboutFeedback">Bug 反馈：458225467@qq.com</span>
+          <button class="btn" id="copyEmail" style="padding:4px 9px;font-size:10.5px">复制邮箱</button>
+        </div>
+        <div class="about-actions">
+          <button class="btn">检查更新</button>
+          <span class="about-status" id="aboutStatus"></span>
+        </div>
+      </div>
+    </div>
+    <div class="config-box">
+      <b>怎么换？</b> 直接改仓库里的 <code>update/content.json</code>，客户端启动时与每 12 小时（以及插件页手动刷新时）重新拉取；离线或格式异常时继续用上次缓存，再不行用内置默认值。版本号仍自动读取程序集，不写在配置里。
+      <pre>{
+  "ticker": ["在泳道底部点「＋ 添加任务」，填写主题即可创建任务", "点击任务卡片打开详情，可添加子任务、附件、负责人和截止时间"],
+  "about": {
+    "name": "小浮标",
+    "tagline": "本地优先 · 轻量易用",
+    "description": "任务、进度与流程记录全部保存在本机。",
+    "extra": "遇到问题欢迎邮件反馈，会尽快回复。",
+    "feedbackLabel": "Bug 反馈",
+    "feedbackEmail": "458225467@qq.com"
+  }
+}</pre>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">2</span><h2>在线插件目录：可安装、可更新、不自动装</h2><span class="tag">手动点击才下载 · SHA-256 校验</span></div>
+    <div class="controls">
+      <span class="ctl-title">目录演示</span>
+      <button class="btn" id="btnRefresh">刷新目录</button>
+      <button class="btn" id="btnOffline">模拟离线刷新</button>
+      <button class="btn" id="btnReset">重置演示</button>
+      <span class="spacer"></span>
+      <span class="readout" id="updateReadout">1 个更新 · 2 个新插件</span>
+    </div>
+    <div class="browser" id="browser">
+      <div class="rail">
+        <div class="rail-card">
+          <div class="rail-brand"><span class="tile"><span class="ms">&#xEA86;</span></span><div><b>插件库</b><small>本地扩展 · 在线目录</small></div></div>
+          <div class="rail-item active"><span class="ms">&#xE8A9;</span>全部插件<span class="cnt" id="railAll">3</span></div>
+          <div class="rail-item"><span class="ms">&#xE73E;</span>已启用<span class="cnt" id="railEnabled">3</span></div>
+          <div class="rail-item"><span class="ms">&#xE896;</span>可更新<span class="cnt upd" id="railUpdates">1</span></div>
+          <div class="rail-item" style="margin-top:10px"><span class="ms">&#xE8BD;</span>互动插件<span class="cnt" id="railInteractive">3</span></div>
+          <div class="rail-item"><span class="ms">&#xE7F4;</span>独立插件<span class="cnt" id="railStandalone">0</span></div>
+        </div>
+      </div>
+      <div class="main">
+        <div class="toolbar">
+          <div class="search"><span class="ms">&#xE721;</span>搜索插件…</div>
+          <button class="btn ghost" id="toolbarRefresh"><span class="ms" style="font-size:11px;margin-right:5px">&#xE895;</span>刷新目录</button>
+          <button class="btn ghost"><span class="ms" style="font-size:11px;margin-right:5px">&#xE72C;</span>重新扫描</button>
+        </div>
+        <div class="cat-status" id="catStatus">目录更新于 12-20 10:00 · 已是最新</div>
+        <div class="notice" id="notice"><span class="ms" id="noticeIcon">&#xE73E;</span><span id="noticeText"></span></div>
+
+        <div class="sec-row"><h3>已安装插件</h3><span class="sum" id="installedSummary">共 3 个</span></div>
+        <div id="installedList"></div>
+
+        <div class="sec-row">
+          <h3>在线插件</h3>
+          <div class="online"><span class="upd-pill accent" id="onlineCount">2 个可安装</span><span class="sum" id="onlineSummary">来自插件目录</span></div>
+        </div>
+        <div id="catalogList"></div>
+      </div>
+    </div>
+    <p class="foot-note">规则：定时刷新只拉取目录，不下载插件包；已安装插件的远端版本更高时，在列表里出现「更新」按钮与版本徽标，导航角标提示更新数；点击后下载 → 校验 SHA-256 → 校验 plugin.json 的 id/版本 → 解压到暂存目录 → 替换用户插件目录并重新扫描。若插件正在运行导致文件被占用，更新排到下次启动生效并提示。加载失败回退上次缓存。地址集中在 <code>RemoteResources</code>，从 Gitee 换到 GitHub / GitLab 只需改基址，目录里的 downloadUrl 填 Releases 或 raw 的直链即可。</p>
+    <pre id="selftest" hidden></pre>
+  </section>
+</div>
+
+<script>
+(function(){
+  var $ = function(s, r){ return (r || document).querySelector(s); };
+  var $all = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  var defaultContent = {
+    ticker: [
+      '在泳道底部点「＋ 添加任务」，填写主题即可创建任务',
+      '点击任务卡片打开详情，可添加子任务、附件、负责人和截止时间',
+      '拖动任务卡片可切换泳道；拖到桌面空白处，可生成桌面便签',
+      '悬停任务卡片点 ✓ 可快速完成；已完成的任务可悬停归档',
+      '自己添加的泳道可双击表头改名，也可左右拖动表头调整顺序',
+      '自己添加的泳道点色点可换颜色，点「⋯」可设置进入需填原因或删除',
+      '点表头右侧「＋ 添加泳道」新建泳道（最多 8 条）；拖表头到边缘小浮标可固定成胶囊',
+      '按 Alt + Space 随时呼出主界面；截图插件默认单击鼠标滚轮，框选后点 ✓ 复制到剪贴板',
+      '筛选栏可按优先级、负责人、泳道和到期时间筛选，搜索支持多个关键词',
+      '点侧栏「今日总进度」进入统计，可按月查看完成日历与任务汇总',
+      '任务、进度与记录都保存在本机，离线也能正常使用'
+    ],
+    about: {
+      name: '小浮标',
+      tagline: '本地优先 · 轻量易用',
+      description: '任务、进度与流程记录全部保存在本机。',
+      extra: '',
+      feedbackLabel: 'Bug 反馈',
+      feedbackEmail: '458225467@qq.com'
+    }
+  };
+  var remoteContent = {
+    ticker: [
+      '新版插件目录已上线：打开「插件」页，看看有没有适合你的新工具',
+      'Word 转 PDF 插件已发布，安装后可在插件页随时打开',
+      '有建议或遇到问题？欢迎发邮件到 hello@xiaofubiao.app'
+    ],
+    about: {
+      name: '小浮标',
+      tagline: '本地优先 · 轻量易用 · 插件按需扩展',
+      description: '任务、进度与流程记录全部保存在本机，在线功能只在你点击时联网。',
+      extra: '遇到问题欢迎邮件反馈，工作日一般当天回复。',
+      feedbackLabel: '联系邮箱',
+      feedbackEmail: 'hello@xiaofubiao.app'
+    }
+  };
+  var content = defaultContent;
+  var tickerIndex = 0, tickerTimer = null, tickerAuto = true, tickerSwitching = false;
+
+  function renderTicker(animate){
+    var text = content.ticker[tickerIndex] || '';
+    var el = $('#tickerText');
+    if (animate && el.textContent && el.textContent !== text) {
+      if (tickerSwitching) { return; }
+      tickerSwitching = true;
+      el.classList.add('out');
+      setTimeout(function(){
+        el.textContent = text;
+        el.classList.remove('out');
+        el.classList.add('in');
+        void el.offsetWidth;
+        el.classList.remove('in');
+        el.style.opacity = '1';
+        el.style.transform = 'translateY(0)';
+        tickerSwitching = false;
+        renderDots();
+        updateTickerReadout();
+      }, 210);
+    } else {
+      el.textContent = text;
+      el.style.opacity = '1';
+      el.style.transform = 'translateY(0)';
+      el.classList.remove('out','in');
+      renderDots();
+      updateTickerReadout();
+    }
+    $('#ticker').title = text;
+  }
+  function renderDots(){
+    var wrap = $('#tickerDots');
+    wrap.innerHTML = '';
+    content.ticker.forEach(function(_, i){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ticker-dot' + (i === tickerIndex ? ' active' : '');
+      b.setAttribute('aria-label', '第 ' + (i + 1) + ' 条提示');
+      b.addEventListener('click', function(){ tickerIndex = i; renderTicker(false); resetTickerTimer(); });
+      wrap.appendChild(b);
+    });
+  }
+  function updateTickerReadout(){
+    $('#tickerReadout').textContent = (tickerIndex + 1) + ' / ' + content.ticker.length + (tickerAuto ? ' · 每 8 秒轮换' : ' · 已暂停轮换');
+  }
+  function nextTicker(animate){
+    if (!content.ticker.length) { return; }
+    tickerIndex = (tickerIndex + 1) % content.ticker.length;
+    renderTicker(animate !== false);
+  }
+  function resetTickerTimer(){
+    if (tickerTimer) { clearInterval(tickerTimer); tickerTimer = null; }
+    if (tickerAuto && content.ticker.length > 1) {
+      tickerTimer = setInterval(function(){ nextTicker(true); }, 8000);
+    }
+  }
+  function applyContent(next){
+    content = next;
+    tickerIndex = 0;
+    renderTicker(false);
+    resetTickerTimer();
+    var a = content.about || {};
+    $('#aboutName').textContent = (a.name || '小浮标') + ' 0.9.2';
+    $('#aboutTagline').textContent = a.tagline || '';
+    $('#aboutDesc').textContent = a.description || '';
+    var extra = $('#aboutExtra');
+    extra.textContent = a.extra || '';
+    extra.classList.toggle('hidden', !a.extra);
+    var feedback = $('#feedbackRow');
+    var hasEmail = !!(a.feedbackEmail && a.feedbackEmail.trim());
+    feedback.style.display = hasEmail ? 'flex' : 'none';
+    $('#aboutFeedback').textContent = (a.feedbackLabel || 'Bug 反馈') + '：' + (a.feedbackEmail || '');
+    $('#aboutStatus').textContent = '';
+  }
+  $('#useDefault').addEventListener('click', function(){ applyContent(defaultContent); });
+  $('#useRemote').addEventListener('click', function(){ applyContent(remoteContent); });
+  $('#nextTicker').addEventListener('click', function(){ nextTicker(true); resetTickerTimer(); });
+  $('#toggleAuto').addEventListener('click', function(){
+    tickerAuto = !tickerAuto;
+    this.textContent = tickerAuto ? '暂停自动轮换' : '恢复自动轮换';
+    resetTickerTimer();
+    updateTickerReadout();
+  });
+  $('#copyEmail').addEventListener('click', function(){
+    var email = (content.about && content.about.feedbackEmail) || '';
+    $('#aboutStatus').textContent = '已复制邮箱：' + email;
+  });
+
+  /* ===== 插件目录演示 ===== */
+  var initialInstalled = [
+    { id:'meal', title:'牛马选餐', version:'0.9.0', kind:'interactive', enabled:true, glyph:'餐', tile:'', desc:'随手加几个词条，彩球摇奖决定今天吃什么，自动记下每次结果' },
+    { id:'shot', title:'截图', version:'0.9.2', kind:'interactive', enabled:true, glyph:'截', tile:'t2', desc:'框选后原地进入全屏遮罩编辑，点✓复制到剪贴板或保存' },
+    { id:'treehole', title:'牛马树洞', version:'0.8.0', kind:'interactive', enabled:true, glyph:'洞', tile:'t3', desc:'像微信一样吐槽，只有你在说，发出去几秒自动打码，关掉就清空' }
+  ];
+  var catalogEntries = [
+    { id:'meal', title:'牛马选餐', version:'0.9.1', kind:'interactive', glyph:'餐', tile:'', desc:'随手加几个词条，彩球摇奖决定今天吃什么；新增分组抽奖与历史筛选' },
+    { id:'shot', title:'截图', version:'0.9.2', kind:'interactive', glyph:'截', tile:'t2', desc:'框选后原地进入全屏遮罩编辑，点✓复制到剪贴板或保存' },
+    { id:'treehole', title:'牛马树洞', version:'0.8.0', kind:'interactive', glyph:'洞', tile:'t3', desc:'像微信一样吐槽，只有你在说，发出去几秒自动打码，关掉就清空' },
+    { id:'wordpdf', title:'Word 转 PDF', version:'1.0.0', kind:'standalone', glyph:'转', tile:'t4', desc:'把 Word 文档一键转换成 PDF，支持批量拖入与自定义输出目录' },
+    { id:'pomodoro', title:'番茄专注', version:'0.3.0', kind:'interactive', glyph:'番', tile:'t5', desc:'25 分钟专注计时，与当前任务联动，结束提醒休息' }
+  ];
+  var installed = [], catalog = [], phases = {}, notice = null, lastUpdated = '12-20 10:00', refreshState = 'idle';
+
+  function clone(v){ return JSON.parse(JSON.stringify(v)); }
+  function parseVer(v){ return String(v).replace(/^v/i,'').split(/[+\-]/)[0].split('.').map(function(n){ return parseInt(n,10) || 0; }); }
+  function newer(remote, local){
+    var a = parseVer(remote), b = parseVer(local), n = Math.max(a.length, b.length);
+    for (var i = 0; i < n; i++) { var x = a[i] || 0, y = b[i] || 0; if (x !== y) { return x > y; } }
+    return false;
+  }
+  function compareVer(left, right){
+    var a = parseVer(left), b = parseVer(right), n = Math.max(a.length, b.length);
+    for (var i = 0; i < n; i++) { var x = a[i] || 0, y = b[i] || 0; if (x !== y) { return x - y; } }
+    return 0;
+  }
+  function catalogFor(id){ return catalog.find(function(c){ return c.id === id; }); }
+  function installedFor(id){ return installed.find(function(c){ return c.id === id; }); }
+  function hasUpdate(item){ var c = catalogFor(item.id); return !!(c && newer(c.version, item.version)); }
+  function availableCatalog(){
+    return catalog.filter(function(c){
+      var local = installedFor(c.id);
+      return !local || newer(c.version, local.version);
+    }).filter(function(c){ return !installedFor(c.id); });
+  }
+  function updateCount(){ return installed.filter(hasUpdate).length; }
+  function kindText(kind){ return kind === 'interactive' ? '互动' : '独立'; }
+
+  function showNotice(text, type){
+    notice = text ? { text:text, type:type || 'ok' } : null;
+    renderNotice();
+  }
+  function renderNotice(){
+    var bar = $('#notice');
+    if (!notice) { bar.classList.remove('show'); return; }
+    bar.classList.add('show');
+    bar.classList.remove('error','ok');
+    if (notice.type === 'error') { bar.classList.add('error'); $('#noticeIcon').textContent = '\uE783'; }
+    else { bar.classList.add('ok'); $('#noticeIcon').textContent = '\uE73E'; }
+    $('#noticeText').textContent = notice.text;
+  }
+  function setPhase(id, phase, progress, label){
+    phases[id] = phase ? { phase:phase, progress:progress || 0, label:label || '' } : null;
+    render();
+  }
+  function renderInstalled(){
+    var wrap = $('#installedList');
+    wrap.innerHTML = '';
+    installed.forEach(function(item){
+      var card = document.createElement('div');
+      card.className = 'plugin-card';
+      card.setAttribute('data-plugin', item.id);
+      var upd = hasUpdate(item);
+      var c = catalogFor(item.id);
+      var ph = phases[item.id];
+      var right = '';
+      if (upd) {
+        var pending = ph && ph.phase === 'installing' && ph.commitPending;
+        right += '<button class="btn primary sm" data-action="update" data-id="' + item.id + '"' + (ph ? ' disabled' : '') + '>' + (pending ? '重启后生效' : '更新') + '</button>';
+      }
+      right += '<button class="btn sm" data-action="open" data-id="' + item.id + '"' + (ph ? ' disabled' : '') + '>打开</button>';
+      var state = ph ? '<div class="state-text show">' + ph.label + '</div><div class="progress show"><i style="width:' + Math.round(ph.progress * 100) + '%"></i></div>' : '';
+      card.innerHTML =
+        '<div class="tile ' + (item.tile || '') + '">' + item.glyph + '</div>' +
+        '<div class="p-main">' +
+          '<div class="p-title"><span>' + item.title + '</span><span class="kind-chip">' + kindText(item.kind) + '</span>' +
+            '<span class="ver">v' + item.version + '</span>' +
+            (upd ? '<span class="upd-pill">可更新 v' + c.version + '</span>' : '') +
+          '</div>' +
+          '<div class="p-desc">' + item.desc + '</div>' + state +
+        '</div>' +
+        '<div class="p-actions">' + right + '</div>';
+      wrap.appendChild(card);
+    });
+    $('#installedSummary').textContent = '共 ' + installed.length + ' 个';
+  }
+  function renderCatalog(){
+    var wrap = $('#catalogList');
+    wrap.innerHTML = '';
+    var list = availableCatalog();
+    $('#onlineCount').textContent = list.length + ' 个可安装';
+    if (!list.length) {
+      wrap.innerHTML = '<div class="empty-catalog">在线目录里的插件都已安装，可点「刷新目录」检查是否有新插件</div>';
+    } else {
+      list.forEach(function(item){
+        var card = document.createElement('div');
+        card.className = 'plugin-card';
+        card.setAttribute('data-catalog', item.id);
+        var ph = phases[item.id];
+        var label = item.kind === 'standalone' ? '独立插件' : '互动插件';
+        var state = ph ? '<div class="state-text show">' + ph.label + '</div><div class="progress show"><i style="width:' + Math.round(ph.progress * 100) + '%"></i></div>' : '';
+        card.innerHTML =
+          '<div class="tile ' + (item.tile || '') + '">' + item.glyph + '</div>' +
+          '<div class="p-main">' +
+            '<div class="p-title"><span>' + item.title + '</span><span class="kind-chip">' + kindText(item.kind) + '</span>' +
+              '<span class="ver">v' + item.version + '</span><span class="upd-pill accent">新</span></div>' +
+            '<div class="p-desc">' + item.desc + '</div>' + state +
+          '</div>' +
+          '<div class="p-actions"><button class="btn solid sm" data-action="install" data-id="' + item.id + '"' + (ph ? ' disabled' : '') + '>' +
+            (ph ? (ph.phase === 'installing' ? '安装中…' : '下载中 ' + Math.round(ph.progress * 100) + '%') : '安装') + '</button></div>';
+        wrap.appendChild(card);
+      });
+    }
+    var u = updateCount();
+    $('#railAll').textContent = installed.length;
+    $('#railEnabled').textContent = installed.filter(function(i){ return i.enabled; }).length;
+    $('#railUpdates').textContent = u;
+    $('#railInteractive').textContent = installed.filter(function(i){ return i.kind === 'interactive'; }).length;
+    $('#railStandalone').textContent = installed.filter(function(i){ return i.kind === 'standalone'; }).length;
+    var onlineNew = availableCatalog().length;
+    $('#updateReadout').textContent = u + ' 个更新 · ' + onlineNew + ' 个新插件';
+    var st = $('#catStatus');
+    st.classList.toggle('warn', refreshState === 'offline');
+    st.textContent = refreshState === 'refreshing' ? '正在刷新插件目录…'
+      : refreshState === 'offline' ? '无法连接更新服务，已显示上次结果（' + lastUpdated + '）'
+      : '目录更新于 ' + lastUpdated + ' · ' + (u > 0 ? '发现 ' + u + ' 个插件更新' : (onlineNew > 0 ? '发现 ' + onlineNew + ' 个新插件' : '已是最新'));
+    $('#toolbarRefresh').disabled = refreshState === 'refreshing';
+    $('#btnRefresh').disabled = refreshState === 'refreshing';
+  }
+  function render(){ renderInstalled(); renderCatalog(); renderNotice(); }
+
+  function finishRefresh(mode){
+    refreshState = mode === 'offline' ? 'offline' : 'idle';
+    if (mode !== 'offline') {
+      lastUpdated = '12-20 14:35';
+      showNotice('插件目录已刷新：' + updateCount() + ' 个更新，' + availableCatalog().length + ' 个新插件。点击「安装 / 更新」后才会下载。', 'ok');
+    } else {
+      showNotice('暂时连不上更新服务，继续显示上次缓存的结果。', 'error');
+    }
+    render();
+  }
+  function startRefresh(mode){
+    if (refreshState === 'refreshing') { return; }
+    refreshState = 'refreshing';
+    renderCatalog();
+    setTimeout(function(){ finishRefresh(mode || 'online'); }, 650);
+  }
+  function finishInstall(id){
+    var c = catalogFor(id);
+    if (!c) { return; }
+    var local = installedFor(id);
+    if (local) {
+      local.version = c.version;
+      local.desc = c.desc;
+      local.title = c.title;
+      setPhase(id, null);
+      showNotice('已更新「' + c.title + '」到 ' + c.version + '。', 'ok');
+    } else {
+      installed.push({ id:c.id, title:c.title, version:c.version, kind:c.kind, enabled:true, glyph:c.glyph, tile:c.tile, desc:c.desc });
+      setPhase(id, null);
+      showNotice('已安装「' + c.title + '」' + c.version + '，可在插件列表中打开。', 'ok');
+    }
+    render();
+  }
+  function startInstall(id){
+    if (phases[id]) { return; }
+    var c = catalogFor(id);
+    if (!c) { return; }
+    var isUpdate = !!installedFor(id);
+    var p = 0;
+    setPhase(id, 'downloading', 0.02, '正在下载 ' + c.title + ' ' + c.version + '…');
+    var timer = setInterval(function(){
+      p = Math.min(1, p + 0.2);
+      if (p < 1) {
+        setPhase(id, 'downloading', p, '正在下载 ' + c.title + ' ' + c.version + '…');
+      } else {
+        clearInterval(timer);
+        setPhase(id, 'installing', 1, '正在校验并安装…');
+        setTimeout(function(){
+          if (isUpdate) {
+            var local = installedFor(id);
+            local.version = c.version; local.desc = c.desc;
+            setPhase(id, null);
+            showNotice('已更新「' + c.title + '」到 ' + c.version + '。', 'ok');
+          } else {
+            installed.push({ id:c.id, title:c.title, version:c.version, kind:c.kind, enabled:true, glyph:c.glyph, tile:c.tile, desc:c.desc });
+            setPhase(id, null);
+            showNotice('已安装「' + c.title + '」' + c.version + '，可在插件列表中打开。', 'ok');
+          }
+          render();
+        }, 420);
+      }
+    }, 160);
+  }
+  function resetDemo(){
+    installed = clone(initialInstalled);
+    catalog = clone(catalogEntries);
+    phases = {};
+    notice = null;
+    refreshState = 'idle';
+    lastUpdated = '12-20 10:00';
+    render();
+  }
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest && e.target.closest('button[data-action]');
+    if (!btn) { return; }
+    var id = btn.getAttribute('data-id');
+    var action = btn.getAttribute('data-action');
+    if (action === 'install' || action === 'update') { startInstall(id); }
+  });
+  $('#btnRefresh').addEventListener('click', function(){ startRefresh('online'); });
+  $('#toolbarRefresh').addEventListener('click', function(){ startRefresh('online'); });
+  $('#btnOffline').addEventListener('click', function(){ startRefresh('offline'); });
+  $('#btnReset').addEventListener('click', resetDemo);
+
+  applyContent(defaultContent);
+  resetDemo();
+
+  /* ===== 自检（?selftest=1） ===== */
+  if (!/[?&]selftest=1\b/.test(location.search)) { return; }
+  var out = [], err = null;
+  try {
+    function ok(name, cond){ out.push((cond ? 'PASS ' : 'FAIL ') + name); }
+    function css(el, prop){ return getComputedStyle(el)[prop]; }
+    function rect(el){ return el.getBoundingClientRect(); }
+
+    // 底部轮换条
+    var ticker = $('#ticker');
+    ok('ticker.height36', Math.round(rect(ticker).height) === 36);
+    ok('ticker.radius12', Math.round(parseFloat(css(ticker, 'borderTopLeftRadius'))) === 12);
+    ok('ticker.subtleBg', css(ticker, 'backgroundColor') === 'rgb(248, 250, 253)');
+    ok('ticker.noLabel', !$('.ticker-label'));
+    ok('ticker.initialText', $('#tickerText').textContent.indexOf('添加任务') >= 0);
+    ok('ticker.dotsCount', $all('#tickerDots .ticker-dot').length === 11);
+    ok('ticker.firstDotActive', $all('#tickerDots .ticker-dot')[0].classList.contains('active'));
+    ok('ticker.readout8s', $('#tickerReadout').textContent.indexOf('每 8 秒轮换') >= 0);
+    tickerIndex = 1; renderTicker(false); resetTickerTimer();
+    ok('ticker.directSelect', $('#tickerText').textContent.indexOf('点击任务卡片') >= 0 && $all('#tickerDots .ticker-dot')[1].classList.contains('active'));
+    ok('ticker.readoutUpdates', $('#tickerReadout').textContent.indexOf('2 / 11') >= 0);
+    nextTicker(false);
+    ok('ticker.nextWraps', $('#tickerText').textContent.indexOf('拖动任务卡片') >= 0);
+    tickerIndex = content.ticker.length - 1; renderTicker(false); nextTicker(false);
+    ok('ticker.loopsBack', $('#tickerText').textContent.indexOf('添加任务') >= 0);
+
+    // 远程更换关于
+    $('#useRemote').click();
+    ok('remote.tickerApplied', $('#tickerText').textContent.indexOf('插件目录已上线') >= 0 && $all('#tickerDots .ticker-dot').length === 3);
+    ok('remote.aboutNameKeepsVersion', $('#aboutName').textContent === '小浮标 0.9.2');
+    ok('remote.aboutTagline', $('#aboutTagline').textContent.indexOf('插件按需扩展') >= 0);
+    ok('remote.aboutDesc', $('#aboutDesc').textContent.indexOf('只在你点击时联网') >= 0);
+    ok('remote.aboutExtraShown', !$('#aboutExtra').classList.contains('hidden') && $('#aboutExtra').textContent.indexOf('当天回复') >= 0);
+    ok('remote.emailUpdated', $('#aboutFeedback').textContent === '联系邮箱：hello@xiaofubiao.app');
+    $('#copyEmail').click();
+    ok('remote.copyUsesConfiguredEmail', $('#aboutStatus').textContent.indexOf('hello@xiaofubiao.app') >= 0);
+    $('#useDefault').click();
+    ok('remote.aboutExtraHiddenOnDefault', $('#aboutExtra').classList.contains('hidden'));
+    ok('remote.emailRestored', $('#aboutFeedback').textContent.indexOf('458225467@qq.com') >= 0 && $('#aboutStatus').textContent === '');
+
+    // 插件目录
+    resetDemo();
+    ok('plugins.installedCount', $all('#installedList .plugin-card').length === 3);
+    ok('plugins.catalogCount', $all('#catalogList .plugin-card').length === 2);
+    var mealCard = $('#installedList [data-plugin="meal"]');
+    ok('plugins.mealUpdateBadge', mealCard.textContent.indexOf('可更新 v0.9.1') >= 0);
+    ok('plugins.mealUpdateButton', !!mealCard.querySelector('[data-action="update"]'));
+    ok('plugins.shotNoUpdate', !$('#installedList [data-plugin="shot"] [data-action="update"]'));
+    ok('plugins.catalogHasDescription', $('#catalogList [data-catalog="wordpdf"]').textContent.indexOf('一键转换成 PDF') >= 0);
+    ok('plugins.catalogHasVersion', $('#catalogList [data-catalog="wordpdf"]').textContent.indexOf('v1.0.0') >= 0);
+    ok('plugins.catalogHasIconTile', $('#catalogList [data-catalog="wordpdf"] .tile').textContent.trim() === '转');
+    ok('plugins.catalogInstallButton', $('#catalogList [data-catalog="wordpdf"] [data-action="install"]').textContent.trim() === '安装');
+    ok('plugins.updateReadout', $('#updateReadout').textContent === '1 个更新 · 2 个新插件');
+    ok('plugins.updatePillStyle', css($('.upd-pill'), 'color') === 'rgb(178, 107, 0)');
+    ok('plugins.installButtonSolid', css($('#catalogList [data-action="install"]'), 'backgroundColor') === 'rgb(47, 111, 235)');
+
+    // 刷新目录：不自动安装
+    refreshState = 'refreshing'; renderCatalog();
+    ok('plugins.refreshingDisablesButton', $('#toolbarRefresh').disabled === true && $('#catStatus').textContent.indexOf('正在刷新') >= 0);
+    finishRefresh('online');
+    ok('plugins.refreshStatus', $('#catStatus').textContent.indexOf('发现 1 个插件更新') >= 0);
+    ok('plugins.refreshDoesNotAutoInstall', $all('#installedList .plugin-card').length === 3 && $all('#catalogList .plugin-card').length === 2);
+    ok('plugins.refreshNotice', $('#notice').classList.contains('show') && $('#notice').classList.contains('ok') && $('#noticeText').textContent.indexOf('才会下载') >= 0);
+
+    // 下载安装中状态
+    setPhase('wordpdf', 'downloading', 0.42, '正在下载 Word 转 PDF 1.0.0…');
+    var wcard = $('#catalogList [data-catalog="wordpdf"]');
+    ok('plugins.downloadProgressText', wcard.textContent.indexOf('下载中 42%') >= 0);
+    ok('plugins.downloadProgressBar', wcard.querySelector('.progress.show i').style.width === '42%');
+    ok('plugins.busyDisablesInstall', wcard.querySelector('[data-action="install"]').disabled === true);
+    finishInstall('wordpdf');
+    ok('plugins.installedAfterDownload', $all('#installedList .plugin-card').length === 4 && $('#installedList [data-plugin="wordpdf"]'));
+    ok('plugins.installedVersion', $('#installedList [data-plugin="wordpdf"] .ver').textContent === 'v1.0.0');
+    ok('plugins.catalogRemovesInstalled', $all('#catalogList .plugin-card').length === 1 && !$('#catalogList [data-catalog="wordpdf"]'));
+    ok('plugins.installNotice', $('#noticeText').textContent.indexOf('已安装「Word 转 PDF」1.0.0') >= 0);
+    ok('plugins.railCountsUpdated', $('#railAll').textContent === '4' && $('#railStandalone').textContent === '1');
+
+    // 更新：版本替换、徽标清除
+    setPhase('meal', 'downloading', 0.6, '正在下载 牛马选餐 0.9.1…');
+    ok('plugins.updateBusyShowsProgress', $('#installedList [data-plugin="meal"]').textContent.indexOf('正在下载 牛马选餐') >= 0);
+    finishInstall('meal');
+    mealCard = $('#installedList [data-plugin="meal"]');
+    ok('plugins.mealVersionUpdated', mealCard.querySelector('.ver').textContent === 'v0.9.1');
+    ok('plugins.updateBadgeCleared', mealCard.textContent.indexOf('可更新') < 0 && !mealCard.querySelector('[data-action="update"]'));
+    ok('plugins.updateNotice', $('#noticeText').textContent.indexOf('已更新「牛马选餐」到 0.9.1') >= 0);
+    ok('plugins.updateCountZero', $('#updateReadout').textContent.indexOf('0 个更新') === 0);
+
+    // 离线刷新：保留当前目录与已装列表
+    refreshState = 'refreshing'; renderCatalog();
+    finishRefresh('offline');
+    ok('plugins.offlineStatus', $('#catStatus').classList.contains('warn') && $('#catStatus').textContent.indexOf('无法连接更新服务') >= 0 && $('#catStatus').textContent.indexOf('上次结果') >= 0);
+    ok('plugins.offlineNotice', $('#notice').classList.contains('error') && $('#noticeText').textContent.indexOf('上次缓存') >= 0);
+    ok('plugins.offlineKeepsData', $all('#installedList .plugin-card').length === 4 && $all('#catalogList .plugin-card').length === 1);
+
+    // 文案与限制
+    var pageText = $('.page').textContent;
+    ok('content.mentionsContentJson', pageText.indexOf('update/content.json') >= 0);
+    ok('content.mentionsPluginsJson', pageText.indexOf('update/plugins.json') >= 0);
+    ok('content.mentionsManualInstall', pageText.indexOf('不会自动安装') >= 0 || pageText.indexOf('不自动安装') >= 0 || pageText.indexOf('只拉取目录') >= 0);
+    ok('content.mentionsSha256', pageText.indexOf('SHA-256') >= 0);
+    ok('content.mentionsNextLaunch', pageText.indexOf('下次启动') >= 0);
+    ok('content.mentionsCacheFallback', pageText.indexOf('缓存') >= 0);
+    ok('content.mentionsSourceSwitch', pageText.indexOf('GitHub') >= 0 && pageText.indexOf('GitLab') >= 0 && pageText.indexOf('RemoteResources') >= 0);
+    ok('about.versionNotInConfig', pageText.indexOf('版本号仍自动读取程序集') >= 0);
+
+    // 布局
+    resetDemo();
+    var doc = document.documentElement;
+    ok('layout.noHorizontalOverflow', doc.scrollWidth <= doc.clientWidth + 1);
+    ok('layout.tickerInsideBoard', rect($('#ticker')).right <= rect($('#boardCard')).right + 1 && rect($('#ticker')).left >= rect($('#boardCard')).left - 1);
+    ok('layout.tickerTextClippedNotOverflow', rect($('#ticker')).width <= rect($('#boardCard')).width + 1);
+    ok('layout.aboutInsideColumn', rect($('#aboutCard')).right <= rect($('.board-about')).right + 1);
+    ok('layout.pluginActionsInsideCard', rect($('#installedList [data-action="update"]')).right <= rect($('#installedList [data-plugin="meal"]')).right + 1);
+    ok('layout.installInsideCard', rect($('#catalogList [data-action="install"]')).right <= rect($('#catalogList [data-catalog="pomodoro"]')).right + 1);
+    ok('layout.controlsNoOverflow', rect($('.controls')).right <= rect($('.page')).right + 1);
+    if (doc.clientWidth <= 800) {
+      ok('narrow.railHidden', css($('.rail'), 'display') === 'none');
+      ok('narrow.singleColumn', rect($('#aboutCard')).top >= rect($('#boardCard')).bottom - 1);
+    }
+  } catch (e) {
+    err = String(e && (e.message || e));
+  }
+  var fails = out.filter(function(l){ return l.indexOf('PASS ') !== 0; }).length;
+  if (err) { fails++; out.push('FAIL selftest.exception: ' + err); }
+  var pre = document.getElementById('selftest');
+  pre.hidden = false;
+  pre.textContent = out.join('\n');
+  document.title = 'SELFTEST ' + fails + ' fails / ' + out.length;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>浮标 Buoy · 日期选择器设计稿</title>
+<style>
+  :root {
+    --bg: #070b12;
+    --surface: #0f1622;
+    --surface-2: #141d2b;
+    --field: #1d2531;
+    --card: #1a2434;
+    --line: rgba(255,255,255,.08);
+    --line-strong: rgba(255,255,255,.12);
+    --text: #e9eff9;
+    --text-2: #c3cddf;
+    --muted: #8593a9;
+    --placeholder: #66738a;
+    --accent: #4c8dff;
+    --accent-2: #7fb0ff;
+    --amber: #f5a524;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1000px 520px at 12% -8%, #16243c 0%, rgba(22,36,60,0) 62%),
+      radial-gradient(900px 480px at 100% 8%, #102238 0%, rgba(16,34,56,0) 58%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  .spec { max-width: 1060px; margin: 0 auto; padding: 48px 32px 96px; }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 999px;
+    background: rgba(76,141,255,.1); border: 1px solid rgba(76,141,255,.3);
+    color: var(--accent-2); font-size: 11px; letter-spacing: .8px;
+  }
+  .kicker::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  h1 { margin: 16px 0 8px; font-size: 30px; letter-spacing: -.4px; }
+  .sub { margin: 0 0 36px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+  h2 { font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: .4px; margin: 0 0 14px; }
+  .stage {
+    display: grid; grid-template-columns: 420px 280px; gap: 28px; align-items: start;
+    padding: 26px; background: rgba(15,22,34,.72);
+    border: 1px solid var(--line); border-radius: 18px;
+  }
+  .panel { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px; padding: 18px; }
+  .section-title { font-size: 10px; font-weight: 600; color: var(--muted); margin: 0 0 12px; }
+  .row { display: grid; grid-template-columns: 1fr 12px 1fr; }
+  .label { font-size: 11px; color: var(--muted); margin: 0 0 6px; display: flex; justify-content: space-between; }
+  .due-hint { font-size: 10px; color: rgba(255,255,255,.4); }
+  .due-hint.warn { color: var(--amber); }
+
+  /* ===== 日期字段 ===== */
+  .date-field {
+    position: relative; display: flex; align-items: center; height: 36px;
+    background: var(--field); border: 1px solid var(--line-strong);
+    border-radius: 8px; padding: 0 8px 0 10px; cursor: pointer;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .date-field:hover { border-color: rgba(255,255,255,.22); }
+  .date-field.open { border-color: rgba(76,141,255,.75); box-shadow: 0 0 0 3px rgba(76,141,255,.14); }
+  .date-field .value { flex: 1; font-size: 12px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .date-field .value.empty { color: var(--placeholder); }
+  .date-field .clear {
+    width: 18px; height: 18px; border: 0; border-radius: 9px; margin-right: 4px;
+    background: transparent; color: var(--muted); font-size: 10px; line-height: 1;
+    cursor: pointer; display: none;
+  }
+  .date-field .clear:hover { background: rgba(255,255,255,.12); color: var(--text); }
+  .date-field.has-value .clear { display: block; }
+  .date-field .icon { color: var(--muted); font-size: 14px; }
+  .date-field.open .icon { color: var(--accent-2); }
+  .hint { margin: 7px 0 0 2px; font-size: 10px; color: rgba(255,255,255,.4); }
+
+  /* ===== 日历弹层 ===== */
+  .calendar {
+    position: absolute; z-index: 9; top: 42px; left: 0; width: 256px;
+    background: #161c25; border: 1px solid var(--line-strong); border-radius: 12px;
+    padding: 10px; box-shadow: 0 18px 42px rgba(0,0,0,.55);
+    opacity: 0; transform: translateY(-4px); pointer-events: none;
+    transition: opacity .12s ease, transform .12s ease;
+  }
+  .calendar.show { opacity: 1; transform: none; pointer-events: auto; }
+  .cal-head { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+  .cal-title { flex: 1; text-align: center; font-size: 12px; font-weight: 600; letter-spacing: .2px; }
+  .nav {
+    width: 26px; height: 26px; border: 0; border-radius: 7px; background: transparent;
+    color: var(--muted); font-size: 13px; cursor: pointer;
+  }
+  .nav:hover { background: rgba(255,255,255,.1); color: var(--text); }
+  .week, .days { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .week span { text-align: center; font-size: 10px; color: var(--muted); padding: 2px 0 6px; }
+  .days button {
+    width: 30px; height: 30px; margin: 1px auto; border: 0; border-radius: 15px;
+    background: transparent; color: var(--text-2); font-size: 11.5px;
+    font-family: inherit; cursor: pointer; position: relative;
+  }
+  .days button:hover { background: rgba(255,255,255,.1); color: var(--text); }
+  .days button.out { color: #46536a; }
+  .days button.today { color: var(--accent-2); box-shadow: inset 0 0 0 1px rgba(76,141,255,.55); }
+  .days button.sel, .days button.sel:hover { background: var(--accent); color: #fff; box-shadow: none; }
+  .cal-foot { display: flex; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .cal-foot button {
+    flex: 1; height: 26px; border: 0; border-radius: 7px; cursor: pointer;
+    background: rgba(255,255,255,.05); color: var(--text-2); font-size: 11px; font-family: inherit;
+  }
+  .cal-foot button:hover { background: rgba(255,255,255,.11); color: var(--text); }
+  .cal-foot button.primary { background: rgba(76,141,255,.16); color: var(--accent-2); }
+  .cal-foot button.primary:hover { background: rgba(76,141,255,.26); }
+
+  /* ===== 规格说明 ===== */
+  .notes { display: grid; gap: 14px; }
+  .note { background: rgba(15,22,34,.72); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .note h3 { margin: 0 0 8px; font-size: 12px; color: var(--text-2); }
+  .note ul { margin: 0; padding-left: 16px; color: var(--muted); font-size: 12px; line-height: 1.9; }
+  .note code { color: var(--accent-2); font-size: 11px; }
+  .states { display: grid; gap: 14px; }
+  .state { padding: 4px 0; }
+  .state p { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="spec">
+  <span class="kicker">BUOY · DATE PICKER</span>
+  <h1>日期选择器设计稿</h1>
+  <p class="sub">任务详情弹窗中的「开始时间 / 结束时间」由手输文本框改为深色日历选择器：点击字段或日历图标展开弹层，选中即回填；可清除以表示未设置。</p>
+
+  <div class="stage">
+    <div class="panel">
+      <p class="section-title">时间与人员</p>
+      <div class="row">
+        <div>
+          <p class="label">开始时间</p>
+          <div class="date-field" id="startField">
+            <span class="value" id="startValue">2026-11-16</span>
+            <button class="clear" data-clear="start" title="清除">✕</button>
+            <span class="icon">&#128197;</span>
+          </div>
+        </div>
+        <div></div>
+        <div>
+          <p class="label"><span>结束时间</span><span class="due-hint" id="dueHint">还剩 2 天</span></p>
+          <div class="date-field has-value" id="endField">
+            <span class="value" id="endValue">2026-11-21</span>
+            <button class="clear" data-clear="end" title="清除">✕</button>
+            <span class="icon">&#128197;</span>
+          </div>
+        </div>
+      </div>
+      <p class="hint">点击选择日期，留空不设</p>
+
+      <div class="calendar" id="calendar">
+        <div class="cal-head">
+          <button class="nav" data-nav="-1" title="上个月">‹</button>
+          <span class="cal-title" id="calTitle">2026 年 11 月</span>
+          <button class="nav" data-nav="1" title="下个月">›</button>
+        </div>
+        <div class="week">
+          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+        </div>
+        <div class="days" id="days"></div>
+        <div class="cal-foot">
+          <button class="primary" id="btnToday">今天</button>
+          <button id="btnClear">清除</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="note">
+        <h3>交互</h3>
+        <ul>
+          <li>点击字段任意位置展开 / 收起日历</li>
+          <li>选中日期立即回填并关闭弹层</li>
+          <li>「今天」= 选中今天；「清除」= 置空</li>
+          <li>点击弹层外部自动关闭</li>
+          <li>Esc 关闭弹层，不关闭弹窗</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h3>规则</h3>
+        <ul>
+          <li>结束时间下方实时显示 <code>还剩 N 天 / 已逾期</code></li>
+          <li>开始晚于结束时保存提示</li>
+          <li>留空 = 未设置，卡片显示「无」</li>
+          <li>日期仍按 <code>yyyy-MM-dd</code> 存储</li>
+        </ul>
+      </div>
+      <div class="note states">
+        <h3>字段状态</h3>
+        <div class="state">
+          <div class="date-field" style="pointer-events:none"><span class="value empty">未设置</span><span class="icon">&#128197;</span></div>
+          <p>空值：占位「未设置」，无清除按钮</p>
+        </div>
+        <div class="state">
+          <div class="date-field has-value" style="pointer-events:none"><span class="value">2026-11-21</span><button class="clear" style="display:block">✕</button><span class="icon">&#128197;</span></div>
+          <p>已选：显示日期，右侧出现清除按钮</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const state = { start: new Date(2026, 10, 16), end: new Date(2026, 10, 21) };
+  const today = new Date(2026, 10, 18);
+  let openTarget = null;
+  let viewMonth = new Date(2026, 10, 1);
+
+  const fields = { start: document.getElementById('startField'), end: document.getElementById('endField') };
+  const values = { start: document.getElementById('startValue'), end: document.getElementById('endValue') };
+  const calendar = document.getElementById('calendar');
+  const calTitle = document.getElementById('calTitle');
+  const days = document.getElementById('days');
+  const hint = document.getElementById('dueHint');
+
+  const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const same = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+  function renderField(key) {
+    const d = state[key];
+    values[key].textContent = d ? fmt(d) : '未设置';
+    values[key].classList.toggle('empty', !d);
+    fields[key].classList.toggle('has-value', !!d);
+  }
+
+  function renderHint() {
+    if (!state.end) { hint.textContent = '未设结束'; hint.classList.remove('warn'); return; }
+    const daysLeft = Math.round((state.end - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+    if (daysLeft < 0) { hint.textContent = `已逾期 ${-daysLeft} 天`; hint.classList.add('warn'); }
+    else { hint.textContent = daysLeft === 0 ? '今天到期' : `还剩 ${daysLeft} 天`; hint.classList.remove('warn'); }
+  }
+
+  function renderCalendar() {
+    calTitle.textContent = `${viewMonth.getFullYear()} 年 ${viewMonth.getMonth() + 1} 月`;
+    days.innerHTML = '';
+    const first = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1);
+    const lead = (first.getDay() + 6) % 7; // 周一开头
+    const start = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1 - lead);
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const b = document.createElement('button');
+      b.textContent = d.getDate();
+      if (d.getMonth() !== viewMonth.getMonth()) b.classList.add('out');
+      if (same(d, today)) b.classList.add('today');
+      if (same(d, state[openTarget])) b.classList.add('sel');
+      b.onclick = e => { e.stopPropagation(); state[openTarget] = d; renderField(openTarget); renderHint(); close(); };
+      days.appendChild(b);
+    }
+  }
+
+  function open(key) {
+    openTarget = key;
+    viewMonth = new Date((state[key] || today).getFullYear(), (state[key] || today).getMonth(), 1);
+    Object.keys(fields).forEach(k => fields[k].classList.toggle('open', k === key));
+    renderCalendar();
+    calendar.classList.add('show');
+  }
+  function close() {
+    openTarget = null;
+    calendar.classList.remove('show');
+    Object.values(fields).forEach(f => f.classList.remove('open'));
+  }
+
+  Object.keys(fields).forEach(key => {
+    fields[key].addEventListener('click', e => {
+      if (e.target.dataset.clear) {
+        e.stopPropagation();
+        state[key] = null; renderField(key); renderHint();
+        if (openTarget === key) close();
+        return;
+      }
+      openTarget === key ? close() : open(key);
+    });
+  });
+
+  calendar.addEventListener('click', e => e.stopPropagation());
+  document.addEventListener('click', () => { if (openTarget) close(); });
+  document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => {
+    viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + Number(b.dataset.nav), 1);
+    renderCalendar();
+  }));
+  document.getElementById('btnToday').onclick = () => {
+    state[openTarget] = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    renderField(openTarget); renderHint(); close();
+  };
+  document.getElementById('btnClear').onclick = () => {
+    state[openTarget] = null; renderField(openTarget); renderHint(); close();
+  };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && openTarget) close(); });
+
+  renderField('start'); renderField('end'); renderHint(); renderCalendar();
+</script>
+</body>
+</html>

@@ -1,0 +1,351 @@
+<Window x:Class="Buoy.App.Windows.TaskProgressWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="任务进展"
+        Width="560"
+        Height="700"
+        MinWidth="460"
+        MinHeight="420"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="CanResize"
+        ShowInTaskbar="True"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="Microsoft YaHei UI"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Border Background="{DynamicResource WindowBrush}"
+            BorderBrush="{DynamicResource BorderSoftBrush}"
+            BorderThickness="1"
+            CornerRadius="18">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- 头部：可拖动 -->
+            <Grid Grid.Row="0"
+                  Margin="20,16,14,12"
+                  Background="Transparent"
+                  MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="30"
+                        Height="30"
+                        CornerRadius="9"
+                        Background="{DynamicResource AccentSoftBrush}"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="&#xE81C;"
+                               FontFamily="Segoe MDL2 Assets"
+                               FontSize="13.5"
+                               Foreground="{DynamicResource AccentTextBrush}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="10,0,12,0" VerticalAlignment="Center">
+                    <TextBlock Text="任务进展"
+                               FontSize="14.5"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextBrush}" />
+                    <TextBlock x:Name="TaskTitleText"
+                               Text="任务标题"
+                               FontSize="11"
+                               Foreground="{StaticResource MutedBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="0,2,0,0" />
+                </StackPanel>
+                <Button Grid.Column="2"
+                        Content="&#xE8BB;"
+                        FontFamily="Segoe MDL2 Assets"
+                        FontSize="10"
+                        Style="{StaticResource GhostButton}"
+                        Width="34"
+                        Height="32"
+                        Padding="0"
+                        VerticalAlignment="Center"
+                        Click="Close_Click"
+                        ToolTip="关闭（Esc）" />
+            </Grid>
+
+            <Border Grid.Row="1" Height="1" Background="{DynamicResource DividerBrush}" />
+
+            <!-- 输入条固定在时间线上方 -->
+            <Border Grid.Row="2"
+                    BorderBrush="{DynamicResource DividerBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="20,14,20,10">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Width="30"
+                                Height="30"
+                                CornerRadius="15"
+                                Background="{DynamicResource AccentSoftBrush}"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="我"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentTextBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+
+                        <Border Grid.Column="2"
+                                Height="38"
+                                Background="{DynamicResource SurfaceAltBrush}"
+                                BorderBrush="{DynamicResource BorderSoftBrush}"
+                                BorderThickness="1"
+                                CornerRadius="10">
+                            <Grid>
+                                <TextBox x:Name="ProgressInput"
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         Padding="12,0"
+                                         FontSize="12"
+                                         MaxLength="1000"
+                                         VerticalContentAlignment="Center"
+                                         KeyDown="ProgressInput_KeyDown" />
+                                <TextBlock Text="记录一条进展…（回车发送）"
+                                           Margin="12,0"
+                                           VerticalAlignment="Center"
+                                           FontSize="12"
+                                           Foreground="{StaticResource HintTextBrush}"
+                                           IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ElementName=ProgressInput, Path=Text}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+
+                        <Button Grid.Column="4"
+                                Height="38"
+                                MinWidth="74"
+                                Padding="16,0"
+                                Content="记录"
+                                Click="Send_Click">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource AccentButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ElementName=ProgressInput, Path=Text}" Value="">
+                                            <Setter Property="IsEnabled" Value="False" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </Grid>
+
+                    <TextBlock Text="Enter 发送 · 记录会出现在时间线最上方"
+                               FontSize="10.5"
+                               Foreground="{StaticResource FaintTextBrush}"
+                               Margin="40,6,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- 时间线 -->
+            <ScrollViewer Grid.Row="3"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Padding="20,14,20,18">
+                <Grid>
+                    <ItemsControl x:Name="LogList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding DayText}"
+                                               FontSize="10"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource FaintTextBrush}"
+                                               Margin="30,0,0,8">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsDayStart}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+
+                                    <Grid Margin="0,0,0,14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="28" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- 贯穿引导线：从本行顶端连到下一行顶端，圆形图标盖住中段 -->
+                                        <Border Width="1"
+                                                Background="{DynamicResource DividerBrush}"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Stretch"
+                                                Margin="13,0,0,-14"
+                                                IsHitTestVisible="False" />
+
+                                        <!-- 用户进展头像 -->
+                                        <Border x:Name="CommentAvatar"
+                                                Width="24"
+                                                Height="24"
+                                                CornerRadius="12"
+                                                Background="{DynamicResource AccentSoftBrush}"
+                                                VerticalAlignment="Top"
+                                                HorizontalAlignment="Left"
+                                                Margin="2,1,0,0"
+                                                Visibility="Collapsed">
+                                            <TextBlock Text="我"
+                                                       FontSize="10.5"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AccentTextBrush}"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+
+                                        <!-- 系统变更的圆形浅底图标 -->
+                                        <Border x:Name="SystemGlyph" Width="24" Height="24" CornerRadius="12"
+                                                Background="{Binding GlyphSoftBrush}"
+                                                VerticalAlignment="Top" HorizontalAlignment="Left" Margin="2,1,0,0">
+                                            <TextBlock Text="{Binding Glyph}" FontSize="10.5" FontWeight="Bold"
+                                                       Foreground="{Binding GlyphBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+
+                                        <StackPanel Grid.Column="1" Margin="2,0,0,0">
+                                            <!-- 用户进展：白色气泡，最显眼 -->
+                                            <StackPanel x:Name="ProgressBody" Visibility="Collapsed">
+                                                <Border Background="{DynamicResource SurfaceBrush}"
+                                                        BorderBrush="{DynamicResource BorderSoftBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="10"
+                                                        Padding="12,8">
+                                                    <TextBlock Text="{Binding Text}"
+                                                               FontSize="12.5"
+                                                               Foreground="{StaticResource SoftTextBrush}"
+                                                               TextWrapping="Wrap" />
+                                                </Border>
+                                                <TextBlock Text="{Binding MetaText}"
+                                                           FontSize="10"
+                                                           Foreground="{StaticResource FaintTextBrush}"
+                                                           Margin="2,4,0,0" />
+                                            </StackPanel>
+
+                                            <!-- 系统变更：紧凑行 -->
+                                            <StackPanel x:Name="SystemBody">
+                                                <!-- 泳道 / 分组 / 进度变更：旧状态 → 新状态 -->
+                                                <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
+                                                    <StackPanel.Style>
+                                                        <Style TargetType="StackPanel">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsStageChange}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </StackPanel.Style>
+                                                    <TextBlock Text="{Binding ChangeLabel}"
+                                                               FontSize="10.5"
+                                                               Foreground="{StaticResource FaintTextBrush}"
+                                                               Margin="0,0,4,0"
+                                                               VerticalAlignment="Center" />
+                                                    <Border Background="{DynamicResource ChipBrush}" CornerRadius="5" Padding="6,1">
+                                                        <TextBlock Text="{Binding FromText}"
+                                                                   FontSize="11.5"
+                                                                   Foreground="{StaticResource SoftTextBrush}" />
+                                                    </Border>
+                                                    <TextBlock Text="→"
+                                                               FontSize="11"
+                                                               Foreground="{StaticResource FaintTextBrush}"
+                                                               Margin="5,0"
+                                                               VerticalAlignment="Center" />
+                                                    <Border Background="{DynamicResource ChipBrush}" CornerRadius="5" Padding="6,1">
+                                                        <TextBlock Text="{Binding ToText}"
+                                                                   FontSize="11.5"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource TextBrush}" />
+                                                    </Border>
+                                                </StackPanel>
+
+                                                <!-- 其他记录：保持原文 -->
+                                                <TextBlock Text="{Binding Text}"
+                                                           FontSize="11.5"
+                                                           Foreground="{StaticResource SoftTextBrush}"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,1,0,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsStageChange}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+
+                                                <Border Background="{DynamicResource SurfaceBrush}"
+                                                        CornerRadius="7"
+                                                        Padding="8,6"
+                                                        Margin="0,5,0,0"
+                                                        Visibility="{Binding HasDetail, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock Text="{Binding Detail}"
+                                                               FontSize="11"
+                                                               Foreground="{StaticResource SoftTextBrush}"
+                                                               TextWrapping="Wrap" />
+                                                </Border>
+                                                <TextBlock Text="{Binding MetaText}" FontSize="10" Foreground="{StaticResource FaintTextBrush}" Margin="0,3,0,0" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsComment}" Value="True">
+                                        <Setter TargetName="CommentAvatar" Property="Visibility" Value="Visible" />
+                                        <Setter TargetName="SystemGlyph" Property="Visibility" Value="Collapsed" />
+                                        <Setter TargetName="ProgressBody" Property="Visibility" Value="Visible" />
+                                        <Setter TargetName="SystemBody" Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock x:Name="EmptyHint"
+                               Text="还没有进展记录，记录第一条吧"
+                               FontSize="12"
+                               Foreground="{StaticResource HintTextBrush}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Margin="0,36,0,0"
+                               Visibility="Collapsed" />
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>浮标 Buoy · 牛马选餐选球动画设计稿</title>
+<style>
+  :root {
+    --bg: #eef2f8;
+    --accent: #2f6feb;
+    --accent-text: #2960d0;
+    --accent-soft: #ebf1fe;
+    --accent-line: #c7d8fa;
+    --text: #101828;
+    --muted: #5f6c82;
+    --faint: #7d8a9e;
+    --hint: #a3aec0;
+    --line: #e4eaf2;
+    --danger: #dc4c56;
+    --danger-soft: #fceeef;
+    --danger-line: #f3c9cd;
+    --shadow: 0 18px 50px rgba(15, 23, 42, .14), 0 2px 8px rgba(15, 23, 42, .04);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    color: var(--text); -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(1000px 520px at 8% -6%, #e1ebff 0%, rgba(225, 235, 255, 0) 60%),
+      radial-gradient(900px 480px at 100% 0%, #e9f0ff 0%, rgba(233, 240, 255, 0) 58%),
+      var(--bg);
+  }
+  .page { max-width: 1470px; margin: 0 auto; padding: 34px 20px 80px; }
+  .kicker { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(47,111,235,.1); border: 1px solid rgba(47,111,235,.28); color: var(--accent); font-size: 11px; letter-spacing: .6px; }
+  .kicker::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  h1 { margin: 14px 0 8px; font-size: 28px; letter-spacing: -.4px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .sub { margin: 0 0 8px; max-width: 980px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0 26px; color: var(--muted); font-size: 12px; }
+  .legend b { color: var(--text); font-weight: 600; }
+  .mock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(680px, 1fr)); gap: 30px 26px; align-items: start; }
+  .mock-wrap { min-width: 0; }
+  .cap { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 10px; }
+  .cap .no { flex: none; width: 24px; height: 24px; border-radius: 8px; display: inline-grid; place-items: center;
+    font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); align-self: center; }
+  .cap .name { font-size: 14px; font-weight: 600; }
+  .cap .desc { font-size: 11.5px; color: var(--muted); }
+
+  /* ============ plugin window mock ============ */
+  .meal-win { width: 680px; max-width: 100%; height: 660px; background: #fff; border: 1px solid #dce3ee; border-radius: 10px;
+    box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; }
+  .win-bar { flex: none; height: 32px; background: #fff; border-bottom: 1px solid #edf1f7; display: flex; align-items: center;
+    padding: 0 10px; gap: 8px; font-size: 12px; color: #3d4a5e; }
+  .win-ico { width: 16px; height: 16px; border-radius: 4px; background: var(--accent); color: #fff; font-size: 9px;
+    display: grid; place-items: center; font-weight: 700; }
+  .win-ctl { margin-left: auto; font-family: "Segoe MDL2 Assets"; font-size: 10px; color: #5f6c82; }
+  .win-body { flex: 1; min-height: 0; background: #f0f3f9; padding: 18px 24px 16px; display: flex; flex-direction: column; }
+
+  .m-header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .m-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .m-tile { flex: none; width: 36px; height: 36px; border-radius: 11px; background: var(--accent-soft); border: 1px solid var(--accent-line);
+    display: grid; place-items: center; color: var(--accent-text); font-weight: 700; font-size: 15px; }
+  .m-title { font-size: 22px; font-weight: 600; line-height: 1.1; }
+  .m-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .m-actions { display: flex; gap: 8px; flex: none; }
+  .m-btn { height: 32px; padding: 0 12px; border-radius: 16px; font-size: 11.5px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 5px; border: 1px solid transparent; white-space: nowrap; }
+  .m-btn .gl { font-family: "Segoe MDL2 Assets"; font-size: 11.5px; font-weight: 400; }
+  .m-btn.soft { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
+  .m-btn.act { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 4px 12px rgba(47,111,235,.28); }
+
+  .m-body { flex: 1; min-height: 0; display: flex; gap: 20px; margin-top: 14px; }
+  .m-left { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+
+  .m-wheelhost { position: relative; flex: none; }
+  .halo { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(47,111,235,.20) 0%, rgba(47,111,235,.13) 48%, rgba(47,111,235,.06) 68%, rgba(47,111,235,0) 100%); }
+  .wheel-wrap { position: absolute; line-height: 0; }
+  .wheel-svg { display: block; filter: drop-shadow(0 10px 22px rgba(16,24,40,.16)); }
+  .pointer-wrap { position: absolute; left: 50%; margin-left: -14px; z-index: 3; line-height: 0;
+    filter: drop-shadow(0 2px 3px rgba(16,24,40,.22)); }
+  .spin-btn { position: absolute; left: 50%; margin-left: -42px; width: 84px; height: 84px; border-radius: 50%;
+    background: var(--accent); border: 4px solid #fff; color: #fff; z-index: 4; display: grid; place-items: center;
+    font-size: 14.5px; font-weight: 600; box-shadow: 0 6px 16px rgba(16,24,40,.22); }
+  .spin-btn.dis { background: #a8c3f7; box-shadow: none; }
+  .cf { position: absolute; z-index: 5; display: block; }
+  .cf.dot { border-radius: 50%; }
+  .cf.rect { border-radius: 2px; margin: -4px 0 0 -2px; }
+
+  .m-result { margin-top: 10px; display: flex; flex-direction: column; align-items: center; }
+  .m-resultlabel { font-size: 11px; color: var(--muted); }
+  .m-resultcard { margin-top: 6px; min-width: 240px; max-width: 340px; padding: 9px 18px 9px; border-radius: 14px;
+    background: var(--accent-soft); border: 1px solid var(--accent-line); display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 52px; }
+  .m-resultcard .rtxt { font-size: 13px; color: var(--faint); text-align: center; }
+  .m-resultcard.busy { opacity: .72; }
+  .m-resultcard.busy .rtxt { color: var(--muted); }
+  .m-resultcard.done { background: #fff; box-shadow: 0 2px 10px rgba(16,24,40,.06); }
+  .m-resultcard .rmain { display: inline-flex; align-items: center; gap: 8px; }
+  .m-resultcard .swatch { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .m-resultcard.done .rtxt { font-size: 17px; font-weight: 700; color: var(--accent-text); }
+  .m-resultcard .rsub { margin-top: 3px; font-size: 10.5px; color: var(--muted); }
+  .m-spinhint { margin-top: 7px; font-size: 10.5px; color: var(--faint); }
+
+  .m-drawer { flex: none; width: 264px; min-height: 0; background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 14px 10px; display: flex; flex-direction: column; box-shadow: 0 2px 10px rgba(16,24,40,.04); }
+  .m-dhead { flex: none; display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .m-dtitle { font-size: 13px; font-weight: 600; }
+  .m-pill { font-size: 10.5px; color: var(--muted); background: #eef2f7; border-radius: 999px; padding: 2px 8px; }
+
+  .m-inputrow { flex: none; display: flex; gap: 8px; }
+  .m-input { flex: 1; min-width: 0; height: 34px; border-radius: 10px; background: #f7f9fc; border: 1px solid var(--line);
+    padding: 0 10px; font-size: 12.5px; display: flex; align-items: center; }
+  .m-input .ph { color: var(--hint); }
+  .m-input.valued { background: #fff; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47,111,235,.12); }
+  .m-add { flex: none; height: 34px; padding: 0 14px; border-radius: 10px; background: var(--accent); color: #fff;
+    font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; }
+  .m-add.dis { opacity: .42; }
+  .m-hint { flex: none; font-size: 10.5px; color: var(--faint); margin: 7px 0 8px; min-height: 14px; }
+  .m-hint.err { color: var(--danger); }
+  .m-elist { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 2px; }
+  .m-erow { flex: none; display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 4px 0 8px; border-radius: 8px; font-size: 12.5px; }
+  .m-erow.hov, .m-hrow.hov { background: #f0f4f9; }
+  .m-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .m-erow .nm, .m-hrow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-x { flex: none; width: 24px; height: 24px; display: grid; place-items: center; color: var(--faint);
+    font-family: "Segoe MDL2 Assets"; font-size: 10px; }
+
+  .m-sum { flex: none; display: flex; gap: 8px; margin-bottom: 12px; }
+  .m-tile2 { flex: 1; min-width: 0; background: #f7f9fc; border: 1px solid #eef2f7; border-radius: 10px; padding: 8px 10px; }
+  .m-tile2 .lb { font-size: 10px; color: var(--muted); }
+  .m-tile2 .vl { font-size: 14px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-tile2 .vl small { font-size: 11px; font-weight: 600; color: var(--muted); margin-left: 2px; }
+  .m-hlist { flex: 1; min-height: 0; overflow: hidden; }
+  .m-hgroup { display: flex; align-items: center; gap: 8px; font-size: 10.5px; color: var(--faint); margin: 9px 2px 4px; }
+  .m-hgroup:first-child { margin-top: 0; }
+  .m-hgroup::after { content: ""; flex: 1; height: 1px; background: #eef1f6; }
+  .m-hrow { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 4px 0 4px; border-radius: 8px; font-size: 12.5px; }
+  .m-hrow .tm { flex: none; font-size: 10.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .m-dfoot { flex: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid #eef1f6; display: flex; }
+  .m-clear { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 8px; color: var(--muted); font-size: 11px; }
+  .m-clear .gl { font-family: "Segoe MDL2 Assets"; font-size: 10.5px; }
+  .m-confirm { flex: none; margin-top: 8px; padding: 10px; border-radius: 10px; background: var(--danger-soft); border: 1px solid var(--danger-line); }
+  .m-confirm .tx { font-size: 11.5px; }
+  .m-confirm .btns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+  .m-cbtn { height: 26px; padding: 0 10px; border-radius: 8px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; }
+  .m-cbtn.cancel { background: #fff; border: 1px solid var(--danger-line); color: var(--muted); }
+  .m-cbtn.ok { background: var(--danger); color: #fff; }
+  .m-hempty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding-bottom: 34px; }
+  .m-hempty .ic { width: 44px; height: 44px; border-radius: 50%; background: #eef2f7; display: grid; place-items: center;
+    color: var(--faint); font-family: "Segoe MDL2 Assets"; font-size: 18px; margin-bottom: 4px; }
+  .m-hempty .t1 { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .m-hempty .t2 { font-size: 10.5px; color: var(--faint); }
+
+  /* ============ notes ============ */
+  .section { margin-top: 40px; }
+  .sec-head { display: flex; align-items: center; gap: 10px; margin: 0 2px 12px; }
+  .sec-no { width: 24px; height: 24px; border-radius: 8px; flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700;
+    background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); }
+  .sec-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .sec-head .tag { font-size: 10px; color: var(--muted); background: rgba(15,23,42,.05); border-radius: 999px; padding: 3px 9px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 6px 16px 12px; box-shadow: 0 6px 20px rgba(15,23,42,.05); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; padding: 10px 8px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 9px 8px; border-bottom: 1px solid #f1f4f9; vertical-align: top; line-height: 1.65; color: #2b3648; }
+  tr:last-child td { border-bottom: none; }
+  td b { color: var(--text); font-weight: 600; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 11.5px; background: #f2f5fa; border-radius: 5px; padding: 1px 5px; color: #1f3a68; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+  .note h3 { margin: 12px 0 6px; font-size: 13px; font-weight: 600; }
+  .note ul { margin: 0 0 8px; padding-left: 18px; color: #2b3648; font-size: 12.5px; line-height: 1.85; }
+  .note li b { color: var(--text); }
+  .pill { display: inline-block; font-size: 10.5px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--accent-line); }
+  @media (max-width: 760px) {
+    .meal-win { height: auto; min-height: 660px; }
+  }
+
+  .spin-pill { margin-top: 8px; height: 42px; padding: 0 38px; border-radius: 21px; background: var(--accent); color: #fff;
+    font-size: 14.5px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+    box-shadow: 0 6px 16px rgba(47,111,235,.30); letter-spacing: 1px; }
+  .spin-pill.dis { background: #a8c3f7; box-shadow: none; }
+  .drum-svg { display: block; filter: drop-shadow(0 10px 22px rgba(16,24,40,.14)); }
+  .m-body.open .m-left { align-items: center; }
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="kicker">浮标 Buoy · 插件动画改版设计稿</span>
+  <h1>牛马选餐 · <em>双色球式选球动画</em></h1>
+  <p class="sub">保留现有全部功能（最多 16 个词条、每词 12 字、空格开转、词条实时保存、历史记录抽屉、结果自动入历史）与窗口尺寸 680×660、抽屉宽度 264。把「转盘旋转」换成双色球选球式动画：词条变成彩球躺在玻璃摇奖筒里，开转后彩球被气流搅动翻滚，停摇后中奖球从筒里升到顶部出球口定格揭晓。球色改为按名称哈希取色，让球、词条列表圆点、结果色点、历史色点同名同色。</p>
+  <div class="legend">
+    <span><b>摇奖筒</b>：玻璃筒 ⌀348 / 316（抽屉展开），球按黄金角撒点</span>
+    <span><b>按钮</b>：从圆心挪到筒下（不挡球）</span>
+    <span><b>球色</b>：<code>FNV-1a(名称) % 12 色板</code></span>
+    <span><b>数据</b>：<code>entries.json</code> / <code>history.json</code> 不变</span>
+  </div>
+
+  <div class="mock-grid">
+    
+    <div class="mock-wrap">
+      <div class="cap"><span class="no">A</span><span class="name">待机 · 6 球</span><span class="desc">彩球均匀躺在玻璃筒里；筒下居中「开转」胶囊按钮</span></div>
+      
+    <div class="meal-win">
+      <div class="win-bar"><span class="win-ico">餐</span><span>牛马选餐</span><span class="win-ctl">&#xE921;&nbsp;&nbsp;&#xE922;&nbsp;&nbsp;&#xE8BB;</span></div>
+      <div class="win-body">
+      <div class="m-header">
+        <div class="m-brand">
+          <div class="m-tile">餐</div>
+          <div>
+            <div class="m-title">牛马选餐</div>
+            <div class="m-sub">把常吃的写进来，拿不定主意就转一下</div>
+          </div>
+        </div>
+        <div class="m-actions"><span class="m-btn soft"><span class="gl">&#xE70F;</span>编辑词条 · 6</span><span class="m-btn soft"><span class="gl">&#xE81C;</span>历史记录 · 3</span></div>
+      </div>
+      <div class="m-body">
+        <div class="m-left">
+          <div class="m-wheelhost" style="width:352px;height:368px"><div class="halo" style="width:548px;height:548px;left:50%;top:194px"></div><div class="wheel-wrap" style="bottom:0;left:50%;margin-left:-174px;"><svg class="drum-svg" width="348" height="348" viewBox="0 0 348 348" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="a-glass" cx="0.5" cy="0.38" r="0.72"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.58" stop-color="#F9FBFD"/><stop offset="1" stop-color="#EDF1F8"/></radialGradient><clipPath id="a-clip"><circle cx="174.0" cy="174.0" r="162.0"/></clipPath><radialGradient id="a-bg0" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F4DCB1"/><stop offset="0.42" stop-color="#E8B358"/><stop offset="0.82" stop-color="#E3A233"/><stop offset="1" stop-color="#B17E28"/></radialGradient><radialGradient id="a-bg1" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#DBD6B2"/><stop offset="0.42" stop-color="#B1A759"/><stop offset="0.82" stop-color="#A09434"/><stop offset="1" stop-color="#7D7329"/></radialGradient><radialGradient id="a-bg2" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F2C2D6"/><stop offset="0.42" stop-color="#E37CA6"/><stop offset="0.82" stop-color="#DD5F92"/><stop offset="1" stop-color="#AC4A72"/></radialGradient><radialGradient id="a-bg3" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#EEBEBE"/><stop offset="0.42" stop-color="#DA7373"/><stop offset="0.82" stop-color="#D25454"/><stop offset="1" stop-color="#A44242"/></radialGradient><radialGradient id="a-bg4" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F9C8B6"/><stop offset="0.42" stop-color="#F18961"/><stop offset="0.82" stop-color="#EE6F3E"/><stop offset="1" stop-color="#BA5730"/></radialGradient><radialGradient id="a-bg5" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F4DCB1"/><stop offset="0.42" stop-color="#E8B358"/><stop offset="0.82" stop-color="#E3A233"/><stop offset="1" stop-color="#B17E28"/></radialGradient></defs><circle cx="174.0" cy="174.0" r="170.0" fill="none" stroke="#E4E9F1" stroke-width="5"/><g transform="rotate(0.00 174.0 174.0)"><circle cx="174.0" cy="174.0" r="162.0" fill="url(#a-glass)" stroke="#D5DEEC" stroke-width="1.5"/><g transform="translate(206.8 174.0) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#a-bg0)" stroke="#946921" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">火锅</text></g><g transform="translate(132.1 212.3) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#a-bg1)" stroke="#686022" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">麻辣烫</text></g><g transform="translate(180.4 101.0) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#a-bg2)" stroke="#903E5F" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">黄焖鸡</text></g><g transform="translate(226.8 242.8) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#a-bg3)" stroke="#883737" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">沙县小吃</text></g><g transform="translate(77.2 156.9) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#a-bg4)" stroke="#9B4828" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">兰州拉面</text></g><g transform="translate(265.7 115.7) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#a-bg5)" stroke="#946921" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">螺蛳粉</text></g><g clip-path="url(#{uid}-clip)"><ellipse cx="131.9" cy="89.8" rx="89.1" ry="32.4" transform="rotate(-26 174.0 174.0)" fill="rgba(255,255,255,.34)"/><ellipse cx="206.4" cy="274.4" rx="81.0" ry="25.9" transform="rotate(-26 174.0 174.0)" fill="rgba(255,255,255,.16)"/></g><circle cx="174.0" cy="174.0" r="160.5" fill="none" stroke="rgba(16,24,40,.07)" stroke-width="3"/></g></svg></div><div class="pointer-wrap" style="top:4px"><svg class="pointer" width="28" height="24" viewBox="0 0 28 24" xmlns="http://www.w3.org/2000/svg"><polygon points="2,2 26,2 14,22" fill="#2F6FEB" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg></div></div><div class="spin-pill">开转</div>
+          
+        <div class="m-result">
+          <div class="m-resultlabel">今天吃</div>
+          <div class="m-resultcard idle"><span class="rtxt">点下面的开转按钮</span></div>
+          <div class="m-spinhint">空格键也能开转</div>
+        </div>
+        </div>
+      </div></div>
+    </div>
+    </div>
+    
+    <div class="mock-wrap">
+      <div class="cap"><span class="no">B</span><span class="name">混摇中（0–2600ms）</span><span class="desc">球被气流吹起翻滚、自旋；筒体 ±1.6° 抖动，外圈弧光；按钮「转…」</span></div>
+      
+    <div class="meal-win">
+      <div class="win-bar"><span class="win-ico">餐</span><span>牛马选餐</span><span class="win-ctl">&#xE921;&nbsp;&nbsp;&#xE922;&nbsp;&nbsp;&#xE8BB;</span></div>
+      <div class="win-body">
+      <div class="m-header">
+        <div class="m-brand">
+          <div class="m-tile">餐</div>
+          <div>
+            <div class="m-title">牛马选餐</div>
+            <div class="m-sub">把常吃的写进来，拿不定主意就转一下</div>
+          </div>
+        </div>
+        <div class="m-actions"><span class="m-btn soft"><span class="gl">&#xE70F;</span>编辑词条 · 6</span><span class="m-btn soft"><span class="gl">&#xE81C;</span>历史记录 · 3</span></div>
+      </div>
+      <div class="m-body">
+        <div class="m-left">
+          <div class="m-wheelhost" style="width:352px;height:368px"><div class="halo" style="width:548px;height:548px;left:50%;top:194px"></div><div class="wheel-wrap" style="bottom:0;left:50%;margin-left:-174px;"><svg class="drum-svg" width="348" height="348" viewBox="0 0 348 348" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="b-glass" cx="0.5" cy="0.38" r="0.72"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.58" stop-color="#F9FBFD"/><stop offset="1" stop-color="#EDF1F8"/></radialGradient><clipPath id="b-clip"><circle cx="174.0" cy="174.0" r="162.0"/></clipPath><radialGradient id="b-bg0" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F4DCB1"/><stop offset="0.42" stop-color="#E8B358"/><stop offset="0.82" stop-color="#E3A233"/><stop offset="1" stop-color="#B17E28"/></radialGradient><radialGradient id="b-bg1" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#DBD6B2"/><stop offset="0.42" stop-color="#B1A759"/><stop offset="0.82" stop-color="#A09434"/><stop offset="1" stop-color="#7D7329"/></radialGradient><radialGradient id="b-bg2" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F2C2D6"/><stop offset="0.42" stop-color="#E37CA6"/><stop offset="0.82" stop-color="#DD5F92"/><stop offset="1" stop-color="#AC4A72"/></radialGradient><radialGradient id="b-bg3" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#EEBEBE"/><stop offset="0.42" stop-color="#DA7373"/><stop offset="0.82" stop-color="#D25454"/><stop offset="1" stop-color="#A44242"/></radialGradient><radialGradient id="b-bg4" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F9C8B6"/><stop offset="0.42" stop-color="#F18961"/><stop offset="0.82" stop-color="#EE6F3E"/><stop offset="1" stop-color="#BA5730"/></radialGradient><radialGradient id="b-bg5" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F4DCB1"/><stop offset="0.42" stop-color="#E8B358"/><stop offset="0.82" stop-color="#E3A233"/><stop offset="1" stop-color="#B17E28"/></radialGradient></defs><circle cx="174.0" cy="174.0" r="170.0" fill="none" stroke="#E4E9F1" stroke-width="5"/><path d="M 121.47 12.32 A 170.0 170.0 0 0 1 304.23 64.73" fill="none" stroke="#2F6FEB" stroke-width="5" stroke-linecap="round"/><g transform="rotate(-1.60 174.0 174.0)"><circle cx="174.0" cy="174.0" r="162.0" fill="url(#b-glass)" stroke="#D5DEEC" stroke-width="1.5"/><g transform="translate(178.5 209.5) rotate(920.7) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#b-bg0)" stroke="#946921" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">火锅</text></g><g transform="translate(96.3 259.4) rotate(-422.1) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#b-bg1)" stroke="#686022" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">麻辣烫</text></g><g transform="translate(236.4 76.7) rotate(-990.4) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#b-bg2)" stroke="#903E5F" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">黄焖鸡</text></g><g transform="translate(175.1 293.1) rotate(-255.7) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#b-bg3)" stroke="#883737" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">沙县小吃</text></g><g transform="translate(130.8 140.4) rotate(-111.8) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#b-bg4)" stroke="#9B4828" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">兰州拉面</text></g><g transform="translate(266.6 232.1) rotate(45.2) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#b-bg5)" stroke="#946921" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">螺蛳粉</text></g><g clip-path="url(#{uid}-clip)"><ellipse cx="131.9" cy="89.8" rx="89.1" ry="32.4" transform="rotate(-26 174.0 174.0)" fill="rgba(255,255,255,.34)"/><ellipse cx="206.4" cy="274.4" rx="81.0" ry="25.9" transform="rotate(-26 174.0 174.0)" fill="rgba(255,255,255,.16)"/></g><circle cx="174.0" cy="174.0" r="160.5" fill="none" stroke="rgba(16,24,40,.07)" stroke-width="3"/></g></svg></div><div class="pointer-wrap" style="top:4px"><svg class="pointer" width="28" height="24" viewBox="0 0 28 24" xmlns="http://www.w3.org/2000/svg"><polygon points="2,2 26,2 14,22" fill="#2F6FEB" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg></div></div><div class="spin-pill dis">转…</div>
+          
+        <div class="m-result">
+          <div class="m-resultlabel">今天吃</div>
+          <div class="m-resultcard busy"><span class="rtxt">正在摇奖…</span></div>
+          <div class="m-spinhint">空格键也能开转</div>
+        </div>
+        </div>
+      </div></div>
+    </div>
+    </div>
+    
+    <div class="mock-wrap">
+      <div class="cap"><span class="no">C</span><span class="name">出球揭晓（3400ms）</span><span class="desc">中奖球升到顶部出球口定格：白圈+光晕放大 1.12；其余球压暗到 45%；结果卡与彩屑</span></div>
+      
+    <div class="meal-win">
+      <div class="win-bar"><span class="win-ico">餐</span><span>牛马选餐</span><span class="win-ctl">&#xE921;&nbsp;&nbsp;&#xE922;&nbsp;&nbsp;&#xE8BB;</span></div>
+      <div class="win-body">
+      <div class="m-header">
+        <div class="m-brand">
+          <div class="m-tile">餐</div>
+          <div>
+            <div class="m-title">牛马选餐</div>
+            <div class="m-sub">把常吃的写进来，拿不定主意就转一下</div>
+          </div>
+        </div>
+        <div class="m-actions"><span class="m-btn soft"><span class="gl">&#xE70F;</span>编辑词条 · 6</span><span class="m-btn soft"><span class="gl">&#xE81C;</span>历史记录 · 4</span></div>
+      </div>
+      <div class="m-body">
+        <div class="m-left">
+          <div class="m-wheelhost" style="width:352px;height:368px"><div class="halo" style="width:548px;height:548px;left:50%;top:194px"></div><div class="wheel-wrap" style="bottom:0;left:50%;margin-left:-174px;"><svg class="drum-svg" width="348" height="348" viewBox="0 0 348 348" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="c-glass" cx="0.5" cy="0.38" r="0.72"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.58" stop-color="#F9FBFD"/><stop offset="1" stop-color="#EDF1F8"/></radialGradient><clipPath id="c-clip"><circle cx="174.0" cy="174.0" r="162.0"/></clipPath><radialGradient id="c-bg0" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F4DCB1"/><stop offset="0.42" stop-color="#E8B358"/><stop offset="0.82" stop-color="#E3A233"/><stop offset="1" stop-color="#B17E28"/></radialGradient><radialGradient id="c-bg1" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#DBD6B2"/><stop offset="0.42" stop-color="#B1A759"/><stop offset="0.82" stop-color="#A09434"/><stop offset="1" stop-color="#7D7329"/></radialGradient><radialGradient id="c-bg2" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F2C2D6"/><stop offset="0.42" stop-color="#E37CA6"/><stop offset="0.82" stop-color="#DD5F92"/><stop offset="1" stop-color="#AC4A72"/></radialGradient><radialGradient id="c-bg3" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#EEBEBE"/><stop offset="0.42" stop-color="#DA7373"/><stop offset="0.82" stop-color="#D25454"/><stop offset="1" stop-color="#A44242"/></radialGradient><radialGradient id="c-bg4" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F9C8B6"/><stop offset="0.42" stop-color="#F18961"/><stop offset="0.82" stop-color="#EE6F3E"/><stop offset="1" stop-color="#BA5730"/></radialGradient><radialGradient id="c-bg5" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F4DCB1"/><stop offset="0.42" stop-color="#E8B358"/><stop offset="0.82" stop-color="#E3A233"/><stop offset="1" stop-color="#B17E28"/></radialGradient></defs><circle cx="174.0" cy="174.0" r="170.0" fill="none" stroke="#E4E9F1" stroke-width="5"/><g transform="rotate(0.00 174.0 174.0)"><circle cx="174.0" cy="174.0" r="162.0" fill="url(#c-glass)" stroke="#D5DEEC" stroke-width="1.5"/><g transform="translate(154.0 65.6) rotate(-636.6) scale(1.000)" opacity="0.45"><circle r="42.0" fill="url(#c-bg1)" stroke="#686022" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">麻辣烫</text></g><g transform="translate(138.0 288.5) rotate(-2104.5) scale(1.000)" opacity="0.45"><circle r="42.0" fill="url(#c-bg2)" stroke="#903E5F" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">黄焖鸡</text></g><g transform="translate(139.7 183.5) rotate(-520.7) scale(1.000)" opacity="0.45"><circle r="42.0" fill="url(#c-bg3)" stroke="#883737" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">沙县小吃</text></g><g transform="translate(240.6 252.1) rotate(-227.8) scale(1.000)" opacity="0.45"><circle r="42.0" fill="url(#c-bg4)" stroke="#9B4828" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">兰州拉面</text></g><g transform="translate(55.7 184.4) rotate(185.4) scale(1.000)" opacity="0.45"><circle r="42.0" fill="url(#c-bg5)" stroke="#946921" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">螺蛳粉</text></g><g transform="translate(174.0 63.0) rotate(0.0) scale(1.120)" opacity="1.0"><circle r="52.0" fill="rgba(47,111,235,.16)"/><circle r="46.0" fill="none" stroke="#ffffff" stroke-width="3.5"/><circle r="42.0" fill="url(#c-bg0)" stroke="#946921" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">火锅</text></g><g clip-path="url(#{uid}-clip)"><ellipse cx="131.9" cy="89.8" rx="89.1" ry="32.4" transform="rotate(-26 174.0 174.0)" fill="rgba(255,255,255,.34)"/><ellipse cx="206.4" cy="274.4" rx="81.0" ry="25.9" transform="rotate(-26 174.0 174.0)" fill="rgba(255,255,255,.16)"/></g><circle cx="174.0" cy="174.0" r="160.5" fill="none" stroke="rgba(16,24,40,.07)" stroke-width="3"/></g></svg></div><div class="pointer-wrap" style="top:4px"><svg class="pointer" width="28" height="24" viewBox="0 0 28 24" xmlns="http://www.w3.org/2000/svg"><polygon points="2,2 26,2 14,22" fill="#2F6FEB" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg></div><span class="cf dot" style="left:115.1px;top:315.8px;width:5px;height:5px;background:#5B6FD0"></span><span class="cf dot" style="left:91.3px;top:289.2px;width:5px;height:5px;background:#A09434"></span><span class="cf rect" style="left:58.4px;top:246.1px;width:5px;height:9px;background:#E3A233;transform:rotate(-13deg)"></span><span class="cf rect" style="left:55.5px;top:64.6px;width:6px;height:9px;background:#EE6F3E;transform:rotate(-14deg)"></span><span class="cf dot" style="left:370.1px;top:252.5px;width:5px;height:5px;background:#4484E4"></span><span class="cf dot" style="left:18.4px;top:118.7px;width:6px;height:6px;background:#5B6FD0"></span><span class="cf rect" style="left:55.3px;top:318.7px;width:5px;height:11px;background:#E3A233;transform:rotate(66deg)"></span><span class="cf rect" style="left:39.9px;top:260.6px;width:6px;height:11px;background:#3F97B0;transform:rotate(-7deg)"></span><span class="cf dot" style="left:227.7px;top:13.5px;width:7px;height:7px;background:#2A9A95"></span><span class="cf dot" style="left:-25.7px;top:161.8px;width:5px;height:5px;background:#B55CAD"></span><span class="cf dot" style="left:294.9px;top:303.0px;width:8px;height:8px;background:#7E6EDD"></span><span class="cf rect" style="left:-11.2px;top:294.3px;width:6px;height:11px;background:#E3A233;transform:rotate(19deg)"></span><span class="cf dot" style="left:29.6px;top:95.4px;width:5px;height:5px;background:#D25454"></span><span class="cf dot" style="left:332.6px;top:137.3px;width:7px;height:7px;background:#5B6FD0"></span><span class="cf dot" style="left:46.3px;top:22.1px;width:8px;height:8px;background:#D25454"></span><span class="cf dot" style="left:293.3px;top:93.2px;width:5px;height:5px;background:#D25454"></span><span class="cf dot" style="left:33.6px;top:199.6px;width:6px;height:6px;background:#4484E4"></span><span class="cf dot" style="left:9.2px;top:318.6px;width:8px;height:8px;background:#D25454"></span><span class="cf rect" style="left:55.3px;top:279.8px;width:6px;height:11px;background:#41A273;transform:rotate(21deg)"></span><span class="cf dot" style="left:111.3px;top:50.1px;width:6px;height:6px;background:#2A9A95"></span></div><div class="spin-pill">再转</div>
+          
+        <div class="m-result">
+          <div class="m-resultlabel">今天吃</div>
+          <div class="m-resultcard done"><span class="rmain"><span class="swatch" style="background:radial-gradient(circle at 32% 28%, #F4DCB1 0%, #E8B358 42%, #E3A233 82%, #B17E28 100%)"></span><span class="rtxt">就吃「火锅」</span></span><span class="rsub">已记入历史</span></div>
+          <div class="m-spinhint">空格键也能开转</div>
+        </div>
+        </div>
+      </div></div>
+    </div>
+    </div>
+    
+    <div class="mock-wrap">
+      <div class="cap"><span class="no">D</span><span class="name">满员 16 球</span><span class="desc">球径缩小到 25，两行内截断省略；抽屉里可滚动查看全名</span></div>
+      
+    <div class="meal-win">
+      <div class="win-bar"><span class="win-ico">餐</span><span>牛马选餐</span><span class="win-ctl">&#xE921;&nbsp;&nbsp;&#xE922;&nbsp;&nbsp;&#xE8BB;</span></div>
+      <div class="win-body">
+      <div class="m-header">
+        <div class="m-brand">
+          <div class="m-tile">餐</div>
+          <div>
+            <div class="m-title">牛马选餐</div>
+            <div class="m-sub">把常吃的写进来，拿不定主意就转一下</div>
+          </div>
+        </div>
+        <div class="m-actions"><span class="m-btn soft"><span class="gl">&#xE70F;</span>编辑词条 · 16</span><span class="m-btn soft"><span class="gl">&#xE81C;</span>历史记录 · 3</span></div>
+      </div>
+      <div class="m-body">
+        <div class="m-left">
+          <div class="m-wheelhost" style="width:352px;height:368px"><div class="halo" style="width:548px;height:548px;left:50%;top:194px"></div><div class="wheel-wrap" style="bottom:0;left:50%;margin-left:-174px;"><svg class="drum-svg" width="348" height="348" viewBox="0 0 348 348" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="dd-glass" cx="0.5" cy="0.38" r="0.72"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.58" stop-color="#F9FBFD"/><stop offset="1" stop-color="#EDF1F8"/></radialGradient><clipPath id="dd-clip"><circle cx="174.0" cy="174.0" r="162.0"/></clipPath><radialGradient id="dd-bg0" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F4DCB1"/><stop offset="0.42" stop-color="#E8B358"/><stop offset="0.82" stop-color="#E3A233"/><stop offset="1" stop-color="#B17E28"/></radialGradient><radialGradient id="dd-bg1" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#DBD6B2"/><stop offset="0.42" stop-color="#B1A759"/><stop offset="0.82" stop-color="#A09434"/><stop offset="1" stop-color="#7D7329"/></radialGradient><radialGradient id="dd-bg2" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F2C2D6"/><stop offset="0.42" stop-color="#E37CA6"/><stop offset="0.82" stop-color="#DD5F92"/><stop offset="1" stop-color="#AC4A72"/></radialGradient><radialGradient id="dd-bg3" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#EEBEBE"/><stop offset="0.42" stop-color="#DA7373"/><stop offset="0.82" stop-color="#D25454"/><stop offset="1" stop-color="#A44242"/></radialGradient><radialGradient id="dd-bg4" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F9C8B6"/><stop offset="0.42" stop-color="#F18961"/><stop offset="0.82" stop-color="#EE6F3E"/><stop offset="1" stop-color="#BA5730"/></radialGradient><radialGradient id="dd-bg5" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F4DCB1"/><stop offset="0.42" stop-color="#E8B358"/><stop offset="0.82" stop-color="#E3A233"/><stop offset="1" stop-color="#B17E28"/></radialGradient><radialGradient id="dd-bg6" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#B6D7E1"/><stop offset="0.42" stop-color="#62AABE"/><stop offset="0.82" stop-color="#3F97B0"/><stop offset="1" stop-color="#317689"/></radialGradient><radialGradient id="dd-bg7" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#EEBEBE"/><stop offset="0.42" stop-color="#DA7373"/><stop offset="0.82" stop-color="#D25454"/><stop offset="1" stop-color="#A44242"/></radialGradient><radialGradient id="dd-bg8" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F9C8B6"/><stop offset="0.42" stop-color="#F18961"/><stop offset="0.82" stop-color="#EE6F3E"/><stop offset="1" stop-color="#BA5730"/></radialGradient><radialGradient id="dd-bg9" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F9C8B6"/><stop offset="0.42" stop-color="#F18961"/><stop offset="0.82" stop-color="#EE6F3E"/><stop offset="1" stop-color="#BA5730"/></radialGradient><radialGradient id="dd-bg10" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#EEBEBE"/><stop offset="0.42" stop-color="#DA7373"/><stop offset="0.82" stop-color="#D25454"/><stop offset="1" stop-color="#A44242"/></radialGradient><radialGradient id="dd-bg11" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#B7DCCA"/><stop offset="0.42" stop-color="#63B38C"/><stop offset="0.82" stop-color="#41A273"/><stop offset="1" stop-color="#337E5A"/></radialGradient><radialGradient id="dd-bg12" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F9C8B6"/><stop offset="0.42" stop-color="#F18961"/><stop offset="0.82" stop-color="#EE6F3E"/><stop offset="1" stop-color="#BA5730"/></radialGradient><radialGradient id="dd-bg13" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F2C2D6"/><stop offset="0.42" stop-color="#E37CA6"/><stop offset="0.82" stop-color="#DD5F92"/><stop offset="1" stop-color="#AC4A72"/></radialGradient><radialGradient id="dd-bg14" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#B6D7E1"/><stop offset="0.42" stop-color="#62AABE"/><stop offset="0.82" stop-color="#3F97B0"/><stop offset="1" stop-color="#317689"/></radialGradient><radialGradient id="dd-bg15" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#DBD6B2"/><stop offset="0.42" stop-color="#B1A759"/><stop offset="0.82" stop-color="#A09434"/><stop offset="1" stop-color="#7D7329"/></radialGradient></defs><circle cx="174.0" cy="174.0" r="170.0" fill="none" stroke="#E4E9F1" stroke-width="5"/><g transform="rotate(0.00 174.0 174.0)"><circle cx="174.0" cy="174.0" r="162.0" fill="url(#dd-glass)" stroke="#D5DEEC" stroke-width="1.5"/><g transform="translate(197.1 174.0) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg0)" stroke="#946921" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">火锅</text></g><g transform="translate(144.5 201.0) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg1)" stroke="#686022" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">麻辣烫</text></g><g transform="translate(178.5 122.6) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg2)" stroke="#903E5F" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">黄焖鸡</text></g><g transform="translate(211.1 222.4) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg3)" stroke="#883737" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">沙县小吃</text></g><g transform="translate(105.8 161.9) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg4)" stroke="#9B4828" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">兰州拉面</text></g><g transform="translate(238.6 132.9) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg5)" stroke="#946921" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">螺蛳粉</text></g><g transform="translate(152.4 254.3) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg6)" stroke="#296272" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">轻食沙拉</text></g><g transform="translate(132.8 94.7) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg7)" stroke="#883737" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">饺子</text></g><g transform="translate(263.4 206.6) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg8)" stroke="#9B4828" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="-5.5" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">红烧肉盖</text><text x="0" y="5.5" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">饭</text></g><g transform="translate(81.0 212.4) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg9)" stroke="#9B4828" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">番茄炒蛋</text></g><g transform="translate(218.8 78.2) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg10)" stroke="#883737" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">酸辣粉</text></g><g transform="translate(207.1 279.6) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg11)" stroke="#2A694B" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">煲仔饭</text></g><g transform="translate(74.2 116.2) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg12)" stroke="#9B4828" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">炸鸡汉堡</text></g><g transform="translate(291.1 148.3) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg13)" stroke="#903E5F" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">披萨</text></g><g transform="translate(102.5 275.6) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg14)" stroke="#296272" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">烤肉拌饭</text></g><g transform="translate(157.5 46.6) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="25.0" fill="url(#dd-bg15)" stroke="#686022" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-8.2" cy="-10.0" rx="6.8" ry="4.2" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="9.5" font-weight="700" fill="#ffffff">粥</text></g><g clip-path="url(#{uid}-clip)"><ellipse cx="131.9" cy="89.8" rx="89.1" ry="32.4" transform="rotate(-26 174.0 174.0)" fill="rgba(255,255,255,.34)"/><ellipse cx="206.4" cy="274.4" rx="81.0" ry="25.9" transform="rotate(-26 174.0 174.0)" fill="rgba(255,255,255,.16)"/></g><circle cx="174.0" cy="174.0" r="160.5" fill="none" stroke="rgba(16,24,40,.07)" stroke-width="3"/></g></svg></div><div class="pointer-wrap" style="top:4px"><svg class="pointer" width="28" height="24" viewBox="0 0 28 24" xmlns="http://www.w3.org/2000/svg"><polygon points="2,2 26,2 14,22" fill="#2F6FEB" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg></div></div><div class="spin-pill">开转</div>
+          
+        <div class="m-result">
+          <div class="m-resultlabel">今天吃</div>
+          <div class="m-resultcard idle"><span class="rtxt">点下面的开转按钮</span></div>
+          <div class="m-spinhint">空格键也能开转</div>
+        </div>
+        </div>
+      </div></div>
+    </div>
+    </div>
+    
+    <div class="mock-wrap">
+      <div class="cap"><span class="no">E</span><span class="name">空筒</span><span class="desc">没有任何词条：筒内提示「先加点词条，再开转」，按钮禁用</span></div>
+      
+    <div class="meal-win">
+      <div class="win-bar"><span class="win-ico">餐</span><span>牛马选餐</span><span class="win-ctl">&#xE921;&nbsp;&nbsp;&#xE922;&nbsp;&nbsp;&#xE8BB;</span></div>
+      <div class="win-body">
+      <div class="m-header">
+        <div class="m-brand">
+          <div class="m-tile">餐</div>
+          <div>
+            <div class="m-title">牛马选餐</div>
+            <div class="m-sub">把常吃的写进来，拿不定主意就转一下</div>
+          </div>
+        </div>
+        <div class="m-actions"><span class="m-btn soft"><span class="gl">&#xE70F;</span>编辑词条 · 0</span><span class="m-btn soft"><span class="gl">&#xE81C;</span>历史记录 · 0</span></div>
+      </div>
+      <div class="m-body">
+        <div class="m-left">
+          <div class="m-wheelhost" style="width:352px;height:368px"><div class="halo" style="width:548px;height:548px;left:50%;top:194px"></div><div class="wheel-wrap" style="bottom:0;left:50%;margin-left:-174px;"><svg class="drum-svg" width="348" height="348" viewBox="0 0 348 348" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="ee-glass" cx="0.5" cy="0.38" r="0.72"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.58" stop-color="#F9FBFD"/><stop offset="1" stop-color="#EDF1F8"/></radialGradient><clipPath id="ee-clip"><circle cx="174.0" cy="174.0" r="162.0"/></clipPath></defs><circle cx="174.0" cy="174.0" r="170.0" fill="none" stroke="#E4E9F1" stroke-width="5"/><g transform="rotate(0.00 174.0 174.0)"><circle cx="174.0" cy="174.0" r="162.0" fill="url(#ee-glass)" stroke="#D5DEEC" stroke-width="1.5"/><text x="174.0" y="174.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" fill="#7D8A9E">先加点词条，再开转</text><g clip-path="url(#{uid}-clip)"><ellipse cx="131.9" cy="89.8" rx="89.1" ry="32.4" transform="rotate(-26 174.0 174.0)" fill="rgba(255,255,255,.34)"/><ellipse cx="206.4" cy="274.4" rx="81.0" ry="25.9" transform="rotate(-26 174.0 174.0)" fill="rgba(255,255,255,.16)"/></g><circle cx="174.0" cy="174.0" r="160.5" fill="none" stroke="rgba(16,24,40,.07)" stroke-width="3"/></g></svg></div><div class="pointer-wrap" style="top:4px"><svg class="pointer" width="28" height="24" viewBox="0 0 28 24" xmlns="http://www.w3.org/2000/svg"><polygon points="2,2 26,2 14,22" fill="#2F6FEB" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg></div></div><div class="spin-pill dis">开转</div>
+          
+        <div class="m-result">
+          <div class="m-resultlabel">今天吃</div>
+          <div class="m-resultcard idle"><span class="rtxt">先加两个词条才能转</span></div>
+          <div class="m-spinhint">空格键也能开转</div>
+        </div>
+        </div>
+      </div></div>
+    </div>
+    </div>
+    
+    <div class="mock-wrap">
+      <div class="cap"><span class="no">F</span><span class="name">词条抽屉 · 球色一致</span><span class="desc">列表圆点直接用同名球色；抽屉展开时筒缩到 316</span></div>
+      
+    <div class="meal-win">
+      <div class="win-bar"><span class="win-ico">餐</span><span>牛马选餐</span><span class="win-ctl">&#xE921;&nbsp;&nbsp;&#xE922;&nbsp;&nbsp;&#xE8BB;</span></div>
+      <div class="win-body">
+      <div class="m-header">
+        <div class="m-brand">
+          <div class="m-tile">餐</div>
+          <div>
+            <div class="m-title">牛马选餐</div>
+            <div class="m-sub">把常吃的写进来，拿不定主意就转一下</div>
+          </div>
+        </div>
+        <div class="m-actions"><span class="m-btn act"><span class="gl">&#xE73E;</span>完成</span><span class="m-btn soft"><span class="gl">&#xE81C;</span>历史记录 · 3</span></div>
+      </div>
+      <div class="m-body open">
+        <div class="m-left">
+          <div class="m-wheelhost" style="width:320px;height:336px"><div class="halo" style="width:516px;height:516px;left:50%;top:178px"></div><div class="wheel-wrap" style="bottom:0;left:50%;margin-left:-158px;"><svg class="drum-svg" width="316" height="316" viewBox="0 0 316 316" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="ff-glass" cx="0.5" cy="0.38" r="0.72"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.58" stop-color="#F9FBFD"/><stop offset="1" stop-color="#EDF1F8"/></radialGradient><clipPath id="ff-clip"><circle cx="158.0" cy="158.0" r="146.0"/></clipPath><radialGradient id="ff-bg0" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F4DCB1"/><stop offset="0.42" stop-color="#E8B358"/><stop offset="0.82" stop-color="#E3A233"/><stop offset="1" stop-color="#B17E28"/></radialGradient><radialGradient id="ff-bg1" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#DBD6B2"/><stop offset="0.42" stop-color="#B1A759"/><stop offset="0.82" stop-color="#A09434"/><stop offset="1" stop-color="#7D7329"/></radialGradient><radialGradient id="ff-bg2" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F2C2D6"/><stop offset="0.42" stop-color="#E37CA6"/><stop offset="0.82" stop-color="#DD5F92"/><stop offset="1" stop-color="#AC4A72"/></radialGradient><radialGradient id="ff-bg3" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#EEBEBE"/><stop offset="0.42" stop-color="#DA7373"/><stop offset="0.82" stop-color="#D25454"/><stop offset="1" stop-color="#A44242"/></radialGradient><radialGradient id="ff-bg4" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F9C8B6"/><stop offset="0.42" stop-color="#F18961"/><stop offset="0.82" stop-color="#EE6F3E"/><stop offset="1" stop-color="#BA5730"/></radialGradient><radialGradient id="ff-bg5" cx="0.5" cy="0.5" r="0.62" fx="0.32" fy="0.28"><stop offset="0" stop-color="#F4DCB1"/><stop offset="0.42" stop-color="#E8B358"/><stop offset="0.82" stop-color="#E3A233"/><stop offset="1" stop-color="#B17E28"/></radialGradient></defs><circle cx="158.0" cy="158.0" r="154.0" fill="none" stroke="#E4E9F1" stroke-width="5"/><g transform="rotate(0.00 158.0 158.0)"><circle cx="158.0" cy="158.0" r="146.0" fill="url(#ff-glass)" stroke="#D5DEEC" stroke-width="1.5"/><g transform="translate(186.3 158.0) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#ff-bg0)" stroke="#946921" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">火锅</text></g><g transform="translate(121.8 191.2) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#ff-bg1)" stroke="#686022" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">麻辣烫</text></g><g transform="translate(163.5 94.9) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#ff-bg2)" stroke="#903E5F" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">黄焖鸡</text></g><g transform="translate(203.6 217.5) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#ff-bg3)" stroke="#883737" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">沙县小吃</text></g><g transform="translate(74.3 143.2) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#ff-bg4)" stroke="#9B4828" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">兰州拉面</text></g><g transform="translate(237.3 107.6) rotate(0.0) scale(1.000)" opacity="1.0"><circle r="42.0" fill="url(#ff-bg5)" stroke="#946921" stroke-opacity=".45" stroke-width="1"/><ellipse cx="-13.9" cy="-16.8" rx="11.3" ry="7.1" fill="rgba(255,255,255,.42)"/><text x="0" y="0.0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei UI" font-size="12.5" font-weight="700" fill="#ffffff">螺蛳粉</text></g><g clip-path="url(#{uid}-clip)"><ellipse cx="120.0" cy="82.1" rx="80.3" ry="29.2" transform="rotate(-26 158.0 158.0)" fill="rgba(255,255,255,.34)"/><ellipse cx="187.2" cy="248.5" rx="73.0" ry="23.4" transform="rotate(-26 158.0 158.0)" fill="rgba(255,255,255,.16)"/></g><circle cx="158.0" cy="158.0" r="144.5" fill="none" stroke="rgba(16,24,40,.07)" stroke-width="3"/></g></svg></div><div class="pointer-wrap" style="top:4px"><svg class="pointer" width="28" height="24" viewBox="0 0 28 24" xmlns="http://www.w3.org/2000/svg"><polygon points="2,2 26,2 14,22" fill="#2F6FEB" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg></div></div><div class="spin-pill">开转</div>
+          
+        <div class="m-result">
+          <div class="m-resultlabel">今天吃</div>
+          <div class="m-resultcard idle"><span class="rtxt">点下面的开转按钮</span></div>
+          <div class="m-spinhint">空格键也能开转</div>
+        </div>
+        </div>
+        
+      <div class="m-drawer">
+        <div class="m-dhead"><span class="m-dtitle">词条</span><span class="m-pill">6 / 16</span></div>
+        <div class="m-inputrow"><div class="m-input valued">火锅</div><span class="m-add dis">添加</span></div>
+        <div class="m-hint err">已经加过这个词条了</div>
+        <div class="m-elist">
+          <div class="m-erow">
+            <span class="m-dot" style="background:#E3A233"></span>
+            <span class="nm">火锅</span>
+            <span class="m-x">&#xE711;</span>
+          </div>
+          <div class="m-erow hov">
+            <span class="m-dot" style="background:#A09434"></span>
+            <span class="nm">麻辣烫</span>
+            <span class="m-x">&#xE711;</span>
+          </div>
+          <div class="m-erow">
+            <span class="m-dot" style="background:#DD5F92"></span>
+            <span class="nm">黄焖鸡</span>
+            <span class="m-x">&#xE711;</span>
+          </div>
+          <div class="m-erow">
+            <span class="m-dot" style="background:#D25454"></span>
+            <span class="nm">沙县小吃</span>
+            <span class="m-x">&#xE711;</span>
+          </div>
+          <div class="m-erow">
+            <span class="m-dot" style="background:#EE6F3E"></span>
+            <span class="nm">兰州拉面</span>
+            <span class="m-x">&#xE711;</span>
+          </div>
+          <div class="m-erow">
+            <span class="m-dot" style="background:#E3A233"></span>
+            <span class="nm">螺蛳粉</span>
+            <span class="m-x">&#xE711;</span>
+          </div></div>
+      </div>
+      </div></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-head"><span class="sec-no">1</span><h2>动效时间线</h2><span class="tag">总时长 3400ms，与上一版转盘一致</span></div>
+    <div class="card"><table>
+      <tr><th style="width:110px">阶段</th><th style="width:130px">时间</th><th>画面</th><th style="width:250px">交互状态</th></tr>
+      <tr><td><b>待机</b></td><td>—</td><td>球按黄金角撒点在筒内；1–4 球用专用排布（居中 / 并排 / 三角 / 田字）。外圈浅灰轨道 + 顶部漏斗指针</td><td>按钮可用（≥2 球时）；词条可编辑</td></tr>
+      <tr><td><b>混摇</b></td><td>0 – 2600ms</td><td>重力 1500px/s²（按 R 归一化），球-筒壁与球-球弹性碰撞（回弹 0.75），每 110–160ms 随机给 2–3 颗球加向上/切向冲量（气流吹起），球自旋 ±(3–8)rad/s；筒体抖动 sin 波 ±1.6°；外圈弧光 1100ms 循环</td><td>按钮「转…」禁用；输入框、删除禁用；结果卡「正在摇奖…」呼吸脉冲</td></tr>
+      <tr><td><b>出球</b></td><td>2600 – 3400ms</td><td>停止吹气；中奖球从当前位置沿缓弧飞到顶部出球口（指针正下方），旋转回正，放大 1.12，加白色描边 + 光晕；其余球 300ms 内渐隐到 45%</td><td>仍为禁用；外圈弧光继续转</td></tr>
+      <tr><td><b>揭晓</b></td><td>3400ms</td><td>结果卡 0.92→1 放大 + 上移 8px→0（260ms）；指针回弹 1→1.28→1；20 粒彩屑从筒心炸开（750–1130ms，1.15s 后清理）</td><td>历史 +1；按钮变「再转」；词条恢复编辑；中奖球保留在出球口</td></tr>
+    </table></div>
+  </div>
+
+  <div class="section">
+    <div class="sec-head"><span class="sec-no">2</span><h2>球径、字号与排布</h2><span class="tag">筒内半径 R = size/2 − 12</span></div>
+    <div class="card"><table>
+      <tr><th style="width:110px">词条数 n</th><th>球半径 r</th><th>字号</th><th>待机排布</th></tr>
+      <tr><td>1</td><td>64</td><td>15</td><td>居中</td></tr>
+      <tr><td>2</td><td>58</td><td>15</td><td>水平并排（±(R−r−5)）</td></tr>
+      <tr><td>3</td><td>54</td><td>14</td><td>品字三角</td></tr>
+      <tr><td>4</td><td>50</td><td>13.5</td><td>2×2 田字（±0.36R）</td></tr>
+      <tr><td>5 / 6</td><td>46 / 42</td><td>13 / 12.5</td><td rowspan="5">黄金角撒点：圆心距 ρ = R·(1−u−0.04)·√((i+0.5)/n)，角度 θ = i × 137.508°（u = r/R）</td></tr>
+      <tr><td>7 / 8</td><td>39 / 36</td><td>12 / 11.5</td></tr>
+      <tr><td>9 – 10</td><td>32</td><td>11</td></tr>
+      <tr><td>11 – 12</td><td>29</td><td>10.5</td></tr>
+      <tr><td>13 – 16</td><td>25</td><td>9.5</td></tr>
+    </table></div>
+  </div>
+
+  <div class="section">
+    <div class="sec-head"><span class="sec-no">3</span><h2>视觉与实现要点</h2><span class="tag">取舍说明</span></div>
+    <div class="card note">
+      <ul>
+        <li><b>球面</b>：径向渐变（高光偏移 32%/28%：白混 62% → 本色提亮 18% → 本色 → 暗部 22%）、暗色 1px 描边、左上小椭圆高光（42% 白）；文字白色粗体最多 2 行、超长截断省略号，随球旋转（像双色球号码随球滚动）。</li>
+        <li><b>玻璃筒</b>：近白径向渐变底 + 1.5px 冷灰描边；球之上叠加左上/右下两道 34%/16% 白色反光条（裁剪在筒内）+ 3px 内沿阴影，让球看起来“在玻璃里面”。</li>
+        <li><b>按钮挪到筒下</b>：原版「开转」叠在转盘圆心；换成彩球后圆心会被球占满（6 球时第一颗球就在圆心旁 40px），按钮会挡住球和文字，所以改为筒下方居中的 42px 胶囊按钮（与右上角胶囊同一套语言），文案仍为 开转 / 转… / 再转。</li>
+        <li><b>球色按名称哈希</b>：球会在筒里翻滚乱序，序号色会让人分不清谁是谁；改成 FNV-1a(名称) 取 12 色板后，词条列表圆点、球、结果卡色点、历史色点永远同色。冲突（两词同色）可接受，文字仍是主标识。</li>
+        <li><b>中奖球停在顶部出球口</b>：双色球是出球即定格；顶部指针正下方作为出球口，中奖球升到那里停住并保留白圈，其他球压暗到 45%，下一轮开转时再一起混摇。</li>
+        <li><b>结果卡</b>：色点改为同名球面渐变（10px）；其余动画（揭晓缩放、彩屑、历史新增行滑入）沿用上一版。</li>
+        <li><b>物理坐标归一化</b>：物理在单位圆里算（1 = R），抽屉展开导致筒 348↔316 变化时球仍在筒内，不会溢出。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body>
+</html>

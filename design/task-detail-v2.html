@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>任务详情 · 频率重排 v2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    background: #E9EEF5;
+    color: #1B2430;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 24px;
+  }
+  .window {
+    width: 1060px; height: 740px;
+    background: #fff; border: 1px solid #E2E8F0; border-radius: 18px;
+    box-shadow: 0 18px 50px rgba(15, 23, 42, .18);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .win-head { padding: 18px 26px 0; display: flex; align-items: flex-start; justify-content: space-between; }
+  .win-head h1 { font-size: 17px; font-weight: 600; }
+  .win-head .loc { font-size: 11px; color: #64748B; margin-top: 4px; }
+  .win-head .x { width: 30px; height: 30px; border: 0; background: transparent; border-radius: 8px; font-size: 13px; color: #64748B; cursor: pointer; }
+  .win-head .x:hover { background: #F1F5F9; }
+  .divider { height: 1px; background: #EDF1F7; margin: 12px 26px; }
+
+  .body { flex: 1; padding: 0 26px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+
+  /* 顶部字段卡 */
+  .top-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px 16px 12px; }
+  .title-input { font-size: 17px; font-weight: 600; border: 0; outline: 0; width: 100%; padding: 2px 0; color: #1B2430; background: transparent; }
+  .top-row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 8px; }
+  .field-label { font-size: 11px; color: #64748B; margin-bottom: 5px; }
+  .chips { display: flex; gap: 6px; }
+  .chip { border: 1px solid #E2E8F0; background: transparent; border-radius: 13px; padding: 5px 14px; font-size: 11px; cursor: pointer; color: #64748B; }
+  .chip.sel { background: #EDF4FF; border-color: rgba(76, 141, 255, .5); }
+  .chip.urgent { color: #D64545; } .chip.high { color: #C07A12; } .chip.normal { color: #2F6FE4; }
+  .selects { display: flex; gap: 10px; }
+  .selects .fld { display: flex; flex-direction: column; }
+  select { width: 140px; padding: 7px 10px; font-size: 12px; color: #334155; border: 1px solid #E2E8F0; border-radius: 8px; background: #fff; outline: none; }
+
+  /* 主区域 */
+  .main { flex: 1; display: grid; grid-template-columns: 1fr 300px; gap: 16px; min-height: 0; }
+  .card { border: 1px solid #E2E8F0; border-radius: 12px; min-height: 0; display: flex; flex-direction: column; }
+
+  /* 左：描述 */
+  .detail-card { background: #F8FAFD; padding: 14px; }
+  .detail-head { display: flex; justify-content: space-between; align-items: center; margin: 0 2px 9px; }
+  .detail-head span { font-size: 10.5px; color: #64748B; }
+  .log-btn { border: 0; background: transparent; font-size: 10.5px; color: #475569; padding: 5px 10px; border-radius: 8px; cursor: pointer; }
+  .log-btn:hover { background: #F1F5F9; }
+  .editor-box { flex: 1; background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; }
+  .toolbar { display: flex; align-items: center; gap: 2px; padding: 5px 6px; border-bottom: 1px solid #EDF1F7; background: #F8FAFD; }
+  .tb { width: 27px; height: 27px; border: 0; background: transparent; border-radius: 7px; font-size: 12px; color: #475569; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .tb:hover { background: #EDF1F7; }
+  .tb.wide { width: auto; padding: 0 7px; font-size: 10.5px; }
+  .tb .bar { display: block; height: 2.5px; border-radius: 2px; margin: 1px 4px 0; }
+  .vsep { width: 1px; height: 16px; background: #E2E8F0; margin: 0 6px; }
+  .content { flex: 1; padding: 14px 16px; font-size: 12.5px; color: #3D4A5C; line-height: 1.7; outline: none; overflow-y: auto; }
+
+  /* 右：属性栏（按频率） */
+  .side-card { background: #fff; padding: 14px; overflow-y: auto; scrollbar-width: thin; }
+  .sec { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #EDF1F7; }
+  .sec:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+  .sec-title { font-size: 10px; font-weight: 600; color: #94A3B8; letter-spacing: .02em; margin-bottom: 8px; }
+
+  /* 进度块（置顶、强调） */
+  .progress-box { background: #F5F9FF; border: 1px solid #DCE9FF; border-radius: 10px; padding: 12px; }
+  .progress-box .sec-title { display: flex; justify-content: space-between; align-items: center; color: #64748B; margin-bottom: 9px; }
+  .pct { font-size: 15px; font-weight: 700; color: #2F6FE4; }
+  .pct small { font-size: 10px; font-weight: 500; color: #64748B; margin-left: 3px; }
+  .slider { position: relative; height: 22px; display: flex; align-items: center; cursor: pointer; }
+  .slider .track { position: absolute; left: 0; right: 0; height: 6px; border-radius: 3px; background: #E5EAF1; }
+  .slider .fill { position: absolute; left: 0; height: 6px; border-radius: 3px; background: #4C8DFF; width: 36%; }
+  .slider .thumb { position: absolute; left: 36%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; border: 2px solid #4C8DFF; box-shadow: 0 1px 4px rgba(15, 23, 42, .18); }
+  .quick { display: flex; gap: 6px; margin-top: 9px; }
+  .quick button { border: 0; background: transparent; color: #64748B; font-size: 11px; padding: 3px 8px; border-radius: 10px; cursor: pointer; }
+  .quick button:hover { background: #E8F0FF; color: #2F6FE4; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .date-fld { display: flex; align-items: center; justify-content: space-between; border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px 9px; font-size: 11px; color: #334155; }
+  .date-fld em { color: #94A3B8; font-style: normal; font-size: 11px; }
+  .date-fld.over { color: #D64545; }
+
+  .person { display: flex; align-items: center; gap: 7px; border: 1px solid #E2E8F0; border-radius: 9px; padding: 6px 10px; font-size: 11.5px; color: #334155; width: fit-content; cursor: pointer; }
+  .person .avatar { width: 18px; height: 18px; border-radius: 50%; background: #4C8DFF; color: #fff; font-size: 9px; display: inline-flex; align-items: center; justify-content: center; }
+  .person .av2 { background: #7B5BD6; } .person .av3 { background: #33B98B; }
+  .chip-x { color: #94A3B8; font-size: 11px; cursor: pointer; }
+  .members { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; align-items: center; }
+  .member { display: inline-flex; align-items: center; gap: 5px; background: #F2F6FC; border-radius: 9px; padding: 4px 8px; font-size: 11px; }
+  .add-member { border: 0; background: transparent; color: #64748B; font-size: 11px; cursor: pointer; padding: 4px 4px; }
+
+  .tag-box { border: 1px solid #E2E8F0; border-radius: 9px; padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 34px; }
+  .tag { background: #EDF2FA; color: #3D5A80; font-size: 10.5px; border-radius: 6px; padding: 3px 7px; display: inline-flex; gap: 5px; align-items: center; }
+  .tag input { border: 0; outline: 0; background: transparent; font-size: 11px; width: 110px; color: #334155; }
+
+  .swatches { display: flex; gap: 8px; align-items: center; }
+  .swatch { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(15, 23, 42, .12); cursor: pointer; }
+  .swatch.sel { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #3B7BEA; }
+  .color-row { display: flex; align-items: center; gap: 10px; }
+  .color-row .sec-title { margin: 0; }
+
+  /* 底栏 */
+  .win-foot { border-top: 1px solid #EDF1F7; padding: 13px 26px; display: flex; align-items: center; justify-content: space-between; }
+  .del { border: 0; background: transparent; color: #D64545; font-size: 11px; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+  .del:hover { background: #FEF2F2; }
+  .foot-right { display: flex; align-items: center; gap: 12px; }
+  .save-hint { font-size: 10px; color: #94A3B8; }
+  .btn-close { height: 34px; min-width: 82px; border: 0; border-radius: 9px; background: #3B7BEA; color: #fff; font-size: 12px; cursor: pointer; }
+  .btn-close:hover { background: #316FE0; }
+</style>
+</head>
+<body>
+  <div class="window">
+    <div class="win-head">
+      <div>
+        <h1>任务详情</h1>
+        <div class="loc">默认泳道 · 进行中</div>
+      </div>
+      <button class="x">✕</button>
+    </div>
+    <div class="divider"></div>
+
+    <div class="body">
+      <div class="top-card">
+        <input class="title-input" value="写周报（本周）" />
+        <div class="top-row">
+          <div>
+            <div class="field-label">优先级</div>
+            <div class="chips">
+              <button class="chip urgent">紧急</button>
+              <button class="chip high">重要</button>
+              <button class="chip normal sel">普通</button>
+            </div>
+          </div>
+          <div class="selects">
+            <div class="fld"><div class="field-label">分组</div><select><option>默认分组</option></select></div>
+            <div class="fld"><div class="field-label">泳道</div><select><option>进行中</option></select></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="main">
+        <!-- 左：内容编辑（主区域） -->
+        <div class="card detail-card">
+          <div class="detail-head">
+            <span>任务详情</span>
+            <button class="log-btn" id="logBtn">活动记录 43 条</button>
+          </div>
+          <div class="editor-box">
+            <div class="toolbar">
+              <button class="tb"><b>B</b></button>
+              <button class="tb"><i>I</i></button>
+              <button class="tb"><u>U</u></button>
+              <span class="vsep"></span>
+              <button class="tb">•</button>
+              <button class="tb" style="font-size:10.5px">1.</button>
+              <span class="vsep"></span>
+              <button class="tb">A<span class="bar" style="background:#3D4A5C;width:12px"></span></button>
+              <button class="tb">•<span class="bar" style="background:#2F6FE4;width:12px"></span></button>
+              <button class="tb">▦</button>
+              <span class="vsep"></span>
+              <button class="tb wide">清除</button>
+            </div>
+            <div class="content" contenteditable="true">周五前交付缓解措施</div>
+          </div>
+        </div>
+
+        <!-- 右：属性栏，按使用频率排序 -->
+        <div class="card side-card">
+          <!-- 1. 进度（最高频） -->
+          <div class="sec progress-box">
+            <div class="sec-title"><span>进度</span><span class="pct" id="pct">36<small>%</small></span></div>
+            <div class="slider" id="slider">
+              <div class="track"></div>
+              <div class="fill" id="fill"></div>
+              <div class="thumb" id="thumb"></div>
+            </div>
+            <div class="quick">
+              <button data-v="0">0</button><button data-v="25">25</button>
+              <button data-v="50">50</button><button data-v="75">75</button>
+              <button data-v="100">100</button>
+            </div>
+          </div>
+
+          <!-- 2. 时间 -->
+          <div class="sec">
+            <div class="sec-title">时间</div>
+            <div class="two">
+              <div class="date-fld"><span>2026-11-12</span><em>📅</em></div>
+              <div class="date-fld over"><span>2026-11-21</span><em>📅</em></div>
+            </div>
+          </div>
+
+          <!-- 3. 人员 -->
+          <div class="sec">
+            <div class="sec-title">人员</div>
+            <div class="person"><span class="avatar">陈</span><span>陈某</span><span class="chip-x">×</span></div>
+            <div class="members">
+              <span class="member"><span class="avatar" style="background:#5A9BF6">啊</span>阿啊 <span class="chip-x">×</span></span>
+              <span class="member"><span class="avatar av2">张</span>张三 <span class="chip-x">×</span></span>
+              <button class="add-member">＋ 添加参与人</button>
+            </div>
+          </div>
+
+          <!-- 4. 标签 -->
+          <div class="sec">
+            <div class="sec-title">标签</div>
+            <div class="tag-box">
+              <span class="tag">周报 <span class="chip-x">×</span></span>
+              <input placeholder="输入标签，回车添加" />
+            </div>
+          </div>
+
+          <!-- 5. 卡片颜色（最低频） -->
+          <div class="sec">
+            <div class="color-row">
+              <span class="sec-title">卡片颜色</span>
+              <div class="swatches">
+                <span class="swatch sel" style="background:#fff"></span>
+                <span class="swatch" style="background:#4C8DFF"></span>
+                <span class="swatch" style="background:#7FB0FF"></span>
+                <span class="swatch" style="background:#B07CFF"></span>
+                <span class="swatch" style="background:#F5A524"></span>
+                <span class="swatch" style="background:#FF7A5C"></span>
+                <span class="swatch" style="background:#33D69F"></span>
+                <span class="swatch" style="background:#FF5D6C"></span>
+                <span class="swatch" style="background:#7F8EA6"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="win-foot">
+      <button class="del">删除任务</button>
+      <div class="foot-right">
+        <span class="save-hint">修改自动保存 · Esc 关闭</span>
+        <button class="btn-close">关闭</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const slider = document.getElementById('slider');
+  const fill = document.getElementById('fill');
+  const thumb = document.getElementById('thumb');
+  const pct = document.getElementById('pct');
+  let value = 36;
+  function setValue(v) {
+    value = Math.max(0, Math.min(100, Math.round(v)));
+    fill.style.width = value + '%';
+    thumb.style.left = value + '%';
+    pct.innerHTML = value + '<small>%</small>';
+  }
+  function fromEvent(e) {
+    const r = slider.getBoundingClientRect();
+    return ((e.clientX - r.left) / r.width) * 100;
+  }
+  let dragging = false;
+  slider.addEventListener('mousedown', e => { dragging = true; setValue(fromEvent(e)); });
+  window.addEventListener('mousemove', e => { if (dragging) setValue(fromEvent(e)); });
+  window.addEventListener('mouseup', () => dragging = false);
+  document.querySelectorAll('.quick button').forEach(b => b.addEventListener('click', () => setValue(+b.dataset.v)));
+  document.querySelectorAll('.swatch').forEach(s => s.addEventListener('click', () => {
+    document.querySelectorAll('.swatch').forEach(x => x.classList.remove('sel'));
+    s.classList.add('sel');
+  }));
+  document.querySelectorAll('.chips .chip').forEach(c => c.addEventListener('click', () => {
+    document.querySelectorAll('.chips .chip').forEach(x => x.classList.remove('sel'));
+    c.classList.add('sel');
+  }));
+</script>
+</body>
+</html>

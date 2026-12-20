@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>浮标 Buoy · 边条添加按钮改版设计稿</title>
+<style>
+  :root{
+    --bg:#eef2f8; --surface:#fff; --surface-2:#f7f9fc; --subtle:#f8fafd;
+    --line:#e4eaf2; --line-soft:#edf1f7; --divider:#e9edf4;
+    --text:#101828; --soft:#3d4a5e; --muted:#5f6c82; --faint:#7d8a9e; --hint:#a3aec0;
+    --accent:#2f6feb; --accent-text:#2960d0; --accent-soft:#ebf1fe; --accent-chip:#d8e5fd; --accent-line:#c7d8fa;
+    --chip:#eef2f7; --hover:#f0f4f9; --track:#e4e9f1;
+    --warning:#b26b00; --warning-soft:#fbf3e6; --warning-line:#f0ddbb;
+    --green:#14855f; --green-soft:#e8f5ef; --green-line:#bfe3d4;
+    --shadow:0 18px 50px rgba(15,23,42,.12), 0 2px 8px rgba(15,23,42,.04);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:"Microsoft YaHei UI","PingFang SC","Segoe UI",system-ui,sans-serif;color:var(--text);
+    background:
+      radial-gradient(1000px 520px at 8% -6%, #e1ebff 0%, rgba(225,235,255,0) 60%),
+      radial-gradient(900px 480px at 100% 0%, #e9f0ff 0%, rgba(233,240,255,0) 58%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .page{max-width:1240px;margin:0 auto;padding:34px 20px 72px}
+  .kicker{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(47,111,235,.1);border:1px solid rgba(47,111,235,.28);color:var(--accent);font-size:11px;letter-spacing:.6px}
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  h1{margin:14px 0 8px;font-size:28px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .sub{margin:0 0 26px;max-width:1000px;color:var(--muted);font-size:13px;line-height:1.8}
+  .ms{font-family:"Segoe MDL2 Assets";font-style:normal;font-weight:400;line-height:1}
+  .section{margin-top:36px}
+  .sec-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .sec-no{width:26px;height:26px;border-radius:9px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+  .sec-head h2{margin:0;font-size:17px;letter-spacing:-.2px}
+  .tag{margin-left:auto;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--muted);font-size:11px;white-space:nowrap}
+
+  /* ===== 对比卡 ===== */
+  .compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px 18px;min-width:0;box-shadow:0 6px 18px rgba(16,24,40,.04)}
+  .card-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .card-head h3{margin:0;font-size:13.5px;font-weight:600}
+  .badge{padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:600}
+  .badge.bad{background:#fdecec;color:#b42318;border:1px solid #f5c6c2}
+  .badge.good{background:var(--accent-soft);color:var(--accent-text);border:1px solid var(--accent-line)}
+  .stage{background:linear-gradient(180deg,#f4f7fc 0%,#eef2f9 100%);border:1px solid #e1e7f1;border-radius:14px;padding:16px 14px;position:relative;min-height:124px;display:flex;flex-direction:column;align-items:center}
+  .card-note{margin:12px 0 0;font-size:11.5px;line-height:1.75;color:var(--soft)}
+  .card-note b{color:var(--text)}
+  .card-note code{font-family:Consolas,"Cascadia Mono",monospace;font-size:10.5px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px;color:var(--accent-text)}
+
+  /* ===== 边条 mock ===== */
+  .hbar{width:520px;max-width:100%;height:58px;display:flex;align-items:center;padding:5px 14px 5px 14px;
+    background:var(--surface);border:1px solid #dfe6f0;border-radius:15px;box-shadow:0 10px 24px rgba(16,24,40,.10);position:relative}
+  .hbar .brand{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#5b9bff,#2f6feb);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none;margin-right:10px;box-shadow:0 3px 8px rgba(47,111,235,.22)}
+  .pills{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+  .pill{height:28px;padding:0 10px;border-radius:10px;background:var(--chip);border:1px solid var(--line);display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);white-space:nowrap}
+  .pill b{font-size:15px;color:var(--text);font-weight:700}
+  .pill.accent{background:var(--accent-soft);border-color:var(--accent-line)}
+  .pill.accent b{color:var(--accent-text)}
+  .pill.warn{background:var(--warning-soft);border-color:var(--warning-line)}
+  .pill.warn b{color:var(--warning)}
+  .hsep{width:1px;height:20px;background:var(--track);margin:0 8px 0 6px;flex:none}
+  .htool{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--muted);font-size:15px;flex:none}
+  .htool.plug{margin-right:6px}
+
+  /* 改前：蓝色实心 + 外发光（旧版悬浮圆钮语言） */
+  .add-old{width:32px;height:32px;border-radius:11px;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px;
+    box-shadow:0 1px 6px rgba(47,111,235,.30);flex:none}
+  .add-old .ms{font-size:13px}
+  /* 改后：浅蓝底 + 同色描边 + 主色图标，与「未完成」胶囊/图钉激活态同源 */
+  .add-new{width:32px;height:32px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-text);
+    display:grid;place-items:center;font-size:13px;flex:none;transition:background .15s,border-color .15s,transform .1s;cursor:pointer;padding:0;font-family:inherit}
+  .add-new .ms{font-size:13px}
+  .add-new:hover,.add-new.is-hover{background:var(--accent-chip);border-color:var(--accent-line);color:var(--accent-text)}
+  .add-new:active,.add-new.is-pressed{background:var(--accent-line);border-color:var(--accent-line);color:var(--accent-text);transform:scale(.96)}
+  .tip-bubble{position:absolute;left:50%;transform:translateX(-50%);top:66px;padding:5px 10px;border-radius:8px;background:#101828;color:#fff;font-size:11px;white-space:nowrap;box-shadow:0 6px 16px rgba(16,24,40,.18)}
+  .tip-bubble::before{content:"";position:absolute;left:50%;top:-4px;margin-left:-4px;width:8px;height:8px;background:#101828;transform:rotate(45deg);border-radius:2px}
+  .focus-ring{position:absolute;right:8px;top:8px;width:38px;height:38px;border-radius:12px;border:2px solid rgba(47,111,235,.35);pointer-events:none}
+
+  /* 旧面板浮层 mock */
+  .old-flyout{width:340px;max-width:100%;margin-top:14px;background:linear-gradient(180deg,#ffffff 0%,#f6f9fd 100%);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 28px rgba(16,24,40,.10);padding:12px;text-align:left}
+  .of-head{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;margin-bottom:9px}
+  .of-logo{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,#5b9bff,#2f6feb);color:#fff;display:grid;place-items:center;font-size:9px;font-weight:700}
+  .of-count{font-size:10.5px;color:var(--muted);font-weight:400}
+  .of-tag{margin-left:auto;font-size:10px;padding:2px 7px;border-radius:999px;background:#fdecec;color:#b42318;border:1px solid #f5c6c2}
+  .of-input{height:32px;border:1px solid var(--line);border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 12px;font-size:11px;color:var(--hint)}
+  .of-pill{height:24px;padding:0 9px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-text);font-size:10.5px;display:inline-flex;align-items:center}
+  .of-row{margin-top:9px;border-radius:10px;padding:8px 10px;background:#fbf3f3;border:1px solid #f2d3d3;display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:var(--soft)}
+  .of-row b{font-size:11px;color:var(--text)}
+  .of-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:var(--muted)}
+
+  /* 新建任务窗口 mock */
+  .editor{width:100%;margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 34px rgba(16,24,40,.12);overflow:hidden;text-align:left}
+  .ed-top{height:44px;display:flex;align-items:center;gap:9px;padding:0 14px;background:linear-gradient(180deg,#f2f6fc,#eaf1fa);border-bottom:1px solid var(--line);font-size:12px;color:var(--soft)}
+  .ed-top .crumb{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 8px}
+  .ed-top b{font-size:12.5px;color:var(--text);margin-left:2px}
+  .ed-body{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:0}
+  .ed-main{padding:14px 16px 16px;min-width:0}
+  .ed-title{height:40px;border-radius:10px;background:var(--subtle);border:1px solid var(--line-soft);display:flex;align-items:center;padding:0 12px;font-size:14px;color:var(--text)}
+  .ed-chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .ed-chip{height:28px;padding:0 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--soft)}
+  .ed-chip .ms{font-size:11px;color:var(--faint)}
+  .ed-chip.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-text)}
+  .ed-chip.on .ms{color:var(--accent-text)}
+  .ed-desc{margin-top:10px;height:76px;border-radius:10px;background:var(--subtle);border:1px solid var(--line-soft);padding:10px 12px;font-size:11px;color:var(--hint)}
+  .ed-side{border-left:1px solid var(--line-soft);padding:14px 12px;background:#fbfcfe}
+  .ed-side-title{font-size:10.5px;font-weight:600;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:5px}
+  .ed-field{margin-bottom:8px}
+  .ed-field label{display:block;font-size:10px;color:var(--faint);margin-bottom:4px}
+  .ed-field .val{height:30px;border-radius:8px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:11px;color:var(--soft)}
+  .ed-foot{padding:9px 16px;border-top:1px solid var(--line-soft);font-size:10.5px;color:var(--faint);display:flex;align-items:center;justify-content:space-between;background:#fcfdff}
+  .ed-foot .ok{color:var(--green);display:inline-flex;align-items:center;gap:4px}
+
+  /* ===== 流程 ===== */
+  .flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+  .fstep{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;font-size:11.5px;line-height:1.7;color:var(--soft);min-width:0}
+  .fstep .fn{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--accent-text);margin-bottom:6px}
+  .fstep .fn i{width:18px;height:18px;border-radius:6px;background:var(--accent-soft);border:1px solid var(--accent-line);display:grid;place-items:center;font-style:normal;font-size:10px}
+  .fstep b{color:var(--text)}
+  .fstep .mini{height:74px;margin-top:9px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line-soft);display:grid;place-items:center;position:relative;overflow:hidden}
+  .fstep .mini .arrow{font-size:18px;color:var(--accent-text)}
+  .fstep .mini .winmini{width:78%;height:46px;border-radius:8px;background:#fff;border:1px solid var(--line);box-shadow:0 4px 10px rgba(16,24,40,.06);padding:6px 8px}
+  .fstep .mini .winmini i{display:block;height:6px;border-radius:3px;background:var(--accent-soft);margin-bottom:4px;width:52%}
+  .fstep .mini .winmini u{display:block;height:5px;border-radius:3px;background:var(--track);text-decoration:none;width:86%}
+  .fstep.note-old{background:var(--surface-2);border-style:dashed}
+  .fstep .dbl{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:6px;background:#fff;border:1px solid var(--line);font-size:10.5px;color:var(--soft)}
+
+  /* ===== 状态 ===== */
+  .states{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .state{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center;min-width:0}
+  .state .demo{height:64px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-soft);display:grid;place-items:center;margin-bottom:8px}
+  .state .lbl{font-size:11px;font-weight:600;color:var(--text)}
+  .state .meta{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.6}
+  .swatches{display:flex;gap:6px;justify-content:center;margin-top:7px}
+  .sw{width:18px;height:18px;border-radius:6px;border:1px solid rgba(16,24,40,.08)}
+
+  /* ===== 竖向边条场景 ===== */
+  .vscene{display:grid;grid-template-columns:180px minmax(0,1fr);gap:16px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;align-items:center}
+  .vbar{width:58px;margin:0 auto;background:var(--surface);border:1px solid #dfe6f0;border-radius:17px;box-shadow:0 10px 24px rgba(16,24,40,.10);padding:8px 3px;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .vbrand{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#5b9bff,#2f6feb);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:700}
+  .vmetriccard{width:44px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-soft);padding:3px 0;display:flex;flex-direction:column;align-items:center}
+  .vmetric{width:42px;height:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:9px;color:var(--muted);border-radius:9px}
+  .vmetric b{font-size:14px;line-height:1;color:var(--text)}
+  .vmetric.accent b{color:var(--accent-text)}
+  .vmetric.warn b{color:var(--warning)}
+  .vsep{width:20px;height:1px;background:var(--divider);margin:4px 0}
+  .vtool{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--muted);font-size:14px}
+  .vadd{width:38px;height:38px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-text);display:grid;place-items:center;font-size:14px;margin-top:2px;cursor:pointer;padding:0;font-family:inherit;transition:background .15s,transform .1s}
+  .vadd:hover{background:var(--accent-chip)}
+  .vadd:active{background:var(--accent-line);transform:scale(.96)}
+  .vspec{font-size:11.5px;line-height:1.8;color:var(--soft);min-width:0}
+  .vspec h4{margin:0 0 6px;font-size:12.5px;color:var(--text)}
+  .vspec ul{margin:0;padding-left:18px}
+  .vspec li{margin:3px 0}
+  .vspec code{font-family:Consolas,"Cascadia Mono",monospace;font-size:10.5px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px;color:var(--accent-text)}
+
+  .note-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+  .note{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:11.5px;line-height:1.75;color:var(--soft)}
+  .note b{color:var(--text);display:block;margin-bottom:3px;font-size:12px}
+
+  #selftest{display:none;white-space:pre-wrap;font:11px/1.6 Consolas,monospace;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:20px}
+  body.selftest #selftest{display:block}
+
+  @media (max-width:960px){
+    .compare{grid-template-columns:1fr}
+    .flow{grid-template-columns:1fr}
+    .states{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .note-row{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .page{padding:22px 12px 52px}
+    h1{font-size:23px}
+    .vscene{grid-template-columns:1fr}
+    .ed-body{grid-template-columns:1fr}
+    .ed-side{border-left:0;border-top:1px solid var(--line-soft)}
+    .hbar{padding:5px 10px}
+    .pill:nth-of-type(3){display:none}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="kicker">小浮标 Buoy · 边条交互改版</span>
+  <h1>添加按钮：融入现有设计语言，<em>一键直达新建任务</em></h1>
+  <p class="sub">现状是蓝色实心圆形 ＋ 钮带蓝色外发光，点下去只展开边条面板并聚焦其中的快速输入框。改后：按钮改为与边条统计胶囊、图钉、插件按钮同源的浅蓝底 + 同色描边图标按钮；点击直接打开「新建任务」窗口，填写主题后自动保存。原边条面板（进度、今日、逾期速览）不删除，改为双击边条空白处展开。</p>
+
+  <!-- 1. 改前 / 改后 -->
+  <div class="section">
+    <div class="sec-head"><span class="sec-no">1</span><h2>改前 / 改后</h2><span class="tag">横向边条 · 520 × 58</span></div>
+    <div class="compare">
+      <div class="card" id="oldCard">
+        <div class="card-head"><h3>改前</h3><span class="badge bad">旧版风格</span></div>
+        <div class="stage">
+          <div class="hbar">
+            <span class="brand">浮</span>
+            <div class="pills">
+              <span class="pill">全部任务 <b>3</b></span>
+              <span class="pill accent">未完成 <b>3</b></span>
+              <span class="pill warn">逾期 <b>1</b></span>
+            </div>
+            <span class="hsep"></span>
+            <span class="htool"><i class="ms">&#xE840;</i></span>
+            <span class="htool plug"><i class="ms">&#xEA86;</i></span>
+            <span class="add-old" id="addOld" title="新建任务（展开面板输入）"><i class="ms">&#xE710;</i></span>
+          </div>
+          <div class="tip-bubble" style="top:-30px">蓝底 + 外发光，像旧版主题的悬浮圆钮</div>
+          <div class="old-flyout" id="oldFlyout">
+            <div class="of-head"><span class="of-logo">浮</span>小浮标 <span class="of-count">未完成 3</span><span class="of-tag">紧急 1</span></div>
+            <div class="of-input">快速添加任务，回车入待办 <span class="of-pill">普通</span></div>
+            <div class="of-row"><b>圆管融合焊接头</b><span>默认泳道 · 进行中</span></div>
+            <div class="of-foot"><span>与看板实时同步</span><span>展开完整面板 ›</span></div>
+          </div>
+        </div>
+        <p class="card-note"><b>问题：</b>＋ 是整条边条里唯一的高饱和实心蓝块，还带一圈蓝色投影；左侧胶囊和图钉、插件都是白底 / 浅底 + 细描边的轻量语言。<b>点击后也不是“添任务”，而是展开一整块面板</b>，还得在面板里再找输入框。</p>
+      </div>
+
+      <div class="card" id="newCard">
+        <div class="card-head"><h3>改后</h3><span class="badge good">当前整体风格</span></div>
+        <div class="stage">
+          <div class="hbar">
+            <span class="brand">浮</span>
+            <div class="pills">
+              <span class="pill">全部任务 <b>3</b></span>
+              <span class="pill accent">未完成 <b>3</b></span>
+              <span class="pill warn">逾期 <b>1</b></span>
+            </div>
+            <span class="hsep"></span>
+            <span class="htool"><i class="ms">&#xE840;</i></span>
+            <span class="htool plug"><i class="ms">&#xEA86;</i></span>
+            <button class="add-new" id="addNew" type="button" title="新建任务"><i class="ms">&#xE710;</i></button>
+          </div>
+          <div class="tip-bubble">新建任务</div>
+          <div class="editor" id="editorMock">
+            <div class="ed-top">
+              <span class="crumb"><i class="ms" style="font-size:10px">&#xE80F;</i>工作台</span>
+              <span class="crumb"><i class="ms" style="font-size:10px">&#xE76C;</i>默认泳道</span>
+              <b>新建任务</b>
+            </div>
+            <div class="ed-body">
+              <div class="ed-main">
+                <div class="ed-title">输入任务主题</div>
+                <div class="ed-chips">
+                  <span class="ed-chip on"><i class="ms">&#xE73A;</i>待办</span>
+                  <span class="ed-chip"><i class="ms">&#xE7BA;</i>紧急</span>
+                  <span class="ed-chip"><i class="ms">&#xE734;</i>重要</span>
+                </div>
+                <div class="ed-desc">请输入任务描述…</div>
+              </div>
+              <div class="ed-side">
+                <div class="ed-side-title"><i class="ms" style="font-size:10px">&#xE946;</i>任务信息</div>
+                <div class="ed-field"><label>泳道</label><div class="val">默认泳道 <i class="ms" style="font-size:10px;color:var(--faint)">&#xE70D;</i></div></div>
+                <div class="ed-field"><label>阶段</label><div class="val">待办 <i class="ms" style="font-size:10px;color:var(--faint)">&#xE70D;</i></div></div>
+                <div class="ed-field"><label>负责人</label><div class="val">未指定 <i class="ms" style="font-size:10px;color:var(--faint)">&#xE70D;</i></div></div>
+              </div>
+            </div>
+            <div class="ed-foot"><span>填写主题后自动保存 · Esc 关闭</span><span class="ok"><i class="ms" style="font-size:10px">&#xE73E;</i>空主题关闭不留记录</span></div>
+          </div>
+        </div>
+        <p class="card-note"><b>改法：</b>按钮用 <code>AccentSoft</code> 浅蓝底 + <code>AccentLine</code> 1px 描边 + <code>AccentText</code> 主色图标，圆角 10，去掉外发光；悬停换成 <code>AccentChip</code>，按下换成 <code>AccentLine</code>，与「未完成」胶囊、图钉选中态同一套。<b>点击直接打开「新建任务」窗口</b>：空白主题关闭不落库，填写主题后自动保存进默认泳道的待办阶段。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 点击去向 -->
+  <div class="section">
+    <div class="sec-head"><span class="sec-no">2</span><h2>点击 ＋ 之后发生什么</h2><span class="tag">单步直达 · 无二次弹层</span></div>
+    <div class="flow">
+      <div class="fstep">
+        <div class="fn"><i>1</i>点边条 ＋</div>
+        <b>按钮高亮一下，直接唤起新建任务窗口。</b>不再先弹出面板挡住屏幕，也不需要先在面板里点输入框。
+        <div class="mini"><span class="add-new is-pressed" style="pointer-events:none"><i class="ms">&#xE710;</i></span></div>
+      </div>
+      <div class="fstep">
+        <div class="fn"><i>2</i>进入「新建任务」</div>
+        <b>与小浮标看板里每个泳道底部“添加任务”打开的是同一个编辑窗口。</b>焦点直接落在主题输入框；泳道 / 阶段沿用默认（默认泳道 · 待办），可随时改。
+        <div class="mini"><div class="winmini"><i></i><u></u></div></div>
+      </div>
+      <div class="fstep">
+        <div class="fn"><i>3</i>填写即保存</div>
+        <b>空主题直接关闭不产生记录；填写主题后自动保存并同步回看板和边条计数。</b>不需要额外点“确定”。
+        <div class="mini"><span class="ok" style="color:var(--green);font-size:11px;display:inline-flex;align-items:center;gap:5px"><i class="ms" style="font-size:12px">&#xE73E;</i>已自动保存到看板</span></div>
+      </div>
+    </div>
+
+    <div class="note-row">
+      <div class="note"><b>原边条面板去哪了？</b>不删除。改成<b>双击边条空白处</b>展开，继续提供快速添加、进度拖动、今日 / 逾期速览；单击空白仍然不响应，避免拖动或误触时弹出。</div>
+      <div class="note"><b>为什么不把面板再加一个按钮？</b>边条右侧已经有图钉、插件、＋ 三个控件，再塞一个会让横向边条变挤，也违背“同一动作一个入口”。用双击这个低干扰手势保留原有能力，不占视觉位置。</div>
+      <div class="note"><b>空表单不会留垃圾数据</b>：与小浮标现有“新建任务”完全一致——只有填写主题才会创建任务；空主题关闭不写库，看板与边条数量不变。</div>
+    </div>
+  </div>
+
+  <!-- 3. 按钮状态 -->
+  <div class="section">
+    <div class="sec-head"><span class="sec-no">3</span><h2>按钮状态与规格</h2><span class="tag">与胶囊 / 图钉同源</span></div>
+    <div class="states">
+      <div class="state">
+        <div class="demo"><button class="add-new" type="button" style="pointer-events:none"><i class="ms">&#xE710;</i></button></div>
+        <div class="lbl">默认</div>
+        <div class="meta">AccentSoft 底<br>AccentLine 1px 描边 · AccentText 图标</div>
+        <div class="swatches"><span class="sw" style="background:var(--accent-soft)"></span><span class="sw" style="background:var(--accent-line)"></span><span class="sw" style="background:var(--accent-text)"></span></div>
+      </div>
+      <div class="state">
+        <div class="demo"><button class="add-new is-hover" type="button" style="pointer-events:none"><i class="ms">&#xE710;</i></button></div>
+        <div class="lbl">悬停</div>
+        <div class="meta">底色加深为 AccentChip<br>描边与图标不变</div>
+        <div class="swatches"><span class="sw" style="background:var(--accent-chip)"></span><span class="sw" style="background:var(--accent-line)"></span><span class="sw" style="background:var(--accent-text)"></span></div>
+      </div>
+      <div class="state">
+        <div class="demo"><button class="add-new is-pressed" type="button" style="pointer-events:none"><i class="ms">&#xE710;</i></button></div>
+        <div class="lbl">按下</div>
+        <div class="meta">底色 AccentLine<br>轻微缩放 0.96</div>
+        <div class="swatches"><span class="sw" style="background:var(--accent-line)"></span><span class="sw" style="background:var(--accent-line)"></span><span class="sw" style="background:var(--accent-text)"></span></div>
+      </div>
+      <div class="state">
+        <div class="demo"><button class="add-new" type="button" style="pointer-events:none;box-shadow:none"><i class="ms">&#xE710;</i></button></div>
+        <div class="lbl">无投影</div>
+        <div class="meta">去掉旧版蓝色 glow<br>不抢胶囊与任务标题</div>
+        <div class="swatches"><span class="sw" style="background:#fff"></span></div>
+      </div>
+    </div>
+    <div class="note-row" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div class="note"><b>尺寸</b>横向边条 32 × 32、圆角 10（与图钉 / 插件按钮一致）；竖向边条 38 × 38、圆角 10（与品牌按钮占位一致）。图标统一使用系统 Segoe MDL2 Assets <code>&#xE710;</code>，横向 13px、竖向 14px。</div>
+      <div class="note"><b>提示与无障碍</b>悬停提示统一为「新建任务」；<code>AutomationProperties</code> / 按钮内容保持加号字形，不改变原有焦点策略（<code>Focusable=False</code>）和拖动手感（按钮上 12px 拖动门槛）。</div>
+    </div>
+  </div>
+
+  <!-- 4. 竖向场景 -->
+  <div class="section">
+    <div class="sec-head"><span class="sec-no">4</span><h2>竖向边条同样适用</h2><span class="tag">同一套样式 · 同一去向</span></div>
+    <div class="vscene">
+      <div class="vbar" aria-label="竖向边条示意">
+        <span class="vbrand">浮</span>
+        <div class="vmetriccard">
+          <div class="vmetric"><span>任务</span><b>3</b></div>
+          <span class="vsep"></span>
+          <div class="vmetric accent"><span>未完成</span><b>3</b></div>
+          <span class="vsep"></span>
+          <div class="vmetric warn"><span>逾期</span><b>1</b></div>
+        </div>
+        <span class="vtool"><i class="ms">&#xE840;</i></span>
+        <span class="vtool"><i class="ms">&#xEA86;</i></span>
+        <button class="vadd" type="button" title="新建任务"><i class="ms" style="font-size:14px">&#xE710;</i></button>
+      </div>
+      <div class="vspec">
+        <h4>竖向边条保持 38 × 38 主入口，但视觉重量降下来</h4>
+        <ul>
+          <li>旧版是 38 × 38 的蓝色实心圆角块 + 蓝色外发光，在窄条里过于抢眼；改后与上方指标卡、图钉、插件按钮共用浅蓝底 + 细描边语言。</li>
+          <li>点击后同样直接打开「新建任务」窗口，不再展开右侧面板。</li>
+          <li>需要边条速览面板时：<b>双击边条空白处</b>展开；面板内的“置顶 / 折叠”行为保持不变。</li>
+          <li>横向、竖向都只改视觉样式与点击去向，不改边条宽度、拖拽吸附、图钉固定和插件入口。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <pre id="selftest"></pre>
+</div>
+
+<script>
+(function(){
+  var $ = function(s, root){ return (root || document).querySelector(s); };
+  var $all = function(s, root){ return Array.prototype.slice.call((root || document).querySelectorAll(s)); };
+  var newAdd = $('#addNew');
+  var editor = $('#editorMock');
+  var oldFlyout = $('#oldFlyout');
+  var flowOpen = false;
+
+  newAdd.addEventListener('click', function(){
+    flowOpen = true;
+    editor.style.display = '';
+    oldFlyout.style.display = 'none';
+  });
+
+  if (!/[?&]selftest=1\b/.test(location.search)) { return; }
+  document.body.classList.add('selftest');
+  var out = [];
+  var selftestError = null;
+  try {
+    function ok(name, cond){ out.push((cond ? 'PASS ' : 'FAIL ') + name); }
+    function css(el, prop){ return getComputedStyle(el)[prop]; }
+    function rect(el){ return el.getBoundingClientRect(); }
+
+    // 视觉：改后按钮与边条语言一致
+    var addNewEl = $('#addNew');
+    var addOldEl = $('#addOld');
+    var oldShadow = css(addOldEl, 'boxShadow');
+    var newShadow = css(addNewEl, 'boxShadow');
+    ok('old.solidBlueShadow', css(addOldEl, 'backgroundColor') === 'rgb(47, 111, 235)' && oldShadow !== 'none' && oldShadow.indexOf('rgba(47, 111, 235') >= 0);
+    ok('new.softAccentBg', css(addNewEl, 'backgroundColor') === 'rgb(235, 241, 254)');
+    ok('new.accentBorder', css(addNewEl, 'borderTopColor') === 'rgb(199, 216, 250)' && css(addNewEl, 'borderTopWidth') === '1px');
+    ok('new.accentIcon', css(addNewEl, 'color') === 'rgb(41, 96, 208)');
+    ok('new.radius10', css(addNewEl, 'borderTopLeftRadius') === '10px');
+    ok('new.noGlow', newShadow === 'none');
+    ok('new.glyph', addNewEl.textContent.trim().charCodeAt(0) === 0xE710 && css($('.ms', addNewEl), 'fontFamily').indexOf('Segoe MDL2 Assets') >= 0);
+    ok('new.size', Math.round(rect(addNewEl).width) === 32 && Math.round(rect(addNewEl).height) === 32);
+    ok('new.tooltip', addNewEl.getAttribute('title') === '新建任务');
+
+    // 状态
+    var hoverBtn = $('.state .add-new.is-hover');
+    var pressBtn = $('.state .add-new.is-pressed');
+    ok('state.hover', css(hoverBtn, 'backgroundColor') === 'rgb(216, 229, 253)');
+    ok('state.pressed', css(pressBtn, 'backgroundColor') === 'rgb(199, 216, 250)');
+    ok('state.pressedScale', css(pressBtn, 'transform') !== 'none');
+    ok('state.noShadowAll', $all('.state .add-new').every(function(b){ return css(b, 'boxShadow') === 'none'; }));
+
+    // 点击去向
+    ok('flow.initialEditor', css(editor, 'display') !== 'none');
+    addNewEl.click();
+    ok('flow.clickShowsEditor', flowOpen && css(editor, 'display') !== 'none');
+    ok('flow.editorContent', editor.textContent.indexOf('新建任务') >= 0
+      && editor.textContent.indexOf('输入任务主题') >= 0
+      && editor.textContent.indexOf('填写主题后自动保存') >= 0
+      && editor.textContent.indexOf('空主题关闭不留记录') >= 0);
+    ok('flow.editorHeader', editor.textContent.indexOf('默认泳道') >= 0 && editor.textContent.indexOf('待办') >= 0);
+    ok('flow.noOldFlyout', css(oldFlyout, 'display') === 'none');
+    editor.style.display = '';
+    ok('flow.pageMentionsDoubleClick', document.body.textContent.indexOf('双击边条空白处') >= 0);
+
+    // 竖向场景
+    var vadd = $('.vadd');
+    ok('vertical.size', Math.round(rect(vadd).width) === 38 && Math.round(rect(vadd).height) === 38);
+    ok('vertical.style', css(vadd, 'backgroundColor') === 'rgb(235, 241, 254)'
+      && css(vadd, 'borderTopColor') === 'rgb(199, 216, 250)'
+      && css(vadd, 'color') === 'rgb(41, 96, 208)'
+      && css(vadd, 'boxShadow') === 'none');
+    ok('vertical.tooltip', vadd.getAttribute('title') === '新建任务');
+
+    // 布局：不横向溢出、关键 mock 不越界
+    var doc = document.documentElement;
+    ok('layout.noHorizontalOverflow', doc.scrollWidth <= doc.clientWidth + 1);
+    ok('layout.viewport', window.innerWidth > 0 && doc.scrollHeight > 400);
+    ok('layout.barFits', rect($('#newCard .hbar')).width <= rect($('#newCard .stage')).width + 1);
+    ok('layout.editorFits', rect(editor).width <= rect($('#newCard .stage')).width + 1);
+    ok('layout.stageFits', rect($('.vscene')).width <= doc.clientWidth - 24);
+    ok('layout.flowCount', $all('.flow .fstep').length === 3);
+    ok('layout.stateCount', $all('.states .state').length === 4);
+    ok('content.noOldWording', $('.page').textContent.indexOf('展开面板输入') < 0);
+    ok('content.panelPreserved', $('.page').textContent.indexOf('原边条面板') >= 0 && $('.page').textContent.indexOf('不删除') >= 0);
+    } catch (err) {
+      selftestError = String(err && (err.message || err));
+    }
+
+    var fails = out.filter(function(l){ return l.indexOf('PASS ') !== 0; }).length;
+    if (selftestError) { fails++; out.push('FAIL selftest.exception: ' + selftestError); }
+    var pre = document.getElementById('selftest');
+    pre.textContent = out.join('\n');
+    document.title = 'SELFTEST ' + fails + ' fails / ' + out.length;
+})();
+</script>
+</body>
+</html>

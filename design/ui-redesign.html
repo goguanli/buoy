@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>浮标 · 界面改版设计稿</title>
+<style>
+  :root{
+    --canvas:#EEF2F8;
+    --canvas-deep:#E8EEF7;
+    --sidebar:rgba(251,252,254,.92);
+    --surface:#FFFFFF;
+    --surface-2:#F7F9FC;
+    --surface-3:#EEF2F7;
+    --line:#E7ECF3;
+    --line-strong:#D9E1EC;
+    --ink:#101828;
+    --ink-2:#475467;
+    --ink-3:#7A8699;
+    --ink-4:#A6B0C0;
+    --accent:#2F6FEB;
+    --accent-deep:#1E56CF;
+    --accent-ink:#1D4ED8;
+    --accent-soft:#ECF2FE;
+    --accent-line:#C8D9FB;
+    --danger:#DC4C56;
+    --danger-soft:#FCEEEF;
+    --warning:#B26B00;
+    --warning-soft:#FBF3E7;
+    --success:#14855F;
+    --success-soft:#E9F6F0;
+    --violet:#7357E8;
+    --sand:#D98324;
+    --shadow-sm:0 1px 2px rgba(16,24,40,.04), 0 3px 10px rgba(16,24,40,.045);
+    --shadow-md:0 10px 28px rgba(16,24,40,.09), 0 2px 8px rgba(16,24,40,.04);
+    --shadow-lg:0 28px 70px rgba(16,24,40,.20), 0 10px 26px rgba(16,24,40,.10);
+    --ease:cubic-bezier(.22,.74,.28,1);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"Microsoft YaHei UI","Segoe UI",system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(900px 520px at 8% -10%, rgba(47,111,235,.16), transparent 60%),
+      radial-gradient(720px 480px at 100% 0%, rgba(115,87,232,.11), transparent 62%),
+      linear-gradient(150deg,#E7EDF6 0%,#F1F4F9 48%,#E8EEF7 100%);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:22px;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;color:inherit}
+  .glyph{font-family:"Segoe MDL2 Assets","Segoe Fluent Icons";font-style:normal;font-weight:400;line-height:1}
+
+  /* ============ 窗口外壳 ============ */
+  .app{
+    position:relative;
+    width:100%;
+    max-width:1480px;
+    height:calc(100vh - 44px);
+    max-height:920px;
+    min-height:560px;
+    display:grid;
+    grid-template-columns:188px minmax(0,1fr);
+    background:linear-gradient(180deg, rgba(255,255,255,.66), rgba(255,255,255,.34));
+    border:1px solid rgba(255,255,255,.85);
+    border-radius:24px;
+    box-shadow:var(--shadow-lg), 0 0 0 1px rgba(16,24,40,.06);
+    overflow:hidden;
+    backdrop-filter:blur(24px) saturate(1.2);
+  }
+  .app::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(720px 380px at 22% 0%, rgba(47,111,235,.075), transparent 65%);
+  }
+
+  /* ============ 左侧导航 ============ */
+  .sidebar{
+    position:relative;z-index:2;
+    display:flex;flex-direction:column;
+    background:linear-gradient(180deg, rgba(252,253,255,.94), rgba(244,247,252,.88));
+    border-right:1px solid var(--line);
+    padding:18px 12px 14px;
+    backdrop-filter:blur(18px);
+  }
+  .brand{display:flex;align-items:center;gap:10px;padding:2px 6px 0;user-select:none}
+  .brand-logo{
+    width:38px;height:38px;border-radius:12px;flex:none;
+    box-shadow:0 6px 16px rgba(47,111,235,.30), inset 0 0 0 1px rgba(255,255,255,.5);
+    background:linear-gradient(145deg,#4B86F4,#245FD8);
+    display:grid;place-items:center;overflow:hidden;
+  }
+  .brand-logo img{width:100%;height:100%;object-fit:contain;display:block}
+  .brand-title{font-size:17px;font-weight:700;letter-spacing:.4px;line-height:1.15}
+  .brand-sub{font-size:11px;color:var(--ink-3);margin-top:3px;white-space:nowrap}
+  .drag-grip{
+    margin-left:auto;display:grid;grid-template-columns:repeat(2,3px);gap:3px 4px;opacity:.45;
+    padding:6px 2px;cursor:move;
+  }
+  .drag-grip i{width:3px;height:3px;border-radius:50%;background:var(--ink-3);display:block}
+  .stage-summary{
+    margin:14px 6px 0;padding:8px 10px;border-radius:10px;
+    background:rgba(255,255,255,.6);border:1px solid var(--line);
+    font-size:10.5px;color:var(--ink-3);line-height:1.5;
+  }
+  .nav-caption{font-size:10.5px;letter-spacing:1.4px;color:var(--ink-4);margin:18px 10px 8px;font-weight:600}
+  .nav{display:flex;flex-direction:column;gap:3px}
+  .nav-item{
+    position:relative;display:flex;align-items:center;gap:10px;
+    height:38px;padding:0 10px;border:0;border-radius:11px;background:transparent;
+    color:var(--ink-2);font-size:12.5px;cursor:pointer;text-align:left;
+    transition:background .18s var(--ease), color .18s var(--ease), transform .12s var(--ease);
+  }
+  .nav-item .glyph{font-size:15px;width:20px;text-align:center;color:var(--ink-3);transition:color .18s var(--ease)}
+  .nav-item:hover{background:rgba(236,241,248,.9);color:var(--ink)}
+  .nav-item:active{transform:scale(.985)}
+  .nav-item.active{background:linear-gradient(90deg, var(--accent-soft), rgba(236,242,254,.55));color:var(--accent-ink);font-weight:600}
+  .nav-item.active .glyph{color:var(--accent)}
+  .nav-item.active::before{
+    content:"";position:absolute;left:0;top:9px;width:3px;height:20px;border-radius:0 3px 3px 0;
+    background:var(--accent);box-shadow:0 0 10px rgba(47,111,235,.45);
+    animation:indicator .22s var(--ease);
+  }
+  @keyframes indicator{from{transform:scaleY(.3);opacity:0}to{transform:scaleY(1);opacity:1}}
+  .nav-count{
+    margin-left:auto;min-width:22px;height:18px;padding:0 6px;border-radius:9px;
+    display:grid;place-items:center;font-size:10.5px;font-weight:600;
+    background:rgba(16,24,40,.055);color:var(--ink-3);
+  }
+  .nav-item.active .nav-count{background:rgba(47,111,235,.14);color:var(--accent-ink)}
+
+  .side-progress{
+    margin-top:auto;padding:14px;border-radius:16px;
+    background:linear-gradient(160deg,#FFFFFF 0%, #F2F6FE 100%);
+    border:1px solid var(--line);box-shadow:var(--shadow-sm);
+    cursor:pointer;transition:transform .18s var(--ease), box-shadow .18s var(--ease);
+  }
+  .side-progress:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+  .side-progress-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .side-progress-title{font-size:11.5px;font-weight:600;color:var(--ink-2)}
+  .side-progress-open{font-size:10.5px;color:var(--warning);background:var(--warning-soft);padding:2px 7px;border-radius:8px;font-weight:600}
+  .ring-wrap{display:flex;align-items:center;gap:12px}
+  .ring{position:relative;width:52px;height:52px;flex:none}
+  .ring svg{transform:rotate(-90deg);display:block}
+  .ring-pct{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--accent-ink)}
+  .side-progress-desc{font-size:11px;color:var(--ink-3);line-height:1.55}
+  .side-progress-desc b{display:block;font-size:12.5px;color:var(--ink);font-weight:600;margin-bottom:2px}
+
+  /* ============ 主区 ============ */
+  .main{position:relative;z-index:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{
+    height:46px;flex:none;display:flex;align-items:center;gap:12px;
+    padding:0 14px 0 24px;user-select:none;cursor:move;
+  }
+  .page-heading{display:flex;align-items:baseline;gap:10px;min-width:0}
+  .page-heading h1{margin:0;font-size:14.5px;font-weight:600;letter-spacing:.2px}
+  .page-heading span{font-size:11px;color:var(--ink-3);white-space:nowrap}
+  .win-controls{margin-left:auto;display:flex;gap:4px;cursor:default}
+  .win-btn{
+    width:32px;height:28px;border:0;border-radius:9px;background:transparent;color:var(--ink-2);
+    display:grid;place-items:center;font-size:10.5px;cursor:pointer;transition:background .15s,color .15s;
+  }
+  .win-btn:hover{background:rgba(16,24,40,.06);color:var(--ink)}
+  .win-btn.close:hover{background:var(--danger);color:#fff}
+
+  .view-wrap{position:relative;flex:1;min-height:0;padding:4px 22px 20px 22px;overflow:hidden}
+  .view{
+    display:none;height:100%;min-height:0;flex-direction:column;
+  }
+  .view.active{display:flex;animation:viewIn .26s var(--ease)}
+  @keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ============ 通用件 ============ */
+  .btn{
+    height:36px;padding:0 13px;border-radius:10px;border:1px solid transparent;background:transparent;
+    font-size:12px;font-weight:500;color:var(--ink-2);display:inline-flex;align-items:center;gap:7px;
+    cursor:pointer;transition:background .16s var(--ease),border-color .16s,color .16s,transform .1s,box-shadow .16s;
+    white-space:nowrap;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn .glyph{font-size:13px}
+  .btn-ghost:hover{background:rgba(16,24,40,.055);color:var(--ink)}
+  .btn-soft{background:var(--surface);border-color:var(--line);box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .btn-soft:hover{border-color:var(--line-strong);background:#fff;box-shadow:var(--shadow-sm);color:var(--ink)}
+  .btn-primary{
+    background:linear-gradient(180deg,#3F7DF3,var(--accent));color:#fff;font-weight:600;
+    box-shadow:0 6px 16px rgba(47,111,235,.28), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .btn-primary:hover{background:linear-gradient(180deg,#4A87F6,#2864DF);box-shadow:0 8px 20px rgba(47,111,235,.36)}
+  .btn-icon{width:34px;height:34px;padding:0;justify-content:center;border-radius:10px}
+  .badge{
+    min-width:20px;height:18px;padding:0 6px;border-radius:9px;display:inline-grid;place-items:center;
+    font-size:10.5px;font-weight:600;background:var(--surface-3);color:var(--ink-2);
+  }
+  .field{
+    height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);
+    display:flex;align-items:center;gap:8px;padding:0 11px;font-size:12px;color:var(--ink-3);
+    transition:border-color .16s,background .16s,box-shadow .16s;
+  }
+  .field:hover{border-color:var(--line-strong);background:#fff}
+  .field .glyph{font-size:12.5px;color:var(--ink-4)}
+  .field input{border:0;outline:0;background:transparent;font:inherit;color:var(--ink);width:100%}
+  .field input::placeholder{color:var(--ink-4)}
+  .card{
+    background:var(--surface);border:1px solid var(--line);border-radius:18px;
+    box-shadow:var(--shadow-sm);
+  }
+  .card-head{display:flex;align-items:center;gap:8px}
+  .card-title{font-size:13px;font-weight:600;letter-spacing:.1px}
+  .card-title .glyph{color:var(--ink-4);font-size:13px;margin-right:6px}
+  .card-meta{font-size:11px;color:var(--ink-3)}
+  .spacer{margin-left:auto}
+
+  /* ============ 看板 ============ */
+  .board-toolbar{display:flex;align-items:center;gap:8px;flex:none;margin-bottom:12px;flex-wrap:wrap}
+  .board-toolbar .field{width:218px}
+  .filter-pill{padding-right:9px}
+  .filter-pill .glyph.chev{font-size:9px;margin-left:auto;color:var(--ink-4)}
+  .urgent-strip{
+    display:flex;align-items:center;gap:10px;flex:none;margin-bottom:10px;
+    padding:7px 12px;border-radius:12px;background:var(--danger-soft);border:1px solid rgba(220,76,86,.16);
+    font-size:11.5px;color:var(--danger);
+  }
+  .urgent-strip .dot{width:16px;height:16px;border-radius:50%;background:rgba(220,76,86,.16);display:grid;place-items:center;font-size:10px;font-weight:700}
+  .urgent-chip{background:#fff;border:1px solid rgba(220,76,86,.2);border-radius:9px;padding:3px 9px;font-size:11px;color:var(--ink-2);font-weight:500}
+  .urgent-chip b{color:var(--danger);font-weight:600;margin-left:6px}
+
+  .stage-row{
+    display:grid;grid-template-columns:132px repeat(3,minmax(0,1fr));gap:10px;flex:none;
+    padding:0 10px 8px 8px;align-items:center;
+  }
+  .stage-row .group-cap{font-size:10.5px;color:var(--ink-4);letter-spacing:1px;padding-left:8px;font-weight:600}
+  .stage-head{display:flex;align-items:center;gap:8px;padding:0 4px;min-width:0}
+  .stage-dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 3px rgba(16,24,40,.045);flex:none}
+  .stage-head b{font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage-head .badge{margin-left:auto;background:rgba(255,255,255,.8);border:1px solid var(--line)}
+
+  .board-scroll{flex:1;min-height:0;overflow:auto;padding:2px 6px 4px 0;scrollbar-width:thin;scrollbar-color:#C9D4E3 transparent}
+  .lane{
+    border-radius:18px;border:1px solid var(--line);padding:10px;
+    display:grid;grid-template-columns:122px repeat(3,minmax(0,1fr));gap:10px;
+    margin-bottom:12px;position:relative;
+    background:linear-gradient(180deg, rgba(255,255,255,.9), rgba(250,252,255,.86));
+    box-shadow:0 1px 2px rgba(16,24,40,.03);
+  }
+  .lane.tint-a{background:linear-gradient(180deg, rgba(239,245,255,.92), rgba(248,251,255,.86));border-color:#DCE7FA}
+  .lane.tint-b{background:linear-gradient(180deg, rgba(238,248,244,.9), rgba(248,251,250,.86));border-color:#D9EBE3}
+  .lane-info{display:flex;flex-direction:column;padding:6px 4px 4px 6px;min-width:0}
+  .lane-info h3{margin:0;font-size:13px;font-weight:600;line-height:1.3}
+  .lane-info p{margin:5px 0 0;font-size:11px;color:var(--ink-3)}
+  .lane-bar{height:4px;border-radius:2px;background:rgba(16,24,40,.07);margin-top:9px;overflow:hidden}
+  .lane-bar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#5D92F8,var(--accent));box-shadow:0 0 8px rgba(47,111,235,.35)}
+  .lane-badge{margin-top:auto;display:inline-flex;align-self:flex-start;font-size:10.5px;color:var(--ink-3);background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:7px;padding:2px 7px}
+  .cell{
+    background:rgba(247,249,252,.78);border:1px solid rgba(225,232,242,.85);border-radius:14px;
+    padding:8px;display:flex;flex-direction:column;min-height:188px;min-width:0;
+    transition:background .18s var(--ease),border-color .18s var(--ease);
+  }
+  .cell:hover{background:rgba(250,251,254,.95);border-color:#D7E1EE}
+  .cell-cards{flex:1;display:flex;flex-direction:column;gap:8px;justify-content:space-evenly}
+  .task-card{
+    position:relative;background:#fff;border:1px solid var(--line);border-radius:13px;padding:11px 12px 10px;
+    box-shadow:0 1px 2px rgba(16,24,40,.035);cursor:pointer;min-width:0;
+    transition:transform .18s var(--ease),box-shadow .18s var(--ease),border-color .18s var(--ease);
+  }
+  .task-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);border-color:var(--accent-line)}
+  .task-card.tint{background:linear-gradient(160deg,#F4F8FF,#EDF4FF);border-color:#C9DCF9}
+  .task-card.tint:hover{border-color:#9EBFF4}
+  .task-card.warm{background:linear-gradient(160deg,#FFF8EE,#FFF3E3);border-color:#F3DEC0}
+  .task-top{display:flex;align-items:flex-start;gap:8px}
+  .task-title{font-size:13px;font-weight:600;line-height:1.45;flex:1;min-width:0}
+  .task-top .glyph.check{font-size:11px;color:var(--success);margin-top:3px}
+  .prio{font-size:10px;font-weight:600;padding:2px 7px;border-radius:7px;flex:none;line-height:1.4}
+  .prio.urgent{color:var(--danger);background:var(--danger-soft)}
+  .prio.normal{color:var(--ink-3);background:var(--surface-3)}
+  .prio.high{color:var(--warning);background:var(--warning-soft)}
+  .task-dates{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:11px;color:var(--ink-3);flex-wrap:wrap}
+  .task-dates .glyph{font-size:11px;color:var(--ink-4)}
+  .due-chip{margin-left:auto;font-size:10px;font-weight:600;border-radius:6px;padding:1px 6px}
+  .due-chip.soon{color:var(--warning);background:var(--warning-soft)}
+  .due-chip.over{color:var(--danger);background:var(--danger-soft)}
+  .due-chip.calm{color:var(--ink-3);background:var(--surface-2);border:1px solid var(--line)}
+  .task-people{display:flex;align-items:center;margin-top:8px;gap:6px}
+  .avatar{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700;flex:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+  .avatar.lg{width:26px;height:26px;font-size:11px}
+  .avatar.blue{background:linear-gradient(140deg,#5B93F5,#2F6FEB)}
+  .avatar.green{background:linear-gradient(140deg,#45B893,#14855F)}
+  .avatar.violet{background:linear-gradient(140deg,#9B85F2,#7357E8)}
+  .avatar.amber{background:linear-gradient(140deg,#EFB262,#D98324)}
+  .avatar.coral{background:linear-gradient(140deg,#F08B92,#DC4C56)}
+  .task-people span{font-size:11.5px;color:var(--ink-2)}
+  .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+  .tag{font-size:10px;font-weight:500;padding:2px 7px;border-radius:6px;background:var(--surface-3);color:var(--ink-2)}
+  .tag.a{background:var(--accent-soft);color:var(--accent-ink)}
+  .tag.g{background:var(--success-soft);color:var(--success)}
+  .tag.v{background:#F1EEFD;color:#5B41C7}
+  .task-progress{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .pbar{flex:1;height:4px;border-radius:2px;background:rgba(16,24,40,.07);overflow:hidden}
+  .pbar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#5B93F5,var(--accent))}
+  .pbar i.done{background:linear-gradient(90deg,#3FB58D,var(--success))}
+  .task-progress b{font-size:10.5px;font-weight:600;color:var(--accent-ink);min-width:28px;text-align:right}
+  .task-progress b.done{color:var(--success)}
+  .task-reason{display:flex;gap:5px;font-size:10.5px;color:var(--warning);margin-top:7px}
+  .add-task{
+    margin-top:8px;height:28px;width:100%;border-radius:9px;border:1px dashed var(--line-strong);
+    background:transparent;color:var(--ink-3);font-size:11px;display:flex;align-items:center;justify-content:center;gap:5px;
+    cursor:pointer;transition:background .16s,color .16s,border-color .16s;flex:none;
+  }
+  .add-task:hover{background:#fff;color:var(--accent-ink);border-color:var(--accent-line)}
+  .empty-hint{flex:1;display:grid;place-items:center;color:var(--ink-4);font-size:11px;border:1px dashed rgba(214,223,236,.9);border-radius:10px;min-height:96px;text-align:center;padding:10px}
+
+  /* ============ 统计 ============ */
+  .stats-scroll{flex:1;min-height:0;overflow:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#C9D4E3 transparent}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+  .stat-card{padding:15px 16px;display:flex;align-items:center;gap:12px;border-radius:16px;position:relative;overflow:hidden}
+  .stat-card::after{content:"";position:absolute;right:-26px;top:-32px;width:92px;height:92px;border-radius:50%;background:var(--tint-bg);opacity:.55;pointer-events:none}
+  .stat-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:17px;flex:none;background:var(--tint-bg);color:var(--tint);position:relative;z-index:1}
+  .stat-body{position:relative;z-index:1;min-width:0}
+  .stat-label{font-size:11.5px;color:var(--ink-3)}
+  .stat-num{font-size:29px;font-weight:700;line-height:1.15;margin-top:3px;letter-spacing:-.5px;color:var(--ink)}
+  .stat-num small{font-size:13px;font-weight:600;margin-left:2px;color:var(--tint)}
+  .stat-card.blue{--tint:#2F6FEB;--tint-bg:#EAF1FE}
+  .stat-card.green{--tint:#14855F;--tint-bg:#E7F5EF}
+  .stat-card.amber{--tint:#B26B00;--tint-bg:#FBF2E5}
+  .stat-card.violet{--tint:#5B54D6;--tint-bg:#EFEEFD}
+  .stat-card.green .stat-num,.stat-card.amber .stat-num{color:var(--tint)}
+  .stat-card.violet .stat-num{color:var(--tint)}
+  .stats-card{padding:16px 18px;border-radius:18px}
+  .cal-layout{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:18px}
+  .cal-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .cal-month{font-size:15px;font-weight:600;letter-spacing:.2px}
+  .cal-summary{font-size:11px;color:var(--accent-ink);background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:8px;padding:3px 8px;font-weight:500}
+  .cal-nav{margin-left:auto;display:flex;align-items:center;gap:5px}
+  .cal-nav .btn{height:29px;padding:0 10px;border-radius:8px;font-size:11px}
+  .cal-nav .btn-icon{width:29px}
+  .weekdays{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px}
+  .weekdays span{text-align:center;font-size:10.5px;color:var(--ink-4);padding:4px 0}
+  .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .day{
+    position:relative;height:52px;border-radius:12px;border:1px solid transparent;background:transparent;
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:var(--ink-2);
+    cursor:pointer;transition:background .15s,transform .12s,border-color .15s;
+  }
+  .day:hover{background:var(--surface-2);border-color:var(--line)}
+  .day.dim{color:var(--ink-4);opacity:.55}
+  .day.has::before{content:"";position:absolute;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);border:1px solid var(--accent-line);z-index:0}
+  .day span{position:relative;z-index:1}
+  .day .cnt{
+    position:absolute;right:5px;bottom:4px;z-index:2;min-width:15px;height:15px;padding:0 4px;border-radius:8px;
+    background:var(--accent);color:#fff;font-size:9px;font-weight:600;display:grid;place-items:center;
+  }
+  .day.today span{color:var(--accent-ink);font-weight:700}
+  .day.today::after{content:"";position:absolute;bottom:6px;width:4px;height:4px;border-radius:50%;background:var(--accent);z-index:1}
+  .day.selected{background:linear-gradient(180deg,#417FF4,var(--accent));border-color:transparent;box-shadow:0 8px 18px rgba(47,111,235,.28)}
+  .day.selected span{color:#fff;font-weight:700}
+  .day.selected::before{display:none}
+  .day.selected .cnt{background:#fff;color:var(--accent-ink);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+  .day.selected::after{display:none}
+  .agenda{
+    border-left:1px solid var(--line);padding-left:18px;display:flex;flex-direction:column;min-height:0;
+  }
+  .agenda-title{font-size:13px;font-weight:600}
+  .agenda-sub{font-size:11px;color:var(--ink-3);margin-top:3px}
+  .agenda-list{margin-top:12px;display:flex;flex-direction:column;gap:7px;overflow:auto}
+  .agenda-item{
+    display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:11px;border:1px solid var(--line);
+    background:var(--surface-2);cursor:pointer;transition:background .16s,transform .16s,border-color .16s,box-shadow .16s;
+  }
+  .agenda-item:hover{background:#fff;transform:translateX(2px);border-color:var(--accent-line);box-shadow:var(--shadow-sm)}
+  .agenda-item .dot{width:7px;height:7px;border-radius:50%;flex:none}
+  .agenda-item .t{font-size:12px;font-weight:500;line-height:1.4}
+  .agenda-item .m{font-size:10.5px;color:var(--ink-3);margin-top:2px}
+  .agenda-item time{margin-left:auto;font-size:10.5px;color:var(--ink-4);font-variant-numeric:tabular-nums}
+  .stats-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .week-bars{display:grid;grid-template-columns:repeat(7,1fr);align-items:end;height:112px;margin-top:14px;gap:6px}
+  .wb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .wb b{font-size:10.5px;color:var(--ink-3);font-weight:600;margin-bottom:4px}
+  .wb .bar{width:20px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#63A0FF,#3B77EE);min-height:5px;box-shadow:0 4px 10px rgba(47,111,235,.18);transition:filter .15s,transform .15s}
+  .wb:hover .bar{filter:brightness(1.06);transform:scaleX(1.12)}
+  .wb .bar.zero{background:var(--surface-3);box-shadow:none}
+  .wb span{font-size:10.5px;color:var(--ink-4);margin-top:6px}
+  .lane-stat{display:flex;align-items:center;gap:9px;margin-top:13px}
+  .lane-stat .name{font-size:12px;min-width:60px}
+  .lane-stat .pbar{height:5px}
+  .lane-stat .val{font-size:11px;color:var(--ink-3);min-width:88px;text-align:right;font-variant-numeric:tabular-nums}
+  .prio-stat{display:grid;grid-template-columns:38px 1fr 42px;gap:9px;align-items:center;margin-top:13px;font-size:11.5px}
+  .prio-stat .pbar{height:6px}
+  .due-item{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+  .due-item:last-child{border-bottom:0}
+  .due-item .t{font-size:12px}
+  .due-item .m{font-size:10.5px;color:var(--ink-3);margin-top:2px}
+  .due-item time{margin-left:auto;font-size:11px;font-weight:600}
+
+  /* ============ 物品柜 ============ */
+  .items-layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;flex:1;min-height:0}
+  .cabinet-panel{padding:10px;display:flex;flex-direction:column;border-radius:16px;min-height:0}
+  .cab-all{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent-ink);cursor:pointer}
+  .cab-cap{font-size:10.5px;letter-spacing:1px;color:var(--ink-4);margin:14px 8px 6px;font-weight:600}
+  .cab-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;font-size:12px;color:var(--ink-2);cursor:pointer;transition:background .15s}
+  .cab-item:hover{background:var(--surface-2)}
+  .cab-item .cd{width:8px;height:8px;border-radius:50%;flex:none}
+  .cab-item .n{margin-left:auto;font-size:10.5px;color:var(--ink-3)}
+  .items-main{display:flex;flex-direction:column;min-height:0}
+  .items-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .items-head h2{font-size:18px;font-weight:700;margin:0}
+  .items-head .cnt{font-size:11px;color:var(--ink-3);background:var(--surface-3);border-radius:8px;padding:2px 7px}
+  .items-head .btn{height:30px;font-size:11.5px}
+  .item-add-row{display:grid;grid-template-columns:1.2fr 1.4fr .55fr auto;gap:8px;margin-bottom:10px}
+  .item-add-row .field{background:#fff}
+  .item-list{padding:4px 6px;flex:1;min-height:0;overflow:auto}
+  .item-row{display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:12px;transition:background .15s}
+  .item-row:hover{background:var(--surface-2)}
+  .item-row + .item-row{border-top:1px solid var(--line)}
+  .item-thumb{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--surface-3);color:var(--ink-3);font-size:16px;flex:none}
+  .item-title{font-size:12.5px;font-weight:600}
+  .item-sub{font-size:11px;color:var(--ink-3);margin-top:3px}
+  .item-qty{font-size:11px;font-weight:600;color:var(--accent-ink);background:var(--accent-soft);padding:2px 7px;border-radius:6px;margin-left:6px}
+  .item-row time{margin-left:auto;font-size:11px;color:var(--ink-4)}
+  .item-actions{display:flex;gap:2px}
+
+  /* ============ 设置 ============ */
+  .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;overflow:auto;padding-right:6px}
+  .set-card{padding:15px 16px}
+  .set-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:12px}
+  .set-title .glyph{color:var(--ink-4);font-size:13px}
+  .set-row{display:flex;align-items:center;gap:12px;padding:9px 0}
+  .set-row + .set-row{border-top:1px solid var(--line)}
+  .set-row .label{font-size:12.5px}
+  .set-row .hint{font-size:11px;color:var(--ink-3);margin-top:2px;line-height:1.5}
+  .switch{width:38px;height:21px;border-radius:11px;background:var(--accent);position:relative;flex:none;margin-left:auto;box-shadow:inset 0 0 0 1px rgba(16,24,40,.05);transition:background .18s}
+  .switch i{position:absolute;top:2px;right:2px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(16,24,40,.22)}
+  .switch.off{background:#DCE3ED}
+  .switch.off i{right:auto;left:2px}
+  .swatches{display:flex;flex-wrap:wrap;gap:9px;margin-top:9px}
+  .swatch{width:24px;height:24px;border-radius:50%;position:relative;cursor:pointer;border:0;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 1px 3px rgba(16,24,40,.16);transition:transform .15s}
+  .swatch:hover{transform:scale(1.1)}
+  .swatch.on::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
+  .swatch.on{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--accent)}
+  .soft-pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2)}
+  .soft-pill i{width:7px;height:7px;border-radius:50%}
+  .path-box{font-size:11px;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-family:Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .about-hero{display:flex;align-items:center;gap:12px}
+  .about-hero .brand-logo{width:44px;height:44px;border-radius:13px}
+  .about-hero b{font-size:14px}
+  .about-hero p{margin:3px 0 0;font-size:11px;color:var(--ink-3)}
+
+  /* ============ 任务详情浮层 ============ */
+  .detail-layer{
+    position:absolute;inset:30px 40px 30px 40px;z-index:8;display:none;
+    background:var(--canvas);border-radius:20px;border:1px solid rgba(255,255,255,.9);
+    box-shadow:var(--shadow-lg), 0 0 0 1px rgba(16,24,40,.08);overflow:hidden;
+  }
+  .detail-layer.open{display:flex;flex-direction:column;animation:detailIn .28s var(--ease)}
+  @keyframes detailIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+  .detail-head{display:flex;align-items:flex-start;gap:14px;padding:18px 22px 12px;flex:none}
+  .crumbs{font-size:11px;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+  .crumbs .glyph{font-size:9px;color:var(--ink-4)}
+  .detail-title{font-size:23px;font-weight:700;margin:9px 0 0;letter-spacing:-.2px;line-height:1.25}
+  .detail-chips{display:flex;align-items:center;gap:7px;margin-top:10px;flex-wrap:wrap}
+  .chip{height:26px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border-radius:9px;font-size:11px;font-weight:600;border:1px solid transparent}
+  .chip .glyph{font-size:10.5px}
+  .chip.stage{background:var(--success-soft);color:var(--success);border-color:rgba(20,133,95,.18)}
+  .chip.urgent{background:var(--danger-soft);color:var(--danger);border-color:rgba(220,76,86,.18)}
+  .chip.high{background:var(--warning-soft);color:var(--warning);border-color:rgba(178,107,0,.18)}
+  .chip.created{background:rgba(255,255,255,.6);color:var(--ink-3);font-weight:500;border-color:var(--line)}
+  .detail-head .spacer{flex:1}
+  .detail-progress{display:flex;align-items:center;gap:12px;padding-top:4px}
+  .detail-progress .ring{width:48px;height:48px}
+  .detail-progress b{font-size:16px;font-weight:700;color:var(--accent-ink)}
+  .detail-progress span{display:block;font-size:10.5px;color:var(--ink-3);margin-top:2px}
+  .detail-close{width:32px;height:32px;border:0;border-radius:10px;background:rgba(255,255,255,.65);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;font-size:12px}
+  .detail-close:hover{background:#fff;color:var(--ink)}
+  .detail-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:14px;padding:0 22px 10px}
+  .editor-card{border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+  .editor-toolbar{
+    display:flex;align-items:center;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);
+    background:rgba(255,255,255,.94);flex:none;flex-wrap:wrap;
+  }
+  .ed-btn{width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--ink-2);display:grid;place-items:center;font-size:12px;cursor:pointer;transition:background .14s,color .14s}
+  .ed-btn:hover{background:var(--surface-3);color:var(--ink)}
+  .ed-btn.on{background:var(--accent-soft);color:var(--accent-ink)}
+  .ed-sep{width:1px;height:18px;background:var(--line);margin:0 4px}
+  .ed-combo{height:28px;padding:0 7px;border-radius:8px;display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-2);cursor:pointer}
+  .ed-combo:hover{background:var(--surface-3)}
+  .ed-combo .glyph{font-size:9px;color:var(--ink-4)}
+  .editor-body{flex:1;min-height:0;padding:18px 20px;font-size:12.5px;line-height:1.95;color:var(--ink);overflow:auto}
+  .editor-body p{margin:0 0 10px}
+  .editor-body .placeholder{color:var(--ink-4)}
+  .editor-body h4{font-size:13px;margin:14px 0 6px}
+  .editor-body ul{margin:4px 0 10px;padding-left:18px}
+  .editor-foot{border-top:1px solid var(--line);height:32px;display:flex;align-items:center;padding:0 14px;font-size:10.5px;color:var(--ink-4);flex:none}
+  .side-info{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0}
+  .info-card{padding:12px 13px;border-radius:14px}
+  .info-card h5{margin:0 0 9px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px;color:var(--ink-2)}
+  .info-card h5 .glyph{font-size:12px;color:var(--ink-4)}
+  .info-row{display:flex;align-items:center;gap:8px;height:32px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);padding:0 9px;font-size:11.5px;color:var(--ink-3);margin-bottom:6px}
+  .info-row .glyph{font-size:11px;color:var(--ink-4)}
+  .info-row .val{margin-left:auto;color:var(--ink-4)}
+  .info-row.set .val{color:var(--ink-2)}
+  .people-line{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-3);padding:3px 0}
+  .tag-add{font-size:11px;color:var(--ink-4);border:1px dashed var(--line-strong);border-radius:8px;padding:5px 8px;text-align:center}
+  .color-wall{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+  .c-dot{width:19px;height:19px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);position:relative}
+  .c-dot.on{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--accent)}
+  .detail-foot{flex:none;display:flex;align-items:center;gap:10px;padding:10px 22px 14px}
+  .danger-link{height:32px;border:0;background:transparent;color:var(--danger);font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:0 8px;border-radius:9px}
+  .danger-link:hover{background:var(--danger-soft)}
+  .autosave{margin-left:auto;font-size:11px;color:var(--ink-4);display:flex;align-items:center;gap:6px}
+  .autosave i{width:6px;height:6px;border-radius:50%;background:var(--success)}
+
+  /* ============ 边条 ============ */
+  .edge-bar{
+    position:absolute;right:14px;top:50%;transform:translateY(-50%);z-index:7;
+    width:54px;padding:8px 6px;border-radius:27px;
+    background:linear-gradient(180deg, rgba(255,255,255,.92), rgba(246,249,254,.84));
+    border:1px solid rgba(255,255,255,.95);box-shadow:0 18px 46px rgba(16,24,40,.20), 0 0 0 1px rgba(16,24,40,.05);
+    display:flex;flex-direction:column;align-items:center;gap:6px;backdrop-filter:blur(20px) saturate(1.3);
+  }
+  .edge-logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#4B86F4,var(--accent));display:grid;place-items:center;color:#fff;font-size:15px;font-weight:700;box-shadow:0 6px 14px rgba(47,111,235,.32);margin-bottom:2px}
+  .edge-sep{width:24px;height:1px;background:var(--line);margin:1px 0}
+  .edge-stat{width:40px;padding:5px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;line-height:1.1;cursor:pointer;transition:transform .15s var(--ease),background .15s}
+  .edge-stat:hover{transform:scale(1.05)}
+  .edge-stat small{font-size:9px;color:var(--ink-3);transform:scale(.92)}
+  .edge-stat b{font-size:13px;font-weight:700;margin-top:2px}
+  .edge-stat.blue{background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-ink)}
+  .edge-stat.blue small{color:var(--accent-ink);opacity:.72}
+  .edge-stat.amber{background:var(--warning-soft);border:1px solid rgba(178,107,0,.18);color:var(--warning)}
+  .edge-stat.amber small{color:var(--warning);opacity:.75}
+  .edge-btn{width:34px;height:34px;border:0;border-radius:12px;background:transparent;color:var(--ink-3);display:grid;place-items:center;font-size:13px;cursor:pointer;transition:background .15s,color .15s}
+  .edge-btn:hover{background:rgba(16,24,40,.055);color:var(--ink)}
+  .edge-add{width:38px;height:38px;border-radius:50%;background:linear-gradient(180deg,#3F7DF3,var(--accent));color:#fff;display:grid;place-items:center;font-size:15px;box-shadow:0 8px 18px rgba(47,111,235,.35);cursor:pointer;margin-top:2px;border:0;transition:transform .15s var(--ease),box-shadow .15s}
+  .edge-add:hover{transform:scale(1.06);box-shadow:0 10px 22px rgba(47,111,235,.44)}
+
+  /* ============ 进展小窗（浮层） ============ */
+  .progress-layer{
+    position:absolute;right:42px;bottom:38px;width:360px;height:420px;z-index:9;display:none;
+    border-radius:18px;background:rgba(252,253,255,.96);border:1px solid rgba(255,255,255,.95);
+    box-shadow:var(--shadow-lg),0 0 0 1px rgba(16,24,40,.07);overflow:hidden;
+    flex-direction:column;backdrop-filter:blur(20px);
+  }
+  .progress-layer.open{display:flex;animation:detailIn .26s var(--ease)}
+  .pl-head{display:flex;align-items:center;gap:9px;padding:14px 14px 10px;cursor:move}
+  .pl-ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-ink);font-size:13px}
+  .pl-head b{font-size:13.5px;font-weight:600;display:block}
+  .pl-head small{font-size:10.5px;color:var(--ink-3);display:block;margin-top:2px}
+  .pl-close{margin-left:auto;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--ink-3);cursor:pointer}
+  .pl-close:hover{background:var(--surface-3)}
+  .pl-input{display:flex;gap:8px;padding:0 14px 10px}
+  .pl-input .field{flex:1;height:36px;background:#fff}
+  .pl-input .btn{height:36px}
+  .pl-hint{font-size:10px;color:var(--ink-4);padding:0 14px 8px 44px}
+  .pl-list{flex:1;overflow:auto;padding:6px 14px 14px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(247,249,252,.6),rgba(247,249,252,.25))}
+  .pl-day{font-size:10.5px;font-weight:600;color:var(--ink-4);margin:2px 0}
+  .pl-item{display:flex;gap:9px;align-items:flex-start}
+  .pl-item .who{width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;font-size:10px;font-weight:700;flex:none}
+  .pl-bubble{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:12px;line-height:1.6;box-shadow:0 1px 2px rgba(16,24,40,.03)}
+  .pl-bubble small{display:block;color:var(--ink-4);font-size:10px;margin-top:4px}
+
+  /* ============ 响应式（设计稿需通过 820 宽度） ============ */
+  @media (max-width:1080px){
+    body{padding:10px}
+    .app{grid-template-columns:64px minmax(0,1fr);height:calc(100vh - 20px);border-radius:18px}
+    .sidebar{padding:14px 8px 10px;align-items:center}
+    .brand{padding:0;justify-content:center}
+    .brand > div:not(.brand-logo),.drag-grip,.stage-summary,.nav-caption,.nav-item span:not(.glyph),.side-progress{display:none}
+    .nav{margin-top:16px;width:100%;align-items:center}
+    .nav-item{width:40px;height:40px;padding:0;justify-content:center}
+    .nav-item.active::before{display:none}
+    .nav-count{position:absolute;top:2px;right:0;min-width:16px;height:14px;font-size:8.5px;padding:0 3px}
+    .view-wrap{padding:4px 14px 14px}
+    .topbar{padding:0 8px 0 16px}
+    .stage-row{grid-template-columns:104px repeat(3,minmax(0,1fr));min-width:0;gap:8px;padding:0 6px 8px 4px}
+    .lane{grid-template-columns:104px repeat(3,minmax(0,1fr));min-width:0;gap:8px;padding:8px}
+    .board-scroll{overflow-x:hidden}
+    .lane-info h3{font-size:12px}
+    .lane-info p{font-size:10.5px}
+    .task-card{padding:10px}
+    .cell{padding:6px}
+    .stats-two,.settings-grid{grid-template-columns:1fr}
+    .cal-layout{grid-template-columns:1fr}
+    .agenda{border-left:0;border-top:1px solid var(--line);padding-left:0;padding-top:14px}
+    .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .items-layout{grid-template-columns:1fr}
+    .cabinet-panel{display:none}
+    .item-add-row{grid-template-columns:1fr 1fr}
+    .detail-layer{inset:12px}
+    .detail-body{grid-template-columns:1fr}
+    .side-info{display:none}
+    .edge-bar{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo"><img src="../src/Buoy.App/Assets/Buoy-64.png" alt="浮标" /></div>
+      <div>
+        <div class="brand-title">浮标</div>
+        <div class="brand-sub">工作看板</div>
+      </div>
+      <div class="drag-grip" title="拖动移动窗口"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="stage-summary">2 个分组 · 3 条泳道<br/>数据保存在本机</div>
+    <div class="nav-caption">工作区</div>
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="board"><span class="glyph">&#xE8A9;</span><span>任务看板</span></button>
+      <button class="nav-item" data-view="people"><span class="glyph">&#xE77B;</span><span>人物卡</span><em class="nav-count" style="font-style:normal">4</em></button>
+      <button class="nav-item" data-view="items"><span class="glyph">&#xE8F1;</span><span>物品柜</span><em class="nav-count" style="font-style:normal">12</em></button>
+      <button class="nav-item" data-view="plugins"><span class="glyph">&#xEA86;</span><span>插件</span><em class="nav-count" style="font-style:normal">3</em></button>
+      <button class="nav-item" data-view="stats"><span class="glyph">&#xE9D2;</span><span>统计</span></button>
+      <button class="nav-item" data-view="archive"><span class="glyph">&#xE7B8;</span><span>归档</span><em class="nav-count" style="font-style:normal">3</em></button>
+      <button class="nav-item" data-view="records"><span class="glyph">&#xE81C;</span><span>记录</span></button>
+      <button class="nav-item" data-view="settings"><span class="glyph">&#xE713;</span><span>设置</span></button>
+    </nav>
+    <div class="side-progress" title="查看统计">
+      <div class="side-progress-top">
+        <div class="side-progress-title">今日总进度</div>
+        <div class="side-progress-open">未完成 11</div>
+      </div>
+      <div class="ring-wrap">
+        <div class="ring">
+          <svg width="52" height="52"><circle cx="26" cy="26" r="21" fill="none" stroke="#E4EAF3" stroke-width="4"/><circle cx="26" cy="26" r="21" fill="none" stroke="url(#ringGrad)" stroke-width="4" stroke-linecap="round" stroke-dasharray="132" stroke-dashoffset="61"/><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#649CFF"/><stop offset="1" stop-color="#2F6FEB"/></linearGradient></defs></svg>
+          <div class="ring-pct">54%</div>
+        </div>
+        <div class="side-progress-desc"><b>稳步推进中</b>完成 13 项 · 共 24 项</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="page-heading">
+        <h1 id="pageTitle">任务看板</h1>
+        <span id="pageSub">2 个分组 · 3 条泳道 · 数据保存在本机</span>
+      </div>
+      <div class="win-controls">
+        <button class="win-btn" title="最小化"><span class="glyph">&#xE921;</span></button>
+        <button class="win-btn" title="最大化"><span class="glyph">&#xE922;</span></button>
+        <button class="win-btn close" title="关闭"><span class="glyph">&#xE8BB;</span></button>
+      </div>
+    </header>
+
+    <div class="view-wrap" id="viewWrap">
+      <!-- ============ 看板 ============ -->
+      <section class="view active" data-view="board">
+        <div class="board-toolbar">
+          <label class="field"><span class="glyph">&#xE721;</span><input placeholder="筛选任务…" /></label>
+          <button class="btn btn-soft filter-pill">全部优先级 <span class="glyph chev">&#xE70D;</span></button>
+          <button class="btn btn-soft filter-pill">全部负责人 <span class="glyph chev">&#xE70D;</span></button>
+          <button class="btn btn-soft filter-pill">全部时间 <span class="glyph chev">&#xE70D;</span></button>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost"><span class="glyph">&#xE7B8;</span>归档已完成 <span class="badge">0</span></button>
+          <button class="btn btn-soft">管理泳道</button>
+          <button class="btn btn-soft btn-icon" title="操作提示"><span class="glyph">&#xE897;</span></button>
+        </div>
+
+        <div class="stage-row">
+          <span class="group-cap">分组</span>
+          <div class="stage-head"><span class="stage-dot" style="background:#8B95A7"></span><b>待办</b><span class="badge">2</span></div>
+          <div class="stage-head"><span class="stage-dot" style="background:#2F6FEB"></span><b>进行中</b><span class="badge">3</span></div>
+          <div class="stage-head"><span class="stage-dot" style="background:#14855F"></span><b>已完成</b><span class="badge">1</span></div>
+        </div>
+
+        <div class="board-scroll">
+          <div class="lane tint-a">
+            <div class="lane-info">
+              <h3>默认泳道</h3>
+              <p>5 项任务 · 46.8%</p>
+              <div class="lane-bar"><i style="width:47%"></i></div>
+              <span class="lane-badge">优先级：普通</span>
+            </div>
+            <div class="cell">
+              <div class="cell-cards">
+                <article class="task-card" data-detail="open">
+                  <div class="task-top">
+                    <div class="task-title">整理下周迭代计划</div>
+                    <span class="prio normal">普通</span>
+                  </div>
+                  <div class="task-dates"><span class="glyph">&#xE787;</span>12-18 截止<span class="due-chip calm">3 天后</span></div>
+                  <div class="task-people"><span class="avatar blue">陈</span><span>陈曦</span></div>
+                  <div class="tags"><span class="tag a">计划</span><span class="tag">本周</span></div>
+                </article>
+                <article class="task-card" data-detail="open">
+                  <div class="task-top">
+                    <div class="task-title">补齐接口字段对照表</div>
+                    <span class="prio high">重要</span>
+                  </div>
+                  <div class="task-dates"><span class="glyph">&#xE787;</span>12-17 截止<span class="due-chip soon">明天</span></div>
+                  <div class="task-people"><span class="avatar green">林</span><span>林晓</span></div>
+                  <div class="task-progress"><div class="pbar"><i style="width:20%"></i></div><b>20%</b></div>
+                </article>
+              </div>
+              <button class="add-task"><span class="glyph" style="font-size:10px">&#xE710;</span>添加任务</button>
+            </div>
+            <div class="cell">
+              <div class="cell-cards">
+                <article class="task-card tint" data-detail="open">
+                  <div class="task-top">
+                    <div class="task-title">接口联调与异常回退验证</div>
+                    <span class="prio normal">普通</span>
+                  </div>
+                  <div class="task-dates"><span class="glyph">&#xE787;</span>12-16 截止<span class="due-chip soon">今天</span></div>
+                  <div class="task-people"><span class="avatar blue">陈</span><span>陈曦</span></div>
+                  <div class="tags"><span class="tag g">联调</span><span class="tag a">后端</span></div>
+                  <div class="task-progress"><div class="pbar"><i style="width:68%"></i></div><b>68%</b></div>
+                </article>
+                <article class="task-card" data-detail="open">
+                  <div class="task-top">
+                    <div class="task-title">归档统计口径回归</div>
+                    <span class="prio urgent">紧急</span>
+                  </div>
+                  <div class="task-dates"><span class="glyph">&#xE787;</span>12-16 截止<span class="due-chip over">已逾期 2 小时</span></div>
+                  <div class="task-people"><span class="avatar violet">周</span><span>周舟</span></div>
+                  <div class="task-progress"><div class="pbar"><i style="width:45%"></i></div><b>45%</b></div>
+                </article>
+              </div>
+              <button class="add-task"><span class="glyph" style="font-size:10px">&#xE710;</span>添加任务</button>
+            </div>
+            <div class="cell">
+              <div class="cell-cards">
+                <article class="task-card" data-detail="open">
+                  <div class="task-top"><span class="glyph check">&#xE73E;</span><div class="task-title" style="color:var(--ink-3)">需求评审完成</div><span class="prio normal">普通</span></div>
+                  <div class="task-dates"><span class="glyph">&#xE787;</span>12-15 完成</div>
+                  <div class="task-people"><span class="avatar amber">赵</span><span>赵一</span></div>
+                  <div class="task-progress"><div class="pbar"><i class="done" style="width:100%"></i></div><b class="done">100%</b></div>
+                </article>
+              </div>
+              <button class="add-task"><span class="glyph" style="font-size:10px">&#xE710;</span>添加任务</button>
+            </div>
+          </div>
+
+          <div class="lane tint-b">
+            <div class="lane-info">
+              <h3>研发泳道</h3>
+              <p>4 项任务 · 33.5%</p>
+              <div class="lane-bar"><i style="width:34%"></i></div>
+              <span class="lane-badge">优先级：重要</span>
+            </div>
+            <div class="cell">
+              <div class="cell-cards">
+                <article class="task-card" data-detail="open">
+                  <div class="task-top"><div class="task-title">升级安装包兼容性检查</div><span class="prio high">重要</span></div>
+                  <div class="task-dates"><span class="glyph">&#xE787;</span>12-20 截止<span class="due-chip calm">5 天后</span></div>
+                  <div class="task-people"><span class="avatar coral">吴</span><span>吴桐</span></div>
+                  <div class="task-progress"><div class="pbar"><i style="width:35%"></i></div><b>35%</b></div>
+                </article>
+              </div>
+              <button class="add-task"><span class="glyph" style="font-size:10px">&#xE710;</span>添加任务</button>
+            </div>
+            <div class="cell">
+              <div class="cell-cards">
+                <article class="task-card" data-detail="open">
+                  <div class="task-top"><div class="task-title">主窗口视觉改版</div><span class="prio normal">普通</span></div>
+                  <div class="task-dates"><span class="glyph">&#xE787;</span>12-19 截止<span class="due-chip calm">4 天后</span></div>
+                  <div class="task-people"><span class="avatar blue">陈</span><span>陈曦</span></div>
+                  <div class="tags"><span class="tag v">设计</span><span class="tag a">界面</span></div>
+                  <div class="task-progress"><div class="pbar"><i style="width:72%"></i></div><b>72%</b></div>
+                </article>
+                <article class="task-card warm" data-detail="open">
+                  <div class="task-top"><div class="task-title">任务进展独立窗口</div><span class="prio high">重要</span></div>
+                  <div class="task-dates"><span class="glyph">&#xE787;</span>12-18 截止<span class="due-chip soon">2 天后</span></div>
+                  <div class="task-people"><span class="avatar green">林</span><span>林晓</span></div>
+                  <div class="task-progress"><div class="pbar"><i style="width:50%"></i></div><b>50%</b></div>
+                </article>
+              </div>
+              <button class="add-task"><span class="glyph" style="font-size:10px">&#xE710;</span>添加任务</button>
+            </div>
+            <div class="cell">
+              <div class="empty-hint">拖拽任务卡片到这里<br/>或点击下方添加新任务</div>
+              <button class="add-task"><span class="glyph" style="font-size:10px">&#xE710;</span>添加任务</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 统计 ============ -->
+      <section class="view" data-view="stats">
+        <div class="stats-scroll">
+          <div class="stat-grid">
+            <div class="card stat-card blue"><div class="stat-icon"><span class="glyph">&#xE8A9;</span></div><div class="stat-body"><div class="stat-label">任务总数</div><div class="stat-num">24</div></div></div>
+            <div class="card stat-card green"><div class="stat-icon"><span class="glyph">&#xE73E;</span></div><div class="stat-body"><div class="stat-label">已完成</div><div class="stat-num">13</div></div></div>
+            <div class="card stat-card amber"><div class="stat-icon"><span class="glyph">&#xE81C;</span></div><div class="stat-body"><div class="stat-label">未完成</div><div class="stat-num">11</div></div></div>
+            <div class="card stat-card violet"><div class="stat-icon"><span class="glyph">&#xE9D2;</span></div><div class="stat-body"><div class="stat-label">总进度</div><div class="stat-num">54<small>%</small></div></div></div>
+          </div>
+
+          <div class="card stats-card" style="margin-bottom:12px">
+            <div class="cal-layout">
+              <div>
+                <div class="cal-head">
+                  <span class="cal-month">2026 年 12 月</span>
+                  <span class="cal-summary">本月完成 13 项</span>
+                  <div class="cal-nav">
+                    <button class="btn btn-ghost">今天</button>
+                    <button class="btn btn-ghost btn-icon"><span class="glyph">&#xE76B;</span></button>
+                    <button class="btn btn-ghost btn-icon"><span class="glyph">&#xE76C;</span></button>
+                  </div>
+                </div>
+                <div class="weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+                <div class="days">
+                  <div class="day dim"><span>30</span></div><div class="day"><span>1</span></div><div class="day has"><span>2</span><i class="cnt">1</i></div><div class="day"><span>3</span></div><div class="day"><span>4</span></div><div class="day"><span>5</span></div><div class="day"><span>6</span></div>
+                  <div class="day"><span>7</span></div><div class="day"><span>8</span></div><div class="day has"><span>9</span><i class="cnt">2</i></div><div class="day"><span>10</span></div><div class="day has"><span>11</span><i class="cnt">1</i></div><div class="day"><span>12</span></div><div class="day"><span>13</span></div>
+                  <div class="day has"><span>14</span><i class="cnt">2</i></div><div class="day"><span>15</span></div><div class="day selected"><span>16</span><i class="cnt">3</i></div><div class="day has"><span>17</span><i class="cnt">1</i></div><div class="day"><span>18</span></div><div class="day"><span>19</span></div><div class="day"><span>20</span></div>
+                  <div class="day"><span>21</span></div><div class="day"><span>22</span></div><div class="day"><span>23</span></div><div class="day"><span>24</span></div><div class="day"><span>25</span></div><div class="day"><span>26</span></div><div class="day"><span>27</span></div>
+                  <div class="day"><span>28</span></div><div class="day"><span>29</span></div><div class="day"><span>30</span></div><div class="day"><span>31</span></div><div class="day dim"><span>1</span></div><div class="day dim"><span>2</span></div><div class="day dim"><span>3</span></div>
+                  <div class="day dim"><span>4</span></div><div class="day dim"><span>5</span></div><div class="day dim"><span>6</span></div><div class="day dim"><span>7</span></div><div class="day dim"><span>8</span></div><div class="day dim"><span>9</span></div><div class="day dim"><span>10</span></div>
+                </div>
+              </div>
+              <aside class="agenda">
+                <div class="agenda-title">12 月 16 日 · 周三</div>
+                <div class="agenda-sub">共完成 3 项</div>
+                <div class="agenda-list">
+                  <div class="agenda-item"><span class="dot" style="background:#14855F"></span><div><div class="t">测试报告归档</div><div class="m">默认泳道 · 已完成</div></div><time>21:19</time></div>
+                  <div class="agenda-item"><span class="dot" style="background:#2F6FEB"></span><div><div class="t">接口联调完成</div><div class="m">默认泳道 · 已完成</div></div><time>21:09</time></div>
+                  <div class="agenda-item"><span class="dot" style="background:#7357E8"></span><div><div class="t">主窗口视觉改版</div><div class="m">研发泳道 · 已完成</div></div><time>17:42</time></div>
+                </div>
+              </aside>
+            </div>
+          </div>
+
+          <div class="stats-two">
+            <div class="card stats-card">
+              <div class="card-head"><div class="card-title"><span class="glyph">&#xE9D2;</span>近 7 天完成任务</div><div class="card-meta spacer">近 7 天完成 9 项</div></div>
+              <div class="week-bars">
+                <div class="wb"><b>0</b><div class="bar zero" style="height:5px"></div><span>日</span></div>
+                <div class="wb"><b>1</b><div class="bar" style="height:24px"></div><span>一</span></div>
+                <div class="wb"><b>2</b><div class="bar" style="height:46px"></div><span>二</span></div>
+                <div class="wb"><b>0</b><div class="bar zero" style="height:5px"></div><span>三</span></div>
+                <div class="wb"><b>1</b><div class="bar" style="height:24px"></div><span>四</span></div>
+                <div class="wb"><b>2</b><div class="bar" style="height:46px"></div><span>五</span></div>
+                <div class="wb"><b>3</b><div class="bar" style="height:68px"></div><span>今</span></div>
+              </div>
+            </div>
+            <div class="card stats-card">
+              <div class="card-head"><div class="card-title"><span class="glyph">&#xE8FD;</span>分组进度</div><div class="card-meta spacer">按任务进度平均</div></div>
+              <div class="lane-stat"><span class="name">默认泳道</span><div class="pbar"><i style="width:47%"></i></div><span class="val">5 / 11 项 · 47%</span></div>
+              <div class="lane-stat"><span class="name">研发泳道</span><div class="pbar"><i style="width:34%;background:linear-gradient(90deg,#3FB58D,#14855F)"></i></div><span class="val">3 / 9 项 · 34%</span></div>
+              <div class="lane-stat"><span class="name">后勤泳道</span><div class="pbar"><i style="width:80%;background:linear-gradient(90deg,#B08DF7,#7357E8)"></i></div><span class="val">4 / 4 项 · 80%</span></div>
+            </div>
+          </div>
+
+          <div class="stats-two">
+            <div class="card stats-card">
+              <div class="card-head"><div class="card-title"><span class="glyph">&#xE734;</span>优先级分布</div></div>
+              <div class="prio-stat"><span style="color:var(--danger);font-weight:600">紧急</span><div class="pbar"><i style="width:17%;background:var(--danger)"></i></div><span style="color:var(--ink-3);text-align:right">2 项</span></div>
+              <div class="prio-stat"><span style="color:var(--warning);font-weight:600">重要</span><div class="pbar"><i style="width:33%;background:#D99A45"></i></div><span style="color:var(--ink-3);text-align:right">4 项</span></div>
+              <div class="prio-stat"><span style="color:var(--ink-2);font-weight:600">普通</span><div class="pbar"><i style="width:78%;background:var(--accent)"></i></div><span style="color:var(--ink-3);text-align:right">12 项</span></div>
+            </div>
+            <div class="card stats-card">
+              <div class="card-head"><div class="card-title"><span class="glyph">&#xE787;</span>临期任务</div><div class="card-meta spacer">按截止时间</div></div>
+              <div style="margin-top:6px">
+                <div class="due-item"><span class="dot" style="width:6px;height:6px;border-radius:50%;background:var(--danger)"></span><div><div class="t">归档统计口径回归</div><div class="m">默认泳道 · 进行中</div></div><time style="color:var(--danger)">已逾期</time></div>
+                <div class="due-item"><span class="dot" style="width:6px;height:6px;border-radius:50%;background:var(--warning)"></span><div><div class="t">接口联调与异常回退验证</div><div class="m">默认泳道 · 进行中</div></div><time style="color:var(--warning)">今天</time></div>
+                <div class="due-item"><span class="dot" style="width:6px;height:6px;border-radius:50%;background:var(--ink-4)"></span><div><div class="t">补齐接口字段对照表</div><div class="m">默认泳道 · 待办</div></div><time style="color:var(--ink-3)">明天</time></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 物品柜 ============ -->
+      <section class="view" data-view="items">
+        <div class="items-layout">
+          <aside class="card cabinet-panel">
+            <div class="cab-all"><span class="glyph">&#xE8F1;</span>全部物品<span class="spacer" style="font-size:10.5px">12</span></div>
+            <div class="cab-cap">文件柜 · 3</div>
+            <div class="cab-item" style="background:var(--accent-soft);color:var(--accent-ink);font-weight:600"><span class="cd" style="background:#2F6FEB"></span>工作台<span class="n">6</span></div>
+            <div class="cab-item"><span class="cd" style="background:#7357E8"></span>样品柜<span class="n">4</span></div>
+            <div class="cab-item"><span class="cd" style="background:#D98324"></span>文件柜<span class="n">2</span></div>
+          </aside>
+          <div class="items-main">
+            <div class="items-head">
+              <h2>工作台</h2><span class="cnt">6 件</span>
+              <span class="spacer"></span>
+              <button class="btn btn-ghost">编辑</button>
+              <button class="btn btn-ghost" style="color:var(--danger)">删除文件柜</button>
+            </div>
+            <div class="item-add-row">
+              <label class="field"><input placeholder="添加物品，比如：游标卡尺" /></label>
+              <label class="field"><input placeholder="柜内位置，选填：第 2 层 · 左侧" /></label>
+              <label class="field"><input placeholder="数量" /></label>
+              <button class="btn btn-primary">添加</button>
+            </div>
+            <div class="card item-list">
+              <div class="item-row">
+                <div class="item-thumb"><span class="glyph">&#xE7B8;</span></div>
+                <div><div class="item-title">游标卡尺<span class="item-qty">1 把</span></div><div class="item-sub">柜内位置：第 2 层 · 左侧 · 红色盒子，带深度尺</div></div>
+                <time>11-22 11:20</time>
+                <div class="item-actions"><button class="btn btn-ghost" style="height:28px;font-size:11px">编辑</button><button class="btn btn-ghost" style="height:28px;font-size:11px;color:var(--danger)">删除</button></div>
+              </div>
+              <div class="item-row">
+                <div class="item-thumb" style="background:var(--accent-soft);color:var(--accent-ink)"><span class="glyph">&#xE8F1;</span></div>
+                <div><div class="item-title">M3 螺丝<span class="item-qty">约 200 颗</span></div><div class="item-sub">柜内位置：零件盒 · 蓝 · 含平垫与弹垫</div></div>
+                <time>11-21 15:33</time>
+                <div class="item-actions"><button class="btn btn-ghost" style="height:28px;font-size:11px">编辑</button><button class="btn btn-ghost" style="height:28px;font-size:11px;color:var(--danger)">删除</button></div>
+              </div>
+              <div class="item-row">
+                <div class="item-thumb"><span class="glyph">&#xE7C3;</span></div>
+                <div><div class="item-title">防水胶带<span class="item-qty">3 卷</span></div><div class="item-sub">柜内位置：第 1 层 · 右侧收纳盒</div></div>
+                <time>11-19 09:12</time>
+                <div class="item-actions"><button class="btn btn-ghost" style="height:28px;font-size:11px">编辑</button><button class="btn btn-ghost" style="height:28px;font-size:11px;color:var(--danger)">删除</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 设置 ============ -->
+      <section class="view" data-view="settings">
+        <div class="settings-grid">
+          <div class="card set-card">
+            <div class="set-title"><span class="glyph">&#xE790;</span>外观</div>
+            <div class="set-row" style="display:block">
+              <div style="display:flex"><span class="label">主题色</span><span class="spacer card-meta">#2F6FEB</span></div>
+              <div class="swatches">
+                <button class="swatch on" style="background:#2F6FEB"></button>
+                <button class="swatch" style="background:#0F9B8E"></button>
+                <button class="swatch" style="background:#23945A"></button>
+                <button class="swatch" style="background:#7357E8"></button>
+                <button class="swatch" style="background:#D9497F"></button>
+                <button class="swatch" style="background:#D98324"></button>
+                <button class="swatch" style="background:#E05252"></button>
+                <button class="swatch" style="background:#51607A"></button>
+              </div>
+              <button class="btn btn-ghost" style="height:28px;padding:0 6px;margin-top:8px;color:var(--accent-ink);font-size:11.5px">自定义颜色…</button>
+            </div>
+            <div class="set-row">
+              <div><div class="label">液态玻璃</div><div class="hint">半透明磨砂窗面、斜向高光与细亮边，颜色跟随主题色</div></div>
+              <div class="switch"><i></i></div>
+            </div>
+          </div>
+
+          <div class="card set-card">
+            <div class="set-title"><span class="glyph">&#xE713;</span>通用</div>
+            <div class="set-row"><div><div class="label">开机自动启动</div><div class="hint">登录 Windows 后自动运行</div></div><div class="switch"><i></i></div></div>
+            <div class="set-row"><div><div class="label">变更时提醒记录进展</div><div class="hint">换泳道或拖进度条后弹出输入框，顺手写一句进展；关闭后仍可在任务详情里补记</div></div><div class="switch off"><i></i></div></div>
+            <div class="set-row"><div><div class="label">边条位置</div><div class="hint">拖到屏幕边缘自动吸附，拖到中间自由悬浮，位置会被记住</div></div><span class="soft-pill">贴右侧</span></div>
+            <div class="set-row"><div><div class="label">全局快捷键</div><div class="hint">在任意窗口按下即可打开主界面，点击右侧按键可修改</div></div><span class="soft-pill">Ctrl + Alt + B</span></div>
+          </div>
+
+          <div class="card set-card">
+            <div class="set-title"><span class="glyph">&#xE8FD;</span>看板管理</div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">
+              <span class="soft-pill"><i style="background:#8B95A7"></i>待办</span>
+              <span class="soft-pill"><i style="background:#2F6FEB"></i>进行中</span>
+              <span class="soft-pill"><i style="background:#D98324"></i>待验收</span>
+              <span class="soft-pill"><i style="background:#14855F"></i>已完成</span>
+            </div>
+            <button class="btn btn-soft" style="height:32px;font-size:11.5px">＋ 管理泳道</button>
+            <div class="set-row" style="margin-top:8px"><span class="label" style="color:var(--ink-3)">分组改名</span></div>
+            <div class="set-row"><span class="cd" style="width:8px;height:8px;border-radius:50%;background:#2F6FEB"></span><span class="label">默认泳道</span><span class="spacer"></span><button class="btn btn-ghost" style="height:26px;font-size:11px">改名</button></div>
+          </div>
+
+          <div class="card set-card">
+            <div class="set-title"><span class="glyph">&#xE8B7;</span>数据</div>
+            <div class="path-box" style="margin-bottom:10px">C:\Users\chenximing\AppData\Roaming\Buoy\buoy.db</div>
+            <div style="display:flex;gap:4px"><button class="btn btn-ghost" style="font-size:11.5px;height:30px">导出数据</button><button class="btn btn-ghost" style="font-size:11.5px;height:30px">清理已完成任务</button></div>
+            <div class="set-title" style="margin-top:16px"><span class="glyph">&#xE946;</span>关于</div>
+            <div class="about-hero">
+              <div class="brand-logo"><img src="../src/Buoy.App/Assets/Buoy-64.png" alt="" /></div>
+              <div><b>浮标 Buoy 0.9.0</b><p>本地优先 · 无需联网 · 免安装</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 其它页占位（人物卡 / 插件 / 归档 / 记录） ============ -->
+      <section class="view" data-view="people">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(208px,1fr));gap:12px;overflow:auto;padding-right:6px;align-content:start">
+          <div class="card" style="padding:14px"><div style="display:flex;gap:10px;align-items:center"><span class="avatar lg violet">陈</span><div><div style="font-size:13px;font-weight:600">陈曦</div><div style="font-size:11px;color:var(--ink-3);margin-top:2px">产品设计 · 研发一组</div></div></div><div style="margin-top:10px;font-size:11px;color:var(--ink-3)">负责 6 项 · 参与 4 项</div></div>
+          <div class="card" style="padding:14px"><div style="display:flex;gap:10px;align-items:center"><span class="avatar lg green">林</span><div><div style="font-size:13px;font-weight:600">林晓</div><div style="font-size:11px;color:var(--ink-3);margin-top:2px">后端开发</div></div></div><div style="margin-top:10px;font-size:11px;color:var(--ink-3)">负责 4 项 · 参与 3 项</div></div>
+          <div class="card" style="padding:14px"><div style="display:flex;gap:10px;align-items:center"><span class="avatar lg blue">周</span><div><div style="font-size:13px;font-weight:600">周舟</div><div style="font-size:11px;color:var(--ink-3);margin-top:2px">测试工程师</div></div></div><div style="margin-top:10px;font-size:11px;color:var(--ink-3)">负责 2 项 · 参与 5 项</div></div>
+        </div>
+      </section>
+      <section class="view" data-view="plugins">
+        <div class="card" style="padding:16px;max-width:520px">
+          <div class="card-title" style="margin-bottom:8px">已安装插件</div>
+          <div class="item-row" style="padding:10px 2px"><div class="item-thumb" style="background:var(--accent-soft);color:var(--accent-ink)"><span class="glyph">&#xEA86;</span></div><div><div class="item-title">牛马选餐</div><div class="item-sub">午餐随机推荐 · 已启用</div></div><span class="spacer"></span><span class="soft-pill"><i style="background:#14855F"></i>运行中</span></div>
+          <div class="item-row" style="padding:10px 2px"><div class="item-thumb" style="background:#F1EEFD;color:#5B41C7"><span class="glyph">&#xE7B8;</span></div><div><div class="item-title">快捷备忘</div><div class="item-sub">桌面便签 · 已启用</div></div><span class="spacer"></span><span class="soft-pill"><i style="background:#14855F"></i>运行中</span></div>
+        </div>
+      </section>
+      <section class="view" data-view="archive">
+        <div class="card" style="padding:14px 18px;flex:1;overflow:auto">
+          <div style="font-size:12.5px;font-weight:600;margin-bottom:10px">已归档任务 <span class="badge" style="margin-left:4px">3</span></div>
+          <div class="item-row" style="padding:11px 2px"><span class="avatar blue">测</span><div><div class="item-title">测试报告归档</div><div class="item-sub">默认泳道 · 已完成 · 归档于 2026-12-16</div></div><span class="spacer"></span><button class="btn btn-soft" style="height:30px;font-size:11.5px">恢复</button><button class="btn btn-ghost" style="height:30px;font-size:11.5px;color:var(--danger)">删除</button></div>
+          <div class="item-row" style="padding:11px 2px"><span class="avatar green">需</span><div><div class="item-title">需求评审完成</div><div class="item-sub">默认泳道 · 已完成 · 归档于 2026-12-16</div></div><span class="spacer"></span><button class="btn btn-soft" style="height:30px;font-size:11.5px">恢复</button><button class="btn btn-ghost" style="height:30px;font-size:11.5px;color:var(--danger)">删除</button></div>
+        </div>
+      </section>
+      <section class="view" data-view="records">
+        <div class="card" style="padding:16px 18px;flex:1;overflow:auto">
+          <div class="card-title" style="margin-bottom:12px">今天</div>
+          <div class="agenda-item" style="margin-bottom:8px;background:#fff"><span class="dot" style="background:#2F6FEB"></span><div><div class="t">泳道：待办 → 进行中</div><div class="m">默认泳道 · 接口联调与异常回退验证 · 21:12</div></div></div>
+          <div class="agenda-item" style="background:#fff"><span class="dot" style="background:#14855F"></span><div><div class="t">泳道：进行中 → 已完成</div><div class="m">默认泳道 · 测试报告归档 · 21:19</div></div></div>
+        </div>
+      </section>
+
+      <!-- ============ 任务详情浮层 ============ -->
+      <div class="detail-layer" id="detailLayer">
+        <div class="detail-head">
+          <div>
+            <div class="crumbs"><span class="glyph">&#xE80F;</span>工作台<span class="glyph">&#xE76C;</span>默认泳道<span class="glyph">&#xE76C;</span>任务详情</div>
+            <h2 class="detail-title">接口联调与异常回退验证</h2>
+            <div class="detail-chips">
+              <span class="chip stage"><span class="glyph">&#xE73E;</span>进行中</span>
+              <span class="chip urgent"><span class="glyph">&#xE7BA;</span>紧急</span>
+              <span class="chip high"><span class="glyph">&#xE734;</span>重要</span>
+              <span class="chip created"><span class="glyph">&#xE823;</span>创建于 2026-12-16 09:30</span>
+            </div>
+          </div>
+          <span class="spacer"></span>
+          <div class="detail-progress">
+            <div class="ring">
+              <svg width="48" height="48"><circle cx="24" cy="24" r="19" fill="none" stroke="#E4EAF3" stroke-width="4"/><circle cx="24" cy="24" r="19" fill="none" stroke="#2F6FEB" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="38.2"/></svg>
+              <div class="ring-pct" style="font-size:10.5px">68%</div>
+            </div>
+            <div><b>68%</b><span>任务进度 · 拖动调整</span></div>
+          </div>
+          <button class="detail-close" id="closeDetail" title="关闭"><span class="glyph">&#xE8BB;</span></button>
+        </div>
+        <div class="detail-body">
+          <div class="card editor-card">
+            <div class="editor-toolbar">
+              <button class="ed-btn" title="撤销"><span class="glyph">&#xE7A7;</span></button>
+              <button class="ed-btn" title="重做"><span class="glyph">&#xE7A6;</span></button>
+              <span class="ed-sep"></span>
+              <button class="ed-btn on" title="加粗"><b>B</b></button>
+              <button class="ed-btn" title="斜体"><i>I</i></button>
+              <button class="ed-btn" title="下划线"><u>U</u></button>
+              <button class="ed-btn" title="删除线"><s>S</s></button>
+              <span class="ed-sep"></span>
+              <button class="ed-combo">12.5 <span class="glyph">&#xE70D;</span></button>
+              <span class="ed-sep"></span>
+              <button class="ed-btn" title="无序列表"><span class="glyph">&#xE8FD;</span></button>
+              <button class="ed-btn" title="有序列表"><span class="glyph">&#xE8A9;</span></button>
+              <button class="ed-btn" title="文本颜色">A</button>
+              <button class="ed-btn" title="高亮"><span class="glyph">&#xE7E6;</span></button>
+              <button class="ed-btn" title="链接"><span class="glyph">&#xE71B;</span></button>
+              <span class="ed-sep"></span>
+              <button class="ed-combo">清除格式</button>
+            </div>
+            <div class="editor-body" contenteditable="false">
+              <p><b>联调范围</b>：任务看板筛选、归档统计、任务详情自动保存三条主链路。</p>
+              <h4>今日进展</h4>
+              <ul>
+                <li>完成筛选条件组合验证，结果与看板数据一致；</li>
+                <li>归档后日历与统计仍保留已完成记录；</li>
+                <li>异常回退场景待补：接口超时、重复提交。</li>
+              </ul>
+              <p class="placeholder">继续补充验收记录、接口字段说明或遗留问题…</p>
+            </div>
+            <div class="editor-foot">字数 86 · 修改自动保存</div>
+          </div>
+          <aside class="side-info">
+            <div class="card info-card">
+              <h5><span class="glyph">&#xE787;</span>任务信息</h5>
+              <div class="info-row"><span class="glyph">&#xE787;</span>开始时间<span class="val">2026-12-16</span></div>
+              <div class="info-row"><span class="glyph">&#xE787;</span>截止时间<span class="val">2026-12-16 18:00</span></div>
+              <div class="people-line" style="margin-top:7px"><span class="glyph">&#xE77B;</span>负责人<span class="spacer"></span><span class="avatar" style="width:20px;height:20px;font-size:9.5px;background:linear-gradient(140deg,#5B93F5,#2F6FEB)">陈</span><span style="color:var(--ink-2)">陈曦</span></div>
+              <div class="people-line"><span class="glyph">&#xE716;</span>参与人<span class="spacer"></span><span class="avatar" style="width:20px;height:20px;font-size:9.5px;background:linear-gradient(140deg,#45B893,#14855F)">林</span><span style="color:var(--ink-2)">林晓</span><span class="avatar" style="width:20px;height:20px;font-size:9.5px;background:linear-gradient(140deg,#9B85F2,#7357E8);margin-left:-5px">周</span></div>
+            </div>
+            <div class="card info-card">
+              <h5><span class="glyph">&#xE8EC;</span>标签</h5>
+              <div class="tags" style="margin-top:0"><span class="tag a">联调</span><span class="tag g">联调</span><span class="tag g">后端</span></div>
+              <div class="tag-add" style="margin-top:8px">＋ 添加标签</div>
+            </div>
+            <div class="card info-card">
+              <h5><span class="glyph">&#xE790;</span>卡片颜色</h5>
+              <div class="color-wall">
+                <button class="c-dot" style="background:#F4F6FA;border:1px solid #DCE3ED"></button>
+                <button class="c-dot" style="background:#DCEEFF"></button>
+                <button class="c-dot" style="background:#DDF3E8"></button>
+                <button class="c-dot" style="background:#FFEFD8"></button>
+                <button class="c-dot" style="background:#FFE0E2"></button>
+                <button class="c-dot" style="background:#E9E2FD"></button>
+                <button class="c-dot on" style="background:#C9E0FF"></button>
+                <button class="c-dot" style="background:#BFEADF"></button>
+              </div>
+              <div style="font-size:10.5px;color:var(--ink-4);margin-top:8px">整张卡片使用同色浅底与同色描边</div>
+            </div>
+          </aside>
+        </div>
+        <div class="detail-foot">
+          <button class="danger-link"><span class="glyph">&#xE74D;</span>删除任务</button>
+          <div class="autosave"><i></i>修改自动保存 · Esc 关闭</div>
+          <button class="btn btn-soft">关闭</button>
+          <button class="btn btn-primary" id="openProgress">任务进展 <span class="badge" style="background:rgba(255,255,255,.22);color:#fff">2</span></button>
+        </div>
+      </div>
+
+      <!-- ============ 任务进展浮层 ============ -->
+      <div class="progress-layer" id="progressLayer">
+        <div class="pl-head">
+          <div class="pl-ico"><span class="glyph">&#xE81C;</span></div>
+          <div><b>任务进展</b><small>接口联调与异常回退验证</small></div>
+          <button class="pl-close" id="closeProgress"><span class="glyph">&#xE8BB;</span></button>
+        </div>
+        <div class="pl-input">
+          <label class="field"><input placeholder="记录一条进展…（回车发送）" /></label>
+          <button class="btn btn-primary">记录</button>
+        </div>
+        <div class="pl-hint">Enter 发送 · 记录会出现在时间线最上方</div>
+        <div class="pl-list">
+          <div class="pl-day">今天</div>
+          <div class="pl-item"><span class="who">我</span><div class="pl-bubble">完成筛选条件组合验证，结果与看板数据一致。<small>我 · 今天 21:20</small></div></div>
+          <div class="pl-item"><span class="who">我</span><div class="pl-bubble">归档后日历与统计仍保留已完成记录，已验证通过。<small>我 · 今天 20:42</small></div></div>
+          <div class="pl-item"><span class="who" style="background:var(--surface-3);color:var(--ink-3)">＋</span><div class="pl-bubble" style="color:var(--ink-3)">创建任务<small>我 · 今天 09:30</small></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 边条 -->
+    <div class="edge-bar" title="浮标边条">
+      <div class="edge-logo">浮</div>
+      <span class="edge-sep"></span>
+      <button class="edge-btn" title="打开主界面"><span class="glyph">&#xE80F;</span></button>
+      <div class="edge-stat blue"><small>任务</small><b>24</b></div>
+      <div class="edge-stat amber"><small>未完成</small><b>11</b></div>
+      <span class="edge-sep"></span>
+      <button class="edge-btn" title="固定边条"><span class="glyph">&#xE718;</span></button>
+      <button class="edge-btn" title="刷新"><span class="glyph">&#xE72C;</span></button>
+      <button class="edge-add" title="快速新建"><span class="glyph">&#xE710;</span></button>
+    </div>
+  </main>
+</div>
+
+<script>
+  const titles = {
+    board: ['任务看板', '2 个分组 · 3 条泳道 · 数据保存在本机'],
+    people: ['人物卡', '负责人和参与人都从这里选'],
+    items: ['物品柜', '文件柜与物品位置一目了然'],
+    plugins: ['插件', '扩展浮标能力，按需启用'],
+    stats: ['统计', '完成日历、近 7 天与分组进度'],
+    archive: ['归档', '已归档任务可搜索、可恢复'],
+    records: ['记录', '自动汇总所有任务的流程记录'],
+    settings: ['设置', '外观、通用、数据与关于']
+  };
+  const navItems = [...document.querySelectorAll('.nav-item')];
+  const views = [...document.querySelectorAll('.view')];
+  function switchView(name){
+    navItems.forEach(n => n.classList.toggle('active', n.dataset.view === name));
+    views.forEach(v => v.classList.toggle('active', v.dataset.view === name));
+    const t = titles[name] || titles.board;
+    document.getElementById('pageTitle').textContent = t[0];
+    document.getElementById('pageSub').textContent = t[1];
+  }
+  navItems.forEach(n => n.addEventListener('click', () => switchView(n.dataset.view)));
+
+  const detail = document.getElementById('detailLayer');
+  const progress = document.getElementById('progressLayer');
+  document.querySelectorAll('[data-detail="open"]').forEach(card => {
+    card.addEventListener('dblclick', () => detail.classList.add('open'));
+    card.addEventListener('click', (e) => { if (e.detail === 1) { /* 单击选中，双击打开详情 */ } });
+  });
+  // 为便于设计稿预览：点击卡片即打开详情
+  document.querySelectorAll('[data-detail="open"]').forEach(card => {
+    card.addEventListener('click', () => detail.classList.add('open'));
+  });
+  document.getElementById('closeDetail').addEventListener('click', () => { detail.classList.remove('open'); progress.classList.remove('open'); });
+  document.getElementById('openProgress').addEventListener('click', () => progress.classList.toggle('open'));
+  document.getElementById('closeProgress').addEventListener('click', () => progress.classList.remove('open'));
+  document.querySelectorAll('.day').forEach(d => d.addEventListener('click', () => {
+    document.querySelectorAll('.day.selected').forEach(x => x.classList.remove('selected'));
+    d.classList.add('selected');
+  }));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { progress.classList.remove('open'); detail.classList.remove('open'); }
+  });
+</script>
+</body>
+</html>

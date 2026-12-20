@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>浮标 · 便签详情自适应与内联编辑</title>
+<style>
+  :root{
+    --ink:#1B2430; --soft:#3D4A5C; --muted:#66748A; --faint:#8A96A8; --hint:#9AA5B5;
+    --line:#E2E8F0; --hair:#EFF3F8; --surface:#FFFFFF; --window:#F7F9FC;
+    --accent:#3B7BEA; --accent-ink:#2F6FE4; --accent-soft:#E7EFFD; --accent-line:#C4DAF9;
+    --warn:#B87400; --warn-soft:#FBF0DA; --danger:#D94550; --green:#15855F; --green-soft:#E4F5EC;
+    --chip:#F0F4F9;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;min-height:100vh;font-family:"Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);
+    background:
+      radial-gradient(1100px 560px at 14% 8%,#EAF1FC 0%,rgba(234,241,252,0) 62%),
+      radial-gradient(900px 520px at 88% 82%,#E8F5EF 0%,rgba(232,245,239,0) 58%),
+      linear-gradient(140deg,#F4F7FB 0%,#E9EFF8 46%,#E6EDF6 100%);
+    padding:34px 40px 120px;
+  }
+  header{max-width:1080px;margin:0 auto 22px}
+  header h1{margin:0;font-size:22px;letter-spacing:.02em}
+  header p{margin:8px 0 0;font-size:12.5px;color:var(--muted);line-height:1.7}
+  header b{color:var(--ink)}
+  .stage-wrap{max-width:1080px;margin:0 auto;display:flex;gap:26px;align-items:flex-start;flex-wrap:wrap}
+  .panel{width:280px;flex:none;background:rgba(255,255,255,.9);border:1px solid #DFE6F0;border-radius:14px;padding:16px 16px 14px;box-shadow:0 12px 30px rgba(31,45,66,.08);position:sticky;top:34px}
+  .panel h3{margin:0 0 12px;font-size:12.5px}
+  .field{margin-bottom:14px}
+  .field label{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:6px}
+  .field output{color:var(--accent-ink);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .toggle{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--soft);margin-bottom:14px;cursor:pointer;user-select:none}
+  .toggle input{accent-color:var(--accent)}
+  .hint{font-size:10.5px;color:var(--muted);line-height:1.7;border-top:1px dashed var(--line);padding-top:12px}
+  .hint b{color:var(--ink)}
+  .notes{display:flex;gap:26px;align-items:flex-start;flex-wrap:wrap}
+  .caption{margin:0 0 8px 2px;font-size:10.5px;color:var(--muted)}
+  .caption b{color:var(--ink);font-weight:600}
+
+  .note{width:280px;height:320px;background:linear-gradient(180deg,#FBFCFE 0%,#F6F9FD 100%);
+    border:1px solid #DFE6EF;border-radius:12px;box-shadow:0 16px 38px rgba(31,45,66,.15),0 2px 6px rgba(31,45,66,.05);
+    display:flex;flex-direction:column;overflow:hidden;transition:height .12s ease,width .12s ease}
+  .note-head{display:flex;align-items:center;gap:6px;padding:10px 10px 7px 12px;cursor:grab;flex:none}
+  .stage{font-size:9.5px;padding:2px 7px;border-radius:6px;background:var(--warn-soft);color:var(--warn);white-space:nowrap}
+  .pr{display:flex;align-items:center;gap:4px;font-size:9.5px;color:var(--accent-ink);white-space:nowrap}
+  .pr .d{width:5px;height:5px;border-radius:50%;background:currentColor}
+  .note-head .desk{margin-left:auto;font-size:9px;color:var(--hint)}
+  .note-body{padding:2px 14px 0;flex:none;display:flex;flex-direction:column}
+  .note-title{font-size:14.5px;font-weight:600;color:#243144;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .prog{display:flex;align-items:center;gap:8px;margin-top:9px}
+  .prog .track{flex:1;height:4px;border-radius:2px;background:#E9EEF6;overflow:hidden}
+  .prog .track i{display:block;height:100%;width:36%;background:linear-gradient(90deg,#7FB0FF,#3B7BEA)}
+  .prog span{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .chips{display:flex;align-items:center;gap:5px;margin-top:8px;flex-wrap:wrap}
+  .pill{font-size:9px;padding:1px 6px;border-radius:6px;background:var(--warn-soft);color:var(--warn)}
+  .meta{font-size:10px;color:var(--faint)}
+
+  /* 详情区：占用剩余高度，随便签伸缩 */
+  .detail-wrap{flex:1;min-height:0;margin:8px 12px 0;display:flex;flex-direction:column;gap:6px}
+  .detail{flex:1;min-height:56px;border:1px solid #D9E4F2;border-radius:8px;background:#F5F9FF;
+    padding:6px 8px;overflow:auto;font-size:10.5px;line-height:1.65;color:#4A5A70;outline:none}
+  .detail:focus{border-color:var(--accent-line);background:#fff;box-shadow:0 0 0 3px rgba(59,123,234,.08)}
+  .detail:empty::before{content:"写点详情…";color:#A9B6C8}
+  .detail p{margin:0 0 2px}
+  .detail .imgrow{display:inline-flex;align-items:center;gap:6px;border:1px solid #DCE7F5;background:#fff;border-radius:6px;padding:3px 8px;font-size:10px;color:var(--muted);margin-top:2px}
+  .logbox{display:none;align-items:center;gap:6px;padding:5px 7px 5px 10px;border:1px solid #CFE0F8;border-radius:8px;background:#fff;flex:none}
+  .logbox.on{display:flex}
+  .logbox input{border:none;outline:none;flex:1;min-width:0;font-family:inherit;font-size:11px;color:var(--ink);background:transparent}
+  .logbox input::placeholder{color:#A9B6C8}
+  .logbox .enter{font-size:9.5px;color:var(--hint);border:1px solid var(--line);border-radius:5px;padding:1px 4px}
+
+  .note-foot{display:flex;align-items:center;gap:6px;padding:8px 12px 9px 14px;font-size:9.5px;color:var(--hint);flex:none}
+  .sync-dot{width:5px;height:5px;border-radius:50%;background:#3CB07E}
+  .save-flag{color:var(--green);opacity:0;transition:opacity .2s}
+  .save-flag.on{opacity:1}
+  .note-foot .more{margin-left:auto;display:flex;gap:2px}
+  .tbtn{border:none;background:transparent;font-family:inherit;font-size:10px;color:var(--accent-ink);border-radius:6px;padding:3px 6px;cursor:pointer;white-space:nowrap}
+  .tbtn:hover{background:var(--accent-soft)}
+  .tbtn.green{color:var(--green)}
+  .tbtn.green:hover{background:var(--green-soft)}
+
+  .guide{max-width:1080px;margin:30px auto 0;background:rgba(255,255,255,.94);border:1px solid #DFE6F0;border-radius:14px;padding:16px 18px;box-shadow:0 18px 40px rgba(31,45,66,.1)}
+  .guide h3{margin:0 0 8px;font-size:13px}
+  .guide ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+  .guide li{display:flex;gap:9px;font-size:10.5px;color:var(--soft);line-height:1.6}
+  .guide li b{color:var(--ink)}
+  .guide .badge{flex:none;width:19px;height:19px;border-radius:6px;background:var(--accent-soft);color:var(--accent-ink);font-size:10px;display:grid;place-items:center;font-weight:700}
+  .guide .badge.green{background:var(--green-soft);color:var(--green)}
+  .guide .badge.amber{background:var(--warn-soft);color:var(--warn)}
+
+  @media (max-width:760px){
+    body{padding:20px 16px 60px}
+    .panel{position:static;width:100%}
+    .notes{gap:18px}
+    .note{width:min(100%,320px)}
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>便签详情：随窗口伸缩，直接改</h1>
+    <p>根因：详情区外层 <b>VerticalAlignment=Top</b>、内层全 Auto，且最大高度锁死 64px；内容又是只读的 90 字摘要。<br />
+       方案：详情改为占满剩余高度的内联编辑器，失焦/收回/关闭自动保存；富文本图片表格原样保留。</p>
+  </header>
+
+  <div class="stage-wrap">
+    <aside class="panel">
+      <h3>交互验证</h3>
+      <div class="field">
+        <label>右侧便签高度 <output id="hOut">420 px</output></label>
+        <input id="hRange" type="range" min="240" max="540" value="420" />
+      </div>
+      <div class="field">
+        <label>右侧便签宽度 <output id="wOut">320 px</output></label>
+        <input id="wRange" type="range" min="260" max="400" value="320" />
+      </div>
+      <label class="toggle"><input id="logToggle" type="checkbox" /> 展开「＋ 进展」输入框</label>
+      <div class="hint">
+        <b>试一试：</b>拖动滑杆看详情框是否跟着变高变宽；在两处详情框里输入文字、换行、粘贴；点空白处（失焦）出现「已自动保存」；勾选「进展」时详情框让出空间但窗口不跳动。
+      </div>
+    </aside>
+
+    <div>
+      <p class="caption"><b>默认尺寸</b> · 详情区显示占位或首段内容</p>
+      <div class="note" id="noteSmall">
+        <div class="note-head">
+          <span class="stage">待验收</span>
+          <span class="pr"><span class="d"></span>普通</span>
+          <span class="desk">桌面便签</span>
+        </div>
+        <div class="note-body">
+          <div class="note-title">写周报（本周）</div>
+          <div class="prog"><div class="track"><i></i></div><span>36%</span></div>
+          <div class="chips"><span class="pill">逾期 21 天</span><span class="meta">与看板同步</span></div>
+        </div>
+        <div class="detail-wrap">
+          <div class="detail" contenteditable="true" spellcheck="false"></div>
+          <div class="logbox"><input placeholder="记一条进展…" /><span class="enter">↵</span></div>
+        </div>
+        <div class="note-foot">
+          <span class="sync-dot"></span><span>已同步</span><span class="save-flag">已自动保存</span>
+          <span class="more">
+            <button class="tbtn">＋ 进展</button><button class="tbtn green">✓ 完成</button>
+            <button class="tbtn">详情</button><button class="tbtn">收回</button>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <p class="caption"><b>拉大后</b> · 详情框占满剩余高度，可滚动</p>
+      <div class="note" id="noteBig" style="width:320px;height:420px">
+        <div class="note-head">
+          <span class="stage">待验收</span>
+          <span class="pr"><span class="d"></span>普通</span>
+          <span class="desk">桌面便签</span>
+        </div>
+        <div class="note-body">
+          <div class="note-title">写周报（本周）</div>
+          <div class="prog"><div class="track"><i></i></div><span>36%</span></div>
+          <div class="chips"><span class="pill">逾期 21 天</span><span class="meta">与看板同步</span></div>
+        </div>
+        <div class="detail-wrap">
+          <div class="detail" contenteditable="true" spellcheck="false">
+            <p>本周重点：交付评审材料，周五前发出。</p>
+            <p>1. 汇总各泳道进度与风险；<br />2. 补充上周遗留的报价单模板；<br />3. 与供应商确认打样排期。</p>
+            <span class="imgrow">▧ 图片 1 张 · 已随富文本保留</span>
+          </div>
+          <div class="logbox"><input placeholder="记一条进展…" /><span class="enter">↵</span></div>
+        </div>
+        <div class="note-foot">
+          <span class="sync-dot"></span><span>已同步</span><span class="save-flag">已自动保存</span>
+          <span class="more">
+            <button class="tbtn">＋ 进展</button><button class="tbtn green">✓ 完成</button>
+            <button class="tbtn">详情</button><button class="tbtn">收回</button>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="guide">
+    <h3>验收要点</h3>
+    <ul>
+      <li><span class="badge">1</span><span><b>自适应</b>：详情框高度 = 便签高度 − 头部/标题/进度/底栏，缩小时最小 56px 并可滚动。</span></li>
+      <li><span class="badge green">2</span><span><b>内联编辑</b>：点击即可输入、换行、粘贴、撤销，不再只能点「详情」。</span></li>
+      <li><span class="badge amber">3</span><span><b>自动保存</b>：失焦 / 收回 / 关闭 / 打开详情前写回，不弹未保存确认。</span></li>
+      <li><span class="badge">4</span><span><b>富文本保留</b>：图片、表格、段落样式原样显示，保存后不丢失。</span></li>
+    </ul>
+  </div>
+
+<script>
+  const hRange = document.getElementById('hRange');
+  const wRange = document.getElementById('wRange');
+  const hOut = document.getElementById('hOut');
+  const wOut = document.getElementById('wOut');
+  const big = document.getElementById('noteBig');
+
+  function applySize(){
+    big.style.height = hRange.value + 'px';
+    big.style.width = wRange.value + 'px';
+    hOut.textContent = hRange.value + ' px';
+    wOut.textContent = wRange.value + ' px';
+  }
+  hRange.addEventListener('input', applySize);
+  wRange.addEventListener('input', applySize);
+
+  document.getElementById('logToggle').addEventListener('change', (e) => {
+    document.querySelectorAll('.logbox').forEach(box => box.classList.toggle('on', e.target.checked));
+  });
+
+  // 失焦时模拟“已自动保存”，聚焦时隐藏
+  document.querySelectorAll('.detail').forEach(box => {
+    const flag = box.closest('.note').querySelector('.save-flag');
+    box.addEventListener('blur', () => {
+      flag.classList.add('on');
+      setTimeout(() => flag.classList.remove('on'), 1800);
+    });
+    box.addEventListener('focus', () => flag.classList.remove('on'));
+  });
+
+  // 记进展按钮：展开/收起输入框
+  document.querySelectorAll('.note').forEach(note => {
+    const btn = Array.from(note.querySelectorAll('.tbtn')).find(b => b.textContent.includes('进展'));
+    const logbox = note.querySelector('.logbox');
+    if (btn && logbox) btn.addEventListener('click', () => {
+      logbox.classList.toggle('on');
+      if (logbox.classList.contains('on')) logbox.querySelector('input').focus();
+    });
+  });
+</script>
+</body>
+</html>

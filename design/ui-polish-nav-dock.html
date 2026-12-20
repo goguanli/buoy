@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>浮标 · 导航与悬浮边条改版</title>
+<style>
+  :root{
+    --accent:#2F6FEB; --accent-hover:#2863D6; --accent-text:#2960D0;
+    --accent-soft:#EBF1FE; --accent-chip:#D8E5FD; --accent-line:#C7D8FA;
+    --canvas:#EEF2F8; --surface:#FFFFFF; --surface-alt:#F7F9FC;
+    --sidebar:#FBFCFE; --text:#101828; --soft:#3D4A5E; --muted:#5F6C82; --faint:#7D8A9E;
+    --divider:#E9EDF4; --hairline:#EEF1F6; --border:#E4EAF2; --chip:#EEF2F7; --hover:#F0F4F9;
+    --danger:#DC4C56; --danger-soft:#FCEEEF; --danger-line:#F3C9CD;
+    --warning:#B26B00; --warning-soft:#FBF3E6; --warning-line:#F0DDBB;
+    --overdue:#C2620D; --success:#14855F; --violet:#6A55E0;
+    --track:#E4E9F1;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Microsoft YaHei UI","Segoe UI",sans-serif;background:#DDE5F0;color:var(--text);padding:28px;display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+  .label{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.4px;margin-bottom:8px}
+  .card{background:var(--surface);border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(16,24,40,.08)}
+
+  /* ---------- 侧边导航 ---------- */
+  .sidebar{width:188px;background:var(--sidebar);border-radius:20px;padding:14px 12px;border:1px solid var(--divider)}
+  .side-brand{display:flex;align-items:center;gap:9px;padding:2px 4px 14px}
+  .logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#4E8AF7,#2F6FEB);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:17px}
+  .brand-name{font-size:16px;font-weight:700}
+  .brand-sub{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .caption{font-size:10.5px;font-weight:600;color:var(--faint);margin:6px 10px 8px}
+  .nav{display:flex;flex-direction:column;gap:3px}
+  .nav-item{height:38px;border-radius:11px;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:12.5px;color:var(--muted);cursor:pointer;transition:background .16s,color .16s}
+  .nav-item .ico{width:20px;height:20px;display:flex;align-items:center;justify-content:center;flex:0 0 20px}
+  .nav-item .ico svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .nav-item .txt{flex:1}
+  .nav-item .badge{min-width:22px;height:18px;padding:0 6px;border-radius:9px;background:var(--chip);color:var(--muted);font-size:10px;display:flex;align-items:center;justify-content:center}
+  .nav-item:hover{background:var(--hover);color:var(--soft)}
+  .nav-item.active{background:var(--accent);color:#fff;font-weight:600;box-shadow:0 6px 14px rgba(47,111,235,.28)}
+  .nav-item.active:hover{background:var(--accent-hover);color:#fff}
+  .nav-item.active .badge{background:rgba(255,255,255,.24);color:#fff}
+  .nav-note{font-size:10.5px;color:var(--faint);margin:12px 10px 0;line-height:1.6}
+
+  /* ---------- 竖向悬浮边条 ---------- */
+  .desk{width:330px;height:520px;border-radius:22px;position:relative;overflow:hidden;
+    background:
+      radial-gradient(120px 90px at 85% 18%, rgba(255,214,102,.55), transparent 70%),
+      radial-gradient(140px 110px at 12% 82%, rgba(76,175,80,.45), transparent 70%),
+      linear-gradient(160deg,#5E7FA8,#3D5A7C 55%,#2E4763)}
+  .desk .hint{position:absolute;left:16px;top:14px;color:rgba(255,255,255,.72);font-size:11px}
+  .dock{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:52px;padding:7px 5px 8px;
+    border-radius:18px;background:rgba(252,253,255,.94);border:1px solid rgba(255,255,255,.85);
+    box-shadow:0 14px 34px rgba(10,22,44,.28), 0 2px 6px rgba(10,22,44,.12);
+    display:flex;flex-direction:column;align-items:center;gap:6px}
+  .dock-top{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,transform .15s}
+  .dock-top img,.dock-top .logo{width:32px;height:32px;border-radius:10px;font-size:15px}
+  .dock-top:hover{background:var(--hover);transform:scale(1.04)}
+  .metrics{width:40px;border-radius:13px;background:var(--surface-alt);border:1px solid var(--hairline);padding:3px 2px;display:flex;flex-direction:column;align-items:stretch}
+  .metric{height:36px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:background .15s}
+  .metric:hover{background:#fff;box-shadow:0 1px 4px rgba(16,24,40,.08)}
+  .metric .k{font-size:8.5px;color:var(--muted);line-height:1.2}
+  .metric .v{font-size:15px;font-weight:700;line-height:1.15;margin-top:1px}
+  .metric.total .v{color:var(--text)}
+  .metric.open .k{color:var(--accent-text)} .metric.open .v{color:var(--accent-text)}
+  .metric.overdue .k{color:var(--overdue)} .metric.overdue .v{color:var(--overdue)}
+  .metric.urgent .k{color:var(--danger)} .metric.urgent .v{color:var(--danger)}
+  .msep{height:1px;background:var(--divider);margin:2px 7px}
+  .stage-tile{width:40px;height:40px;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;cursor:pointer;font-size:8.5px}
+  .stage-tile i{position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:22px;border-radius:2px}
+  .stage-tile b{font-size:12.5px;margin-top:1px}
+  .vsep{width:22px;height:1px;background:var(--divider);margin:1px 0}
+  .tool{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;transition:background .15s,color .15s}
+  .tool:hover{background:var(--hover);color:var(--soft)}
+  .tool.pinned{background:var(--accent-soft);color:var(--accent-text)}
+  .tool svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .fab{width:38px;height:38px;border-radius:13px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 16px rgba(47,111,235,.34);cursor:pointer;transition:background .15s,transform .15s}
+  .fab:hover{background:var(--accent-hover);transform:translateY(-1px)}
+  .fab svg{width:17px;height:17px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round}
+
+  /* ---------- 横向悬浮边条 ---------- */
+  .hdesk{width:100%;max-width:640px;height:122px;border-radius:20px;position:relative;overflow:hidden;
+    background:radial-gradient(160px 100px at 80% 20%, rgba(255,214,102,.5), transparent 70%),linear-gradient(160deg,#5E7FA8,#3D5A7C)}
+  .hdock{position:absolute;left:12px;right:12px;top:12px;height:48px;border-radius:16px;background:rgba(252,253,255,.95);border:1px solid rgba(255,255,255,.85);
+    box-shadow:0 10px 24px rgba(10,22,44,.24);display:flex;align-items:center;gap:8px;padding:0 10px}
+  .hdock .home{width:32px;height:32px;border-radius:10px;background:var(--chip);display:flex;align-items:center;justify-content:center;color:var(--soft)}
+  .hdock .home svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .pill{height:28px;border-radius:10px;padding:0 10px;display:flex;align-items:center;gap:5px;font-size:10.5px;border:1px solid var(--border);background:var(--surface-alt);color:var(--soft);white-space:nowrap;flex:0 0 auto}
+  .pill b{font-size:13.5px;font-weight:700}
+  .pill.open{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-text)}
+  .pill.overdue{background:var(--warning-soft);border-color:var(--warning-line);color:var(--overdue)}
+  .pill.urgent{background:var(--danger-soft);border-color:var(--danger-line);color:var(--danger)}
+  .hdock .spacer{flex:1}
+  .hdock .vline{width:1px;height:20px;background:var(--track)}
+  @media (max-width:1080px){
+    body{padding:18px;gap:16px}
+    .desk{width:280px}
+    .hdesk{max-width:520px}
+  }
+</style>
+</head>
+<body>
+  <!-- 侧边导航 -->
+  <section>
+    <div class="label">改版 A · 侧边导航选中态（实心主题色药丸，白字白图标）</div>
+    <div class="sidebar">
+      <div class="side-brand">
+        <div class="logo">浮</div>
+        <div><div class="brand-name">浮标</div><div class="brand-sub">工作看板</div></div>
+      </div>
+      <div class="caption">工作区</div>
+      <div class="nav">
+        <div class="nav-item"><span class="ico"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg></span><span class="txt">任务看板</span></div>
+        <div class="nav-item"><span class="ico"><svg viewBox="0 0 16 16"><circle cx="8" cy="5.4" r="2.6"/><path d="M2.8 13.4c.6-2.5 2.7-3.9 5.2-3.9s4.6 1.4 5.2 3.9"/></svg></span><span class="txt">人物卡</span><span class="badge">4</span></div>
+        <div class="nav-item active"><span class="ico"><svg viewBox="0 0 16 16"><path d="M2.5 4.2h11M2.5 8h11M2.5 11.8h11"/><rect x="4.5" y="2.6" width="4" height="3.2" rx="1" fill="currentColor" stroke="none"/><rect x="7.5" y="6.4" width="4" height="3.2" rx="1" fill="currentColor" stroke="none"/><rect x="4.5" y="10.2" width="4" height="3.2" rx="1" fill="currentColor" stroke="none"/></svg></span><span class="txt">物品柜</span><span class="badge">32</span></div>
+        <div class="nav-item"><span class="ico"><svg viewBox="0 0 16 16"><path d="M6.2 1.8v3M4.6 4.8h3v2.2c0 1.2.9 1.4 1.9 2.2 1.1.9 1.6 2 1.6 3.4a2.8 2.8 0 0 1-5.6 0c0-1.4.5-2.5 1.6-3.4 1-.8 1.9-1 1.9-2.2V4.8"/><path d="M11 6.2l1.8-1.6M11.4 9.4l2.2-.4"/></svg></span><span class="txt">插件</span><span class="badge">3</span></div>
+        <div class="nav-item"><span class="ico"><svg viewBox="0 0 16 16"><path d="M2.4 13.2V9.4M6.2 13.2V6.2M10 13.2V8M13.8 13.2V3.4"/></svg></span><span class="txt">统计</span></div>
+        <div class="nav-item"><span class="ico"><svg viewBox="0 0 16 16"><rect x="2.2" y="3" width="11.6" height="3.4" rx="1"/><path d="M3.4 6.4v5.6c0 .7.5 1.2 1.2 1.2h6.8c.7 0 1.2-.5 1.2-1.2V6.4M6.4 9.2h3.2"/></svg></span><span class="txt">归档</span><span class="badge">1</span></div>
+        <div class="nav-item"><span class="ico"><svg viewBox="0 0 16 16"><path d="M8 2.6a5.4 5.4 0 1 0 5.4 5.4"/><path d="M8 5v3.2l2.2 1.3M11.2 2.2l2 2-2 2"/></svg></span><span class="txt">记录</span></div>
+        <div class="nav-item"><span class="ico"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.1"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1"/></svg></span><span class="txt">设置</span></div>
+      </div>
+      <div class="nav-note">默认无底色，仅悬停时浅灰高亮；当前页实心主题色，一眼可辨。</div>
+    </div>
+  </section>
+
+  <!-- 竖向边条 -->
+  <section>
+    <div class="label">改版 B · 竖向悬浮边条（单张指标卡 + 品牌入口 + 柔和工具区）</div>
+    <div class="desk">
+      <div class="hint">桌面 / 窗口边缘</div>
+      <div class="dock">
+        <div class="dock-top" title="打开主界面"><div class="logo">浮</div></div>
+        <div class="metrics">
+          <div class="metric total"><span class="k">任务</span><span class="v">4</span></div>
+          <div class="msep"></div>
+          <div class="metric open"><span class="k">未完成</span><span class="v">3</span></div>
+          <div class="msep"></div>
+          <div class="metric overdue"><span class="k">逾期</span><span class="v">1</span></div>
+          <div class="msep"></div>
+          <div class="metric urgent"><span class="k">紧急</span><span class="v">1</span></div>
+        </div>
+        <div class="stage-tile" style="background:#EBF1FE;color:#2960D0"><i style="background:#2F6FEB"></i><span>待办</span><b style="color:#101828">1</b></div>
+        <div class="vsep"></div>
+        <div class="tool pinned" title="已固定"><svg viewBox="0 0 16 16"><path d="M9.6 2.2l4.2 4.2-1.7.6-2.4 2.4.2 2.4-1 .9-2.6-2.6-3 3M5.4 7.8L3 5.2l.9-1 2.4.2 2.4-2.4.6-1.7"/></svg></div>
+        <div class="tool" title="插件"><svg viewBox="0 0 16 16"><path d="M6.2 1.8v3M4.6 4.8h3v2.2c0 1.2.9 1.4 1.9 2.2 1.1.9 1.6 2 1.6 3.4a2.8 2.8 0 0 1-5.6 0c0-1.4.5-2.5 1.6-3.4 1-.8 1.9-1 1.9-2.2V4.8"/></svg></div>
+        <div class="fab" title="新建任务"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 横向边条 -->
+  <section>
+    <div class="label">改版 C · 横向边条同步收圆与弱化</div>
+    <div class="hdesk">
+      <div class="hdock">
+        <div class="home"><svg viewBox="0 0 16 16"><path d="M2.6 7.6L8 2.8l5.4 4.8M4 6.8v6.2h8V6.8"/></svg></div>
+        <div class="pill"><span>全部任务</span><b>4</b></div>
+        <div class="pill open"><span>未完成</span><b>3</b></div>
+        <div class="pill overdue"><span>逾期</span><b>1</b></div>
+        <div class="pill urgent"><span>紧急</span><b>1</b></div>
+        <div class="spacer"></div>
+        <div class="vline"></div>
+        <div class="tool"><svg viewBox="0 0 16 16"><path d="M9.6 2.2l4.2 4.2-1.7.6-2.4 2.4.2 2.4-1 .9-2.6-2.6-3 3M5.4 7.8L3 5.2l.9-1 2.4.2 2.4-2.4.6-1.7"/></svg></div>
+        <div class="tool"><svg viewBox="0 0 16 16"><path d="M6.2 1.8v3M4.6 4.8h3v2.2c0 1.2.9 1.4 1.9 2.2 1.1.9 1.6 2 1.6 3.4a2.8 2.8 0 0 1-5.6 0c0-1.4.5-2.5 1.6-3.4 1-.8 1.9-1 1.9-2.2V4.8"/></svg></div>
+        <div class="fab" style="width:32px;height:32px;border-radius:10px"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

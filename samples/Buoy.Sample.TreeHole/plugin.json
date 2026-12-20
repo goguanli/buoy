@@ -1,0 +1,11 @@
+{
+  "id": "treehole",
+  "title": "牛马树洞",
+  "glyph": "洞",
+  "kind": "interactive",
+  "entry": "Buoy.Sample.TreeHole.dll!Buoy.Sample.TreeHole.TreeHolePlugin",
+  "width": 430,
+  "height": 640,
+  "description": "像微信一样吐槽，只有你在说，发出去几秒自动打码，关掉就清空",
+  "version": "0.8.0"
+}

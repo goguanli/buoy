@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>浮标 Buoy · 物品柜设计稿</title>
+<style>
+  :root {
+    --bg: #eef2f8;
+    --surface: #ffffff;
+    --surface-2: #f3f6fa;
+    --line: #e2e8f0;
+    --line-soft: #e8edf3;
+    --text: #1b2430;
+    --text-2: #3d4a5c;
+    --muted: #66748a;
+    --faint: #8a96a8;
+    --hint: #9aa5b5;
+    --accent: #3b7bea;
+    --accent-2: #2f6fe4;
+    --accent-soft: #e7effd;
+    --amber: #b87400;
+    --amber-soft: rgba(184,116,0,.1);
+    --danger: #d94550;
+    --ok: #15855f;
+    --shadow: 0 22px 50px rgba(23,43,77,.18), 0 3px 10px rgba(23,43,77,.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    background:
+      radial-gradient(900px 420px at 8% -10%, #ffffff 0%, rgba(255,255,255,0) 60%),
+      radial-gradient(800px 460px at 100% 0%, #e3ecfb 0%, rgba(227,236,251,0) 58%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 36px 28px 72px; }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(59,123,234,.09); border: 1px solid rgba(59,123,234,.26);
+    color: var(--accent-2); font-size: 11px; letter-spacing: .6px;
+  }
+  .kicker::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px rgba(59,123,234,.6); }
+  h1 { margin: 14px 0 8px; font-size: 30px; letter-spacing: -.5px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .sub { margin: 0; max-width: 900px; color: var(--muted); font-size: 13px; line-height: 1.85; }
+  .decision { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+  .dec {
+    flex: 1 1 250px; border: 1px solid var(--line); border-radius: 13px; padding: 13px 15px;
+    background: rgba(255,255,255,.85); box-shadow: 0 1px 3px rgba(23,43,77,.04);
+  }
+  .dec em { display:block; font-style:normal; font-size: 10px; letter-spacing:.5px; color: var(--accent-2); margin-bottom: 6px; }
+  .dec b { font-size: 12.5px; }
+  .dec p { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+
+  .stage-block { margin-top: 34px; }
+  .block-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+  .block-head h2 { margin: 0; font-size: 16px; }
+  .block-head span { font-size: 11px; color: var(--faint); }
+
+  .stage {
+    position: relative; border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+    padding: 34px 20px 40px;
+    background:
+      radial-gradient(620px 300px at 14% 0%, rgba(59,123,234,.10), rgba(59,123,234,0) 62%),
+      linear-gradient(160deg, #fbfdff, #eef2f8 74%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.6);
+  }
+
+  /* ---------- window mock ---------- */
+  .win {
+    position: relative; margin: 0 auto; width: 1060px; height: 812px;
+    background: #f7f9fc; border: 1px solid var(--line); border-radius: 20px;
+    box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .win-head { display: flex; align-items: center; gap: 12px; padding: 16px 22px 0; }
+  .logo { width: 38px; height: 38px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-2);
+          display:flex; align-items:center; justify-content:center; font-weight:700; font-size:16px; }
+  .win-title b { display:block; font-size: 15.5px; }
+  .win-title span { display:block; font-size: 10px; color: var(--muted); margin-top: 3px; }
+  .win-stats { margin-left: auto; display:flex; gap: 16px; font-size: 10.5px; color: var(--muted); }
+  .win-stats b { color: var(--text); font-weight: 600; }
+  .win-stats .warn b { color: var(--amber); }
+  .win-stats .ok b { color: var(--ok); }
+  .win-actions { display:flex; gap: 6px; margin-left: 8px; }
+  .win-btn { height: 27px; padding: 0 11px; border-radius: 8px; border: 0; background: transparent;
+             color: var(--muted); font-size: 10.5px; font-family: inherit; cursor: default; }
+
+  .taskbar { display: flex; gap: 10px; padding: 14px 22px 0; }
+  .taskbar .fake-input { flex: 1; height: 36px; border-radius: 8px; border: 1px solid var(--line);
+                         background: var(--surface-2); color: var(--hint); font-size: 11.5px;
+                         display: flex; align-items: center; padding: 0 13px; }
+  .taskbar .mini { width: 78px; height: 36px; border-radius: 8px; border: 1px solid var(--line);
+                   background: var(--surface-2); color: var(--muted); font-size: 11px;
+                   display:flex; align-items:center; justify-content:space-between; padding: 0 10px; }
+  .taskbar .add-task { height: 36px; padding: 0 16px; border-radius: 8px; background: var(--accent); color: #fff;
+                       font-size: 11.5px; display:flex; align-items:center; }
+
+  .tabs { display: flex; gap: 4px; padding: 14px 22px 0; border-bottom: 0; }
+  .tab { height: 30px; padding: 0 13px; border-radius: 8px; display: flex; align-items: center; gap: 6px;
+         font-size: 12px; color: var(--muted); }
+  .tab.active { background: var(--accent-soft); color: var(--accent-2); }
+  .tab .badge { min-width: 18px; height: 15px; padding: 0 5px; border-radius: 8px; background: #f0f4f9;
+                color: var(--muted); font-size: 9.5px; display:flex; align-items:center; justify-content:center; }
+  .tab.active .badge { background: #dbe8fc; color: var(--accent-2); }
+
+  .page { flex: 1; padding: 14px 22px 20px; display: flex; flex-direction: column; min-height: 0; }
+
+  /* quick add */
+  .quick { display: flex; gap: 10px; }
+  .field { position: relative; }
+  .field input { width: 100%; height: 38px; padding: 0 13px; border-radius: 8px; border: 1px solid var(--line);
+                 background: var(--surface); color: var(--text); font-size: 12px; font-family: inherit; outline: none; }
+  .field input::placeholder { color: var(--hint); }
+  .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,123,234,.12); }
+  .field.name { flex: 1; }
+  .field.loc { width: 218px; }
+  .field.qty { width: 92px; }
+  .btn-primary { height: 38px; padding: 0 20px; border: 0; border-radius: 8px; background: var(--accent); color: #fff;
+                 font-size: 12px; font-family: inherit; cursor: pointer; }
+  .btn-primary:hover { background: var(--accent-2); }
+  .quick-error { height: 15px; margin: 4px 0 0; color: var(--danger); font-size: 10.5px; }
+
+  /* find bar */
+  .find { display: flex; align-items: center; gap: 12px; margin: 7px 0 10px; }
+  .find .meta { font-size: 10.5px; color: var(--muted); }
+  .find .meta b { color: var(--text-2); font-weight: 600; }
+  .find .field.search { margin-left: auto; width: 240px; }
+  .find .field.search input { height: 32px; background: var(--surface); }
+
+  /* groups */
+  .groups { flex: 1; overflow: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 10px; }
+  .groups::-webkit-scrollbar { width: 8px; }
+  .groups::-webkit-scrollbar-thumb { background: #dbe3ee; border-radius: 4px; }
+
+  .group { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 6px; }
+  .group-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); }
+  .pin { width: 20px; height: 20px; border-radius: 7px; background: var(--accent-soft); color: var(--accent-2);
+         font-size: 11px; display:flex; align-items:center; justify-content:center; }
+  .group-head .loc { font-size: 12px; font-weight: 600; color: var(--text-2); }
+  .group-head .count { margin-left: auto; font-size: 9.5px; color: var(--muted); background: #f0f4f9;
+                       border-radius: 8px; padding: 1px 7px; }
+
+  .item { display: flex; align-items: center; gap: 10px; padding: 9px 6px; margin: 0 -6px;
+          border-bottom: 1px solid var(--line-soft); border-radius: 7px; }
+  .item:last-child { border-bottom: 0; }
+  .item:hover { background: #f6f9fe; }
+  .item .main { flex: 1; min-width: 0; }
+  .item .name-row { display: flex; align-items: center; gap: 7px; }
+  .item .name { font-size: 12px; font-weight: 600; }
+  .item .qty { font-size: 9.5px; color: var(--accent-2); background: var(--accent-soft); border-radius: 6px; padding: 1px 6px; }
+  .item .note { margin-top: 3px; font-size: 10.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .stamp { width: 76px; text-align: right; font-size: 9.5px; color: var(--hint); }
+  .item .ops { display: flex; gap: 2px; }
+  .item .ops button { height: 24px; padding: 0 8px; border: 0; background: transparent; border-radius: 6px;
+                      color: var(--muted); font-size: 10.5px; font-family: inherit; cursor: pointer; }
+  .item .ops button:hover { background: #eef3fb; color: var(--text); }
+  .item .ops button.del:hover { background: rgba(217,69,80,.08); color: var(--danger); }
+
+  .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+           color: var(--hint); font-size: 12px; }
+  .empty .art { width: 54px; height: 54px; border-radius: 16px; background: #eef3fb; color: var(--accent-2);
+                display:flex; align-items:center; justify-content:center; font-size: 22px; }
+  .empty b { color: var(--muted); font-weight: 600; }
+  .empty span { font-size: 11px; }
+
+  /* dialog */
+  .mask { position: absolute; inset: 0; background: rgba(27,36,48,.18); display: none; align-items: center; justify-content: center; }
+  .mask.show { display: flex; }
+  .dialog { width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+            box-shadow: var(--shadow); padding: 20px 22px; }
+  .dialog h3 { margin: 0; font-size: 15px; }
+  .dialog .sub2 { margin: 4px 0 0; font-size: 10.5px; color: var(--muted); }
+  .form { display: grid; gap: 10px; margin-top: 14px; }
+  .form label { display: grid; gap: 5px; font-size: 10.5px; color: var(--muted); }
+  .form input, .form textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2);
+                                padding: 8px 11px; font-size: 12px; font-family: inherit; color: var(--text); outline: none; resize: none; }
+  .form input:focus, .form textarea:focus { border-color: var(--accent); background: var(--surface); }
+  .dialog .row2 { display: grid; grid-template-columns: 1fr 120px; gap: 10px; }
+  .dialog .error { min-height: 15px; margin: 6px 0 0; color: var(--danger); font-size: 10.5px; }
+  .dialog .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .btn-ghost { height: 34px; padding: 0 15px; border: 0; border-radius: 8px; background: transparent; color: var(--muted);
+               font-size: 11.5px; font-family: inherit; cursor: pointer; }
+  .btn-ghost:hover { background: #f0f4f9; color: var(--text); }
+  .btn-danger { height: 34px; padding: 0 15px; border: 0; border-radius: 8px; background: var(--danger); color: #fff;
+                font-size: 11.5px; font-family: inherit; cursor: pointer; }
+  .confirm p { margin: 12px 0 0; font-size: 12px; color: var(--text-2); line-height: 1.7; }
+  .confirm p b { color: var(--text); }
+
+  .toast { position: absolute; left: 50%; top: 40px; transform: translateX(-50%) translateY(-6px);
+           background: rgba(27,36,48,.9); color: #fff; font-size: 11px; padding: 7px 14px; border-radius: 9px;
+           opacity: 0; transition: .18s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .notes { margin-top: 26px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .note-card { border: 1px solid var(--line); background: rgba(255,255,255,.85); border-radius: 12px; padding: 13px 15px; }
+  .note-card b { font-size: 12px; }
+  .note-card ul { margin: 8px 0 0; padding-left: 16px; color: var(--muted); font-size: 11.5px; line-height: 1.85; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="kicker">BUOY · ITEM CABINET</span>
+  <h1>物品柜，记<em>东西在哪</em></h1>
+  <p class="sub">便签记事，物品柜记物。物品柜按位置分组，快速登记名称 / 位置 / 数量，搜索一次就能回答"东西放哪了"。</p>
+
+  <div class="decision">
+    <div class="dec">
+      <em>入口</em>
+      <b>完整看板 · 物品柜页签</b>
+      <p>查看与修改位置需要稳定的列表和搜索，不做浮层；边条保持「新建任务 / 快速便签」两个动作。</p>
+    </div>
+    <div class="dec">
+      <em>数据结构</em>
+      <b>一条记录 = 物品 + 位置</b>
+      <p>名称、位置必填，数量与备注可选；位置是自由文本，按文本自动分组，不预设柜格。</p>
+    </div>
+    <div class="dec">
+      <em>与便签的分工</em>
+      <b>位置不再写进便签</b>
+      <p>便签只保留「临时变动 / 其他」，工具、样品、文件的位置统一登记到物品柜。</p>
+    </div>
+  </div>
+
+  <div class="stage-block">
+    <div class="block-head"><h2>物品柜页面</h2><span>快速登记 → 搜索 → 按位置分组</span></div>
+
+    <div class="stage">
+      <div class="win">
+        <div class="win-head">
+          <div class="logo">浮</div>
+          <div class="win-title">
+            <b>浮标 · 工作看板</b>
+            <span>1 个分组 · 3 条泳道 · 数据保存在本机</span>
+          </div>
+          <div class="win-stats">
+            <span>任务 <b>1</b></span>
+            <span class="warn">未完成 <b>1</b></span>
+            <span class="ok">已完成 <b>0</b></span>
+            <span>紧急 <b>0</b></span>
+          </div>
+          <div class="win-actions">
+            <button class="win-btn">泳道设置</button>
+            <button class="win-btn">—</button>
+            <button class="win-btn">✕</button>
+          </div>
+        </div>
+
+        <div class="taskbar">
+          <div class="fake-input">输入任务标题，回车添加到「待办」</div>
+          <div class="mini">普通 <span>▾</span></div>
+          <div class="add-task">添加任务</div>
+        </div>
+
+        <div class="tabs">
+          <div class="tab">看板</div>
+          <div class="tab">备忘 <span class="badge">2</span></div>
+          <div class="tab active">物品柜 <span class="badge" id="tabCount">5</span></div>
+          <div class="tab">统计</div>
+          <div class="tab">记录</div>
+          <div class="tab">设置</div>
+        </div>
+
+        <div class="page">
+          <div class="quick">
+            <div class="field name"><input id="nameInput" placeholder="物品名称，比如：游标卡尺"></div>
+            <div class="field loc"><input id="locInput" placeholder="位置，比如：A 柜 · 第 2 层"></div>
+            <div class="field qty"><input id="qtyInput" placeholder="数量"></div>
+            <button class="btn-primary" id="addBtn">登记</button>
+          </div>
+          <div class="quick-error" id="quickError"></div>
+
+          <div class="find">
+            <div class="meta">按名称、位置或备注查找 · 共 <b id="totalCount">5</b> 件 · <b id="groupCount">4</b> 个位置</div>
+            <div class="field search"><input id="searchInput" placeholder="搜索物品…"></div>
+          </div>
+
+          <div class="groups" id="groups"></div>
+
+          <div class="empty" id="empty" style="display:none">
+            <div class="art">▤</div>
+            <b id="emptyTitle">还没有登记物品</b>
+            <span id="emptyHint">先记一条常找的东西，比如：游标卡尺 → A 柜 · 第 2 层</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mask" id="editMask">
+        <div class="dialog">
+          <h3 id="editTitle">编辑物品</h3>
+          <p class="sub2">修改后立即保存到本机。</p>
+          <div class="form">
+            <div class="row2">
+              <label>名称<input id="editName"></label>
+              <label>数量<input id="editQty" placeholder="可选"></label>
+            </div>
+            <label>位置<input id="editLoc"></label>
+            <label>备注<textarea id="editNote" rows="2" placeholder="可选：外观、借用情况、配件…"></textarea></label>
+          </div>
+          <p class="error" id="editError"></p>
+          <div class="foot">
+            <button class="btn-ghost" id="editCancel">取消</button>
+            <button class="btn-primary" id="editSave">保存</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mask" id="delMask">
+        <div class="dialog confirm">
+          <h3>删除物品</h3>
+          <p>删除物品「<b id="delName"></b>」？登记信息会一并移除。</p>
+          <div class="foot" style="margin-top:16px">
+            <button class="btn-ghost" id="delCancel">取消</button>
+            <button class="btn-danger" id="delConfirm">删除</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note-card">
+      <b>登记与修改</b>
+      <ul>
+        <li>名称、位置任一为空不提交，红色提示 2 秒。</li>
+        <li>回车直接登记，成功后清空输入并聚焦名称。</li>
+        <li>编辑弹窗预填四字段，取消或 Esc 不改数据。</li>
+        <li>删除必须二次确认。</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <b>查找与分组</b>
+      <ul>
+        <li>搜索同时匹配名称、位置、数量、备注，输入即筛。</li>
+        <li>按位置文本分组，位置与名称升序。</li>
+        <li>搜索无结果时只保留提示，不显示空分组。</li>
+        <li>页签数量 = 物品总件数。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  const state = {
+    items: [
+      { name: '游标卡尺', location: 'A 柜 · 第 2 层', qty: '1 把', note: '红色盒子，带深度尺', time: '11-22 11:20' },
+      { name: '样件夹具 B', location: 'A 柜 · 第 2 层', qty: '1 套', note: '', time: '11-22 10:48' },
+      { name: '热风枪', location: '左侧抽屉', qty: '1 台', note: '喷嘴在盒底', time: '11-21 18:05' },
+      { name: 'M3 螺丝', location: '零件箱 · 蓝', qty: '约 200 颗', note: '含平垫与弹垫', time: '11-21 15:33' },
+      { name: '打样合同（盖章）', location: '文件柜 · 第 1 格', qty: '1 份', note: '', time: '11-20 09:12' }
+    ],
+    query: '',
+    editing: null,
+    deleting: null
+  };
+
+  const $ = id => document.getElementById(id);
+  const groupsEl = $('groups');
+  const emptyEl = $('empty');
+
+  function nowStamp() {
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  function filtered() {
+    const q = state.query.trim().toLowerCase();
+    if (!q) return state.items.slice();
+    return state.items.filter(item =>
+      [item.name, item.location, item.qty || '', item.note || ''].join('\n').toLowerCase().includes(q));
+  }
+
+  function grouped(list) {
+    const map = new Map();
+    for (const item of list) {
+      if (!map.has(item.location)) map.set(item.location, []);
+      map.get(item.location).push(item);
+    }
+    return [...map.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0], 'zh-Hans-CN'))
+      .map(([location, items]) => ({
+        location,
+        items: items.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'))
+      }));
+  }
+
+  function render() {
+    const list = filtered();
+    const groups = grouped(list);
+    $('totalCount').textContent = state.items.length;
+    $('groupCount').textContent = grouped(state.items).length;
+    $('tabCount').textContent = state.items.length;
+
+    groupsEl.innerHTML = groups.map(group => `
+      <div class="group">
+        <div class="group-head">
+          <span class="pin">▤</span>
+          <span class="loc">${escapeHtml(group.location)}</span>
+          <span class="count">${group.items.length} 件</span>
+        </div>
+        ${group.items.map(item => `
+          <div class="item" data-name="${escapeAttr(item.name)}">
+            <div class="main">
+              <div class="name-row">
+                <span class="name">${escapeHtml(item.name)}</span>
+                ${item.qty ? `<span class="qty">${escapeHtml(item.qty)}</span>` : ''}
+              </div>
+              ${item.note ? `<div class="note">${escapeHtml(item.note)}</div>` : ''}
+            </div>
+            <div class="stamp">${item.time}</div>
+            <div class="ops">
+              <button class="edit">编辑</button>
+              <button class="del">删除</button>
+            </div>
+          </div>`).join('')}
+      </div>`).join('');
+
+    const noItems = state.items.length === 0;
+    const noMatch = !noItems && list.length === 0;
+    emptyEl.style.display = (noItems || noMatch) ? 'flex' : 'none';
+    groupsEl.style.display = (noItems || noMatch) ? 'none' : 'flex';
+    $('emptyTitle').textContent = noItems ? '还没有登记物品' : '没有匹配的物品';
+    $('emptyHint').textContent = noItems
+      ? '先记一条常找的东西，比如：游标卡尺 → A 柜 · 第 2 层'
+      : '换个关键词试试，或清空搜索查看全部。';
+
+    groupsEl.querySelectorAll('.item').forEach(row => {
+      const name = row.dataset.name;
+      row.querySelector('.edit').onclick = () => openEdit(name);
+      row.querySelector('.del').onclick = () => openDelete(name);
+    });
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+  function escapeAttr(value) { return escapeHtml(value); }
+
+  function toast(text) {
+    const el = $('toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  function addItem() {
+    const name = $('nameInput').value.trim();
+    const location = $('locInput').value.trim();
+    const qty = $('qtyInput').value.trim();
+    if (!name || !location) {
+      $('quickError').textContent = !name ? '请填写物品名称' : '请填写位置';
+      $('quickError')._source = !name ? 'name' : 'loc';
+      clearTimeout($('quickError')._timer);
+      $('quickError')._timer = setTimeout(() => { $('quickError').textContent = ''; }, 2000);
+      (!name ? $('nameInput') : $('locInput')).focus();
+      return;
+    }
+    state.items.push({ name, location, qty, note: '', time: nowStamp() });
+    $('nameInput').value = '';
+    $('locInput').value = '';
+    $('qtyInput').value = '';
+    $('quickError').textContent = '';
+    render();
+    toast('已登记到物品柜');
+    $('nameInput').focus();
+  }
+
+  function openEdit(name) {
+    const item = state.items.find(it => it.name === name);
+    if (!item) return;
+    state.editing = item;
+    $('editName').value = item.name;
+    $('editQty').value = item.qty || '';
+    $('editLoc').value = item.location;
+    $('editNote').value = item.note || '';
+    $('editError').textContent = '';
+    $('editMask').classList.add('show');
+    $('editName').focus();
+  }
+
+  function saveEdit() {
+    const name = $('editName').value.trim();
+    const location = $('editLoc').value.trim();
+    if (!name || !location) {
+      $('editError').textContent = !name ? '请填写物品名称' : '请填写位置';
+      return;
+    }
+    const item = state.editing;
+    item.name = name;
+    item.location = location;
+    item.qty = $('editQty').value.trim();
+    item.note = $('editNote').value.trim();
+    item.time = nowStamp();
+    $('editMask').classList.remove('show');
+    render();
+    toast('已保存修改');
+  }
+
+  function openDelete(name) {
+    state.deleting = state.items.find(it => it.name === name);
+    if (!state.deleting) return;
+    $('delName').textContent = state.deleting.name;
+    $('delMask').classList.add('show');
+  }
+
+  function confirmDelete() {
+    state.items = state.items.filter(it => it !== state.deleting);
+    state.deleting = null;
+    $('delMask').classList.remove('show');
+    render();
+    toast('已删除');
+  }
+
+  $('addBtn').onclick = addItem;
+  ['nameInput', 'locInput', 'qtyInput'].forEach(id => {
+    $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addItem(); } });
+  });
+  $('searchInput').addEventListener('input', e => { state.query = e.target.value; render(); });
+  $('editCancel').onclick = () => $('editMask').classList.remove('show');
+  $('editSave').onclick = saveEdit;
+  $('delCancel').onclick = () => { $('delMask').classList.remove('show'); state.deleting = null; };
+  $('delConfirm').onclick = confirmDelete;
+  $('editMask').addEventListener('click', e => { if (e.target === $('editMask')) $('editMask').classList.remove('show'); });
+  $('delMask').addEventListener('click', e => { if (e.target === $('delMask')) { $('delMask').classList.remove('show'); state.deleting = null; } });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    $('editMask').classList.remove('show');
+    $('delMask').classList.remove('show');
+  });
+
+  render();
+</script>
+</body>
+</html>

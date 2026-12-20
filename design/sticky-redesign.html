@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>浮标 · 桌面便签改版与拖拽提示精简</title>
+<style>
+  :root{
+    --ink:#1B2430; --soft:#3D4A5C; --muted:#66748A; --faint:#8A96A8; --hint:#9AA5B5;
+    --line:#E2E8F0; --hair:#EFF3F8; --surface:#FFFFFF; --window:#F7F9FC;
+    --accent:#3B7BEA; --accent-ink:#2F6FE4; --accent-soft:#E7EFFD; --accent-line:#C4DAF9;
+    --warn:#B87400; --warn-soft:#FBF0DA; --green:#15855F; --green-soft:#E4F5EC;
+    --chip:#F0F4F9;
+    --line-height:18px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;min-height:100vh;font-family:"Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);
+    background:
+      radial-gradient(1100px 560px at 14% 8%,#EAF1FC 0%,rgba(234,241,252,0) 62%),
+      radial-gradient(900px 520px at 88% 82%,#E8F5EF 0%,rgba(232,245,239,0) 58%),
+      linear-gradient(140deg,#F4F7FB 0%,#E9EFF8 46%,#E6EDF6 100%);
+    padding:32px 36px 90px;
+  }
+  header{max-width:1120px;margin:0 auto 22px}
+  header h1{margin:0;font-size:22px;letter-spacing:.02em}
+  header p{margin:8px 0 0;font-size:12.5px;color:var(--muted);line-height:1.75}
+  header b{color:var(--ink)}
+  .grid{max-width:1120px;margin:0 auto;display:grid;gap:22px}
+  .card{background:rgba(255,255,255,.92);border:1px solid #DFE6F0;border-radius:16px;padding:18px 20px 20px;box-shadow:0 14px 34px rgba(31,45,66,.09)}
+  .card h2{margin:0 0 4px;font-size:14px;display:flex;align-items:center;gap:8px}
+  .num{width:21px;height:21px;border-radius:7px;background:var(--accent-soft);color:var(--accent-ink);font-size:11px;display:grid;place-items:center;font-weight:700;flex:none}
+  .card .sub{margin:0 0 14px 29px;font-size:11px;color:var(--muted);line-height:1.65}
+  .card .sub b{color:var(--ink)}
+
+  /* ============ 1. 便签改版 ============ */
+  .compare{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+  .col-old,.col-new{flex:1 1 330px;min-width:0;display:flex;flex-direction:column;align-items:center}
+  .col-cap{width:100%;max-width:360px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:10.5px;color:var(--muted)}
+  .col-cap b{color:var(--ink);font-size:11px}
+  .size-tag{font-size:9.5px;font-weight:600;border-radius:999px;padding:3px 8px;background:var(--chip);color:var(--muted);white-space:nowrap}
+  .size-tag.good{background:var(--green-soft);color:var(--green)}
+  .size-tag.bad{background:#FDECEC;color:#B23A3A}
+
+  /* 旧版 280×176：详情被挤成一行 */
+  .note-old{width:280px;max-width:100%;height:176px;border-radius:14px;border:1px solid #DFE6EF;background:#FBFCFE;
+    box-shadow:0 10px 26px rgba(31,45,66,.10);overflow:hidden;display:flex;flex-direction:column;padding:10px 12px 9px}
+  .note-old .oh{display:flex;align-items:center;gap:6px;font-size:9.5px}
+  .note-old .ot{margin-top:6px;font-size:13.5px;font-weight:600;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#243144}
+  .note-old .op{margin-top:8px;display:flex;align-items:center;gap:7px;font-size:9.5px;color:var(--faint)}
+  .note-old .obar{flex:1;height:3px;border-radius:2px;background:#E9EEF6;position:relative;overflow:hidden}
+  .note-old .obar i{position:absolute;left:0;top:0;bottom:0;width:36%;background:linear-gradient(90deg,#7FB0FF,#3B7BEA)}
+  .note-old .od{flex:1;min-height:0;margin-top:7px;border:1px solid #D9E4F2;border-radius:8px;background:#F5F9FF;padding:5px 8px;font-size:10.5px;line-height:16px;color:#8A96A8;overflow:hidden}
+  .note-old .of{margin-top:7px;display:flex;align-items:center;gap:5px;font-size:9.5px;color:var(--accent-ink)}
+  .note-old .of .sp{margin-left:auto;display:flex;gap:6px}
+  .old-arrow{margin-top:10px;font-size:10px;color:#B23A3A;line-height:1.6;text-align:center;max-width:300px}
+
+  /* 新版 300×256：详情区弹性，默认约 4 行 / 两行标题仍约 3 行 */
+  .note{position:relative;width:300px;max-width:100%;height:256px;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;
+    background:linear-gradient(180deg,var(--paper-top,#FCFDFF) 0%,var(--paper,#F7FAFE) 100%);
+    border:1px solid var(--paper-border,#DCE5F0);
+    --paper:#F7FAFE; --paper-top:#FCFDFF; --paper-border:#DCE5F0; --head:#F1F6FD; --stage-bg:#E7EFFD; --stage-ink:#2F6FE4;
+    box-shadow:0 20px 44px rgba(31,45,66,.15),0 2px 6px rgba(31,45,66,.05);
+    transition:background .2s ease,border-color .2s ease;flex:none}
+  .note[data-tone="mint"]{--paper:#F1FAF4;--paper-top:#F8FDF9;--paper-border:#CBE6D5;--head:#E6F5EC;--stage-bg:#DCF1E5;--stage-ink:#14805B}
+  .note[data-tone="warm"]{--paper:#FFF9EF;--paper-top:#FFFCF6;--paper-border:#F0DFC2;--head:#FBF0DC;--stage-bg:#F8EACD;--stage-ink:#A66A00}
+  .note-head{height:30px;flex:none;padding:12px 12px 0 14px;display:flex;align-items:flex-start;gap:6px;cursor:grab;user-select:none}
+  .chip{display:inline-flex;align-items:center;gap:5px;height:18px;padding:0 8px;border-radius:7px;font-size:10px;line-height:18px;white-space:nowrap;font-weight:500}
+  .chip.stage{background:var(--stage-bg);color:var(--stage-ink)}
+  .chip.stage .dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+  .chip.priority{background:var(--warn-soft);color:var(--warn)}
+  .chip.priority .dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+  .pin{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:9.5px;color:var(--faint);line-height:18px;white-space:nowrap}
+  .pin svg{width:10px;height:10px;flex:none}
+  .note-title{flex:none;margin:8px 14px 0;font-size:15px;font-weight:600;line-height:20px;letter-spacing:.005em;color:#202C3D;
+    max-height:40px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .note-title.done{text-decoration:line-through;text-decoration-color:#A7B4C6;color:#7D8BA0}
+  .note-progress{flex:none;margin:10px 14px 0;height:40px;display:flex;flex-direction:column;justify-content:flex-start}
+  .prow{height:20px;display:flex;align-items:center;gap:8px}
+  .pbar{flex:1;height:20px;display:flex;align-items:center;cursor:pointer;touch-action:none;user-select:none}
+  .pbar .ptrack{position:relative;width:100%;height:4px;border-radius:3px;background:#E4EBF5;transition:height .12s}
+  .pbar:hover .ptrack,.pbar.dragging .ptrack{height:6px}
+  .pbar .pfill{position:absolute;left:0;top:0;bottom:0;width:36%;border-radius:3px;background:linear-gradient(90deg,#82B4FF,#3B7BEA)}
+  .pbar .pthumb{position:absolute;top:50%;left:36%;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #3B7BEA;transform:translate(-50%,-50%);opacity:0;transition:opacity .12s;box-shadow:0 1px 3px rgba(31,45,66,.18)}
+  .pbar:hover .pthumb,.pbar.dragging .pthumb{opacity:1}
+  .pbar.disabled{cursor:default}
+  .pbar.disabled .ptrack{background:#E7ECF4}
+  .pbar.disabled .pfill{background:#C1CEDF}
+  .pbar.disabled .pthumb{display:none}
+  .pct{font-size:10.5px;font-weight:700;color:#334155;width:34px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+  .meta-row{height:14px;margin-top:6px;display:flex;align-items:center;gap:8px;font-size:10px;line-height:14px;color:var(--faint)}
+  .due-chip{display:inline-flex;align-items:center;height:14px;padding:0 6px;border-radius:5px;background:rgba(184,116,0,.10);color:var(--warn);font-size:9.5px;font-weight:500}
+  .sync{display:inline-flex;align-items:center;gap:5px;color:var(--faint);font-size:9.5px}
+  .sync-dot{width:5px;height:5px;border-radius:50%;background:#3CB07E;flex:none}
+  .done-banner{flex:none;display:none;margin:10px 14px 0;padding:6px 9px;border-radius:9px;border:1px solid #CBE6D5;background:var(--green-soft);color:var(--green);font-size:10.5px;line-height:15px;align-items:center;gap:6px}
+  .done-banner.show{display:flex}
+  .detail-wrap{flex:1;min-height:0;margin:10px 14px 0;display:flex}
+  .note-detail{position:relative;flex:1;min-height:0;border:1px solid var(--paper-border);border-radius:10px;background:var(--head);
+    transition:border-color .15s,box-shadow .15s}
+  .note-detail:focus-within{border-color:var(--stage-ink);box-shadow:0 0 0 3px rgba(59,123,234,.10)}
+  .detail-input{position:absolute;inset:0;width:100%;height:100%;resize:none;border:none;outline:none;background:transparent;
+    padding:8px 10px;font:11.5px/18px "Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;color:#3D4A5C;border-radius:9px}
+  .detail-input::placeholder{color:var(--hint)}
+  .detail-placeholder{position:absolute;left:10px;top:8px;font-size:11.5px;line-height:18px;color:var(--hint);pointer-events:none;transition:opacity .1s}
+  .note-detail.has-text .detail-placeholder{opacity:0}
+  .note-foot{height:42px;flex:none;padding:9px 12px 10px 12px;display:flex;align-items:center;gap:4px}
+  .nbtn{height:23px;border:none;background:transparent;font-family:inherit;font-size:11px;line-height:15px;color:var(--muted);
+    border-radius:8px;padding:4px 8px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+  .nbtn:hover{background:rgba(59,123,234,.08);color:var(--accent-ink)}
+  .nbtn.accent{background:var(--stage-bg);color:var(--stage-ink);font-weight:600}
+  .nbtn.accent:hover{background:var(--stage-bg);color:var(--stage-ink);filter:brightness(.97)}
+  .nbtn.green{background:var(--green-soft);color:var(--green);font-weight:600}
+  .nbtn.green:hover{background:var(--green-soft);color:var(--green);filter:brightness(.97)}
+  .status{font-size:9.5px;color:var(--faint);margin-left:2px;white-space:nowrap}
+  .foot-spacer{flex:1}
+  .grip{position:absolute;right:4px;bottom:4px;width:11px;height:11px;color:#B4C0D1;pointer-events:none}
+  .note.done-state{--paper:#F4FAF6;--paper-top:#FBFEFC;--paper-border:#CFE8D8;--head:#EAF6EF;--stage-bg:#DFF3E7;--stage-ink:#14805B}
+
+  .controls{width:100%;max-width:360px;margin-top:14px;display:grid;gap:10px}
+  .ctrl-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:10.5px;color:var(--muted)}
+  .ctrl-row label{flex:none;font-size:10px;color:var(--faint)}
+  .seg{display:inline-flex;background:var(--chip);border-radius:8px;padding:2px;gap:2px}
+  .seg button{border:none;background:transparent;font-family:inherit;font-size:10px;color:var(--muted);padding:4px 8px;border-radius:6px;cursor:pointer;white-space:nowrap}
+  .seg button.on{background:#fff;color:var(--accent-ink);font-weight:600;box-shadow:0 1px 2px rgba(31,45,66,.10)}
+  .swatch{width:18px;height:18px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #D5DFEC;cursor:pointer;padding:0}
+  .swatch.on{box-shadow:0 0 0 2px var(--accent)}
+  input[type=range]{flex:1;min-width:120px;accent-color:var(--accent);height:18px}
+  .height-val{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;width:64px;text-align:right;flex:none}
+  .note-readout{font-size:10.5px;color:var(--muted);line-height:1.65;min-height:34px}
+  .note-readout b{color:var(--accent-ink)}
+  .note-readout em{font-style:normal;color:var(--green);font-weight:600}
+
+  .breakdown{display:grid;gap:7px;margin-top:14px;padding:12px 14px;border:1px solid #E3EAF4;border-radius:12px;background:#F9FBFE;width:100%;max-width:360px}
+  .breakdown .brow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10.5px;color:var(--muted);line-height:1.55}
+  .breakdown .brow b{color:var(--ink);font-weight:600}
+  .breakdown .brow.total{border-top:1px solid #E8EEF6;padding-top:7px;margin-top:2px}
+
+  .variants{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:18px;padding-top:16px;border-top:1px dashed #E1E8F2}
+  .variant{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1 1 300px;min-width:0}
+  .variant .vcap{font-size:10px;color:var(--muted);text-align:center;line-height:1.6}
+  .variant .vcap b{color:var(--ink)}
+
+  /* ============ 2. 拖到桌面：只留任务卡 ============ */
+  .desktop-stage{position:relative;height:310px;border-radius:14px;overflow:hidden;cursor:grab;
+    background:
+      radial-gradient(circle at 1px 1px,rgba(59,123,234,.10) 1px,transparent 0) 0 0/24px 24px,
+      linear-gradient(140deg,#EDF3FC 0%,#E6EEF8 58%,#E8F1EE 100%);
+    border:1px solid #DFE8F4;user-select:none;touch-action:none}
+  .desktop-stage .stage-label{position:absolute;left:14px;top:12px;font-size:10.5px;color:#7C8BA3;letter-spacing:.04em;pointer-events:none}
+  .stage-board{position:absolute;left:16px;top:44px;width:230px;background:var(--window);border:1px solid #D7DFEA;border-radius:14px;box-shadow:0 14px 34px rgba(31,45,66,.13);overflow:hidden;pointer-events:none}
+  .stage-board .bt{height:34px;display:flex;align-items:center;gap:7px;padding:0 11px;font-size:11px;font-weight:700;background:linear-gradient(180deg,#FFF,#FBFCFE);border-bottom:1px solid var(--line)}
+  .stage-board .bm{width:20px;height:20px;border-radius:7px;background:linear-gradient(145deg,#6EA0FF,#3B7BEA);color:#fff;display:grid;place-items:center;font-size:10px}
+  .stage-board .bb{padding:11px}
+  .stage-board .col-h{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);margin-bottom:8px}
+  .stage-board .dot{width:6px;height:6px;border-radius:50%;background:#3B7BEA}
+  .mini-card{background:#fff;border:1px solid #E5EBF3;border-radius:11px;padding:10px 11px;box-shadow:0 1px 2px rgba(31,45,66,.04)}
+  .mini-card.dashed{border-style:dashed;border-color:#B9CEEC;background:#F6FAFF;opacity:.42}
+  .mini-card .mt{font-size:12px;font-weight:600;color:#243144;line-height:1.5}
+  .mini-card .mm{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:9.5px;color:var(--faint)}
+  .pill{font-size:9.5px;padding:2px 7px;border-radius:6px;background:var(--chip);color:var(--muted);white-space:nowrap}
+  .pill.blue{background:var(--accent-soft);color:var(--accent-ink)}
+  .mini-bar{height:3px;border-radius:2px;background:#EDF1F7;margin-top:8px;overflow:hidden}
+  .mini-bar i{display:block;height:100%;width:36%;background:linear-gradient(90deg,#7FB0FF,#3B7BEA);border-radius:2px}
+  .drag-ghost{position:absolute;left:352px;top:108px;width:212px;pointer-events:none;z-index:8}
+  .drag-ghost .ghost-card{background:#fff;border:1px solid #C9DBF4;border-radius:12px;padding:11px 12px;
+    box-shadow:0 22px 46px rgba(31,45,66,.22),0 2px 6px rgba(31,45,66,.08);
+    transform:rotate(-1.4deg);transform-origin:50% 60%}
+  .drag-ghost .ghost-card .mt{font-size:12.5px}
+  .drag-ghost .cursor{position:absolute;right:-4px;bottom:-12px;width:18px;height:22px}
+  .drag-ghost .cursor svg{filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+  .drop-note{position:absolute;right:16px;bottom:14px;max-width:238px;background:rgba(255,255,255,.9);border:1px solid #DFE7F2;border-radius:10px;padding:8px 10px;font-size:10px;color:var(--muted);line-height:1.6;pointer-events:none}
+  .drop-note b{color:var(--ink)}
+  .drag-readout{font-size:10.5px;color:var(--muted);margin-top:9px;min-height:18px}
+  .drag-readout b{color:var(--accent-ink)}
+
+  @media (max-width:760px){
+    body{padding:20px 14px 60px}
+    .card{padding:15px 14px 16px}
+    .compare{gap:20px}
+    .col-old,.col-new{flex:1 1 100%}
+    .note-old{width:280px}
+    .variants{gap:18px}
+    .variant{flex:1 1 100%}
+    .desktop-stage{height:280px}
+    .stage-board{width:164px;left:10px;top:42px}
+    .stage-board .bb{padding:8px}
+    .drag-ghost{width:162px;left:188px;top:104px}
+    .drop-note{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>桌面便签改版：加高详情区 + 整体排版重做；拖到桌面只留任务卡</h1>
+  <p>按用户视角取舍：便签默认从 <b>280×176</b> 调整为 <b>300×256</b>，详情输入框从约 1 行提升到 <b>约 4 行</b>（两行标题时仍约 3 行），最小高度抬到 <b>236px</b> 保证旧便签恢复后也不再挤成一条；重做标题层级、进度/到期信息、详情聚焦描边与底栏按钮分区。拖到桌面时<b>删除黑色“松手贴到桌面”提示胶囊</b>，只保留跟手的整张任务卡快照。</p>
+</header>
+
+<div class="grid">
+  <!-- 1. 便签改版 -->
+  <section class="card" id="secNote">
+    <h2><span class="num">1</span>桌面便签：默认更高，详情区显示两三行以上</h2>
+    <p class="sub">根因：旧默认高度 176px 中，头部、标题、进度、元信息和底栏都是固定行，剩下的弹性行只有约 30px，详情框只剩一行。方案：默认高度 256px、最小高度 236px（详情区最小高度 64px，最小窗口下仍约 3 行）；标题、进度条、底栏间距按新比例重排，聚焦编辑时详情框描边高亮。</p>
+
+    <div class="compare">
+      <div class="col-old" id="oldCol">
+        <div class="col-cap"><b>旧版便签</b><span class="size-tag bad">280 × 176 · 详情约 1 行</span></div>
+        <div class="note-old" aria-label="旧版便签示意">
+          <div class="oh">
+            <span class="chip stage" style="height:16px;padding:0 6px;font-size:9px">推进中</span>
+            <span class="chip priority" style="height:16px;padding:0 6px;font-size:9px">紧急</span>
+            <span style="margin-left:auto;color:var(--hint);font-size:9px">桌面便签</span>
+          </div>
+          <div class="ot">固元膏硅谷哦给修改哦给修改六一个</div>
+          <div class="op"><div class="obar"><i></i></div><span>36%</span></div>
+          <div class="od">写点详情…</div>
+          <div class="of"><span>＋ 进展</span><span class="sp"><span style="color:var(--green)">✓ 完成</span><span>详情</span><span>收回</span></span></div>
+        </div>
+        <div class="old-arrow">固定行占满 176px，红框里的详情框只剩约 30px 高，基本只能看到一行或半行。</div>
+      </div>
+
+      <div class="col-new">
+        <div class="col-cap"><b>新版便签（可交互）</b><span class="size-tag good" id="noteSizeTag">300 × 256 · 详情约 4 行</span></div>
+        <div class="note" id="noteNew" data-tone="default" aria-label="新版便签示意">
+          <div class="note-head" id="noteHead" title="拖动便签">
+            <span class="chip stage"><span class="dot"></span>推进中</span>
+            <span class="chip priority"><span class="dot"></span>紧急</span>
+            <span class="pin">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.8 2.2l4 4-2 .7-2.4 2.4.4 2.6-1 .9-5.8-5.8.9-1 2.6.4L8.9 4l.9-1.8z"/><path d="M5.7 10.3L2.8 13.2"/></svg>
+              桌面便签
+            </span>
+          </div>
+          <div class="note-title" id="noteTitle">写周报（本周）</div>
+          <div class="note-progress">
+            <div class="prow">
+              <div class="pbar" id="stickyPbar" role="slider" aria-label="任务进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="36" data-value="36">
+                <div class="ptrack"><i class="pfill"></i><span class="pthumb"></span></div>
+              </div>
+              <span class="pct" id="stickyPct">36%</span>
+            </div>
+            <div class="meta-row">
+              <span class="due-chip">今天到期</span>
+              <span class="sync"><i class="sync-dot"></i>与看板同步</span>
+            </div>
+          </div>
+          <div class="done-banner" id="doneBanner">✓ 已完成，可在看板继续跟进</div>
+          <div class="detail-wrap">
+            <div class="note-detail has-text" id="noteDetail">
+              <textarea class="detail-input" id="detailInput" spellcheck="false" aria-label="任务详情">已整理完前三周的工时与变更记录。
+本周重点：完成周报初稿并发给组长确认，下午补齐风险项。
+待补充：下周迭代计划与需求评审结论。</textarea>
+              <div class="detail-placeholder" id="detailPlaceholder">写点详情…</div>
+            </div>
+          </div>
+          <div class="note-foot">
+            <button class="nbtn accent" id="btnProgress">＋ 进展</button>
+            <span class="status" id="statusText">已同步</span>
+            <span class="foot-spacer"></span>
+            <button class="nbtn green" id="btnComplete">✓ 完成</button>
+            <button class="nbtn" id="btnDetails">详情</button>
+            <button class="nbtn" id="btnReturn">收回</button>
+          </div>
+          <svg class="grip" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M11 5L5 11M11 9l-2 2"/></svg>
+        </div>
+
+        <div class="controls">
+          <div class="ctrl-row">
+            <label for="heightRange">便签高度</label>
+            <input type="range" id="heightRange" min="236" max="340" step="4" value="256" />
+            <span class="height-val" id="heightVal">256 px</span>
+          </div>
+          <div class="ctrl-row">
+            <label>标题</label>
+            <div class="seg" id="titleSeg">
+              <button class="on" data-title="short">单行标题</button>
+              <button data-title="long">两行标题</button>
+            </div>
+            <label style="margin-left:4px">底色</label>
+            <button class="swatch on" data-tone="default" title="默认" style="background:#F7FAFE"></button>
+            <button class="swatch" data-tone="mint" title="浅绿" style="background:#F1FAF4"></button>
+            <button class="swatch" data-tone="warm" title="暖黄" style="background:#FFF9EF"></button>
+          </div>
+          <div class="note-readout" id="noteReadout"></div>
+        </div>
+
+        <div class="breakdown" aria-label="尺寸拆解">
+          <div class="brow"><span>顶部标签排</span><b>30 px</b></div>
+          <div class="brow"><span>标题（单行 / 两行）</span><b>28 / 48 px</b></div>
+          <div class="brow"><span>进度条 + 到期/同步</span><b>50 px</b></div>
+          <div class="brow"><span>详情框（弹性，默认高度下）</span><b>约 94 px · 约 4 行</b></div>
+          <div class="brow"><span>底栏操作</span><b>42 px</b></div>
+          <div class="brow total"><span>默认窗口高度（含 1px 边框）</span><b>256 px（旧 176）</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="variants">
+      <div class="variant">
+        <div class="vcap"><b>有色便签</b>　沿用卡片特征色做浅底 + 同色描边</div>
+        <div class="note" data-tone="mint" style="height:256px" aria-label="浅绿便签示意">
+          <div class="note-head">
+            <span class="chip stage"><span class="dot"></span>推进中</span>
+            <span class="chip priority"><span class="dot"></span>重要</span>
+            <span class="pin">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.8 2.2l4 4-2 .7-2.4 2.4.4 2.6-1 .9-5.8-5.8.9-1 2.6.4L8.9 4l.9-1.8z"/><path d="M5.7 10.3L2.8 13.2"/></svg>
+              桌面便签
+            </span>
+          </div>
+          <div class="note-title">整理月度对账清单</div>
+          <div class="note-progress">
+            <div class="prow">
+              <div class="pbar"><div class="ptrack"><i class="pfill" style="width:60%"></i></div></div>
+              <span class="pct">60%</span>
+            </div>
+            <div class="meta-row"><span class="sync"><i class="sync-dot"></i>与看板同步</span></div>
+          </div>
+          <div class="detail-wrap">
+            <div class="note-detail has-text">
+              <div class="detail-input" style="position:absolute;inset:0;padding:8px 10px;font-size:11.5px;line-height:18px;color:#3D4A5C;pointer-events:none">已核对 1-20 号流水，剩余三笔待确认。
+明早找财务确认发票抬头。</div>
+            </div>
+          </div>
+          <div class="note-foot">
+            <button class="nbtn accent">＋ 进展</button><span class="foot-spacer"></span>
+            <button class="nbtn green">✓ 完成</button><button class="nbtn">详情</button><button class="nbtn">收回</button>
+          </div>
+          <svg class="grip" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M11 5L5 11M11 9l-2 2"/></svg>
+        </div>
+      </div>
+
+      <div class="variant">
+        <div class="vcap"><b>完成态</b>　自动加高到 272px，详情区仍能显示 3 行</div>
+        <div class="note done-state" id="noteDone" style="height:272px" aria-label="完成态便签示意">
+          <div class="note-head">
+            <span class="chip stage"><span class="dot"></span>已完成</span>
+            <span class="chip priority"><span class="dot"></span>紧急</span>
+            <span class="pin">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.8 2.2l4 4-2 .7-2.4 2.4.4 2.6-1 .9-5.8-5.8.9-1 2.6.4L8.9 4l.9-1.8z"/><path d="M5.7 10.3L2.8 13.2"/></svg>
+              桌面便签
+            </span>
+          </div>
+          <div class="note-title done">写周报（本周）</div>
+          <div class="note-progress">
+            <div class="prow">
+              <div class="pbar disabled"><div class="ptrack"><i class="pfill" style="width:100%"></i></div></div>
+              <span class="pct">100%</span>
+            </div>
+            <div class="meta-row"><span class="sync"><i class="sync-dot"></i>与看板同步</span></div>
+          </div>
+          <div class="done-banner show">✓ 任务已完成，进度条已锁定</div>
+          <div class="detail-wrap">
+            <div class="note-detail has-text">
+              <div class="detail-input" style="position:absolute;inset:0;padding:8px 10px;font-size:11.5px;line-height:18px;color:#3D4A5C;pointer-events:none">已整理完前三周的工时与变更记录。
+周报已发给组长确认。
+下周计划已补充到看板。</div>
+            </div>
+          </div>
+          <div class="note-foot">
+            <span class="foot-spacer"></span>
+            <button class="nbtn">详情</button><button class="nbtn">收回</button>
+          </div>
+          <svg class="grip" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M11 5L5 11M11 9l-2 2"/></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 拖到桌面只留卡片 -->
+  <section class="card" id="secDrag">
+    <h2><span class="num">2</span>拖到桌面：去掉黑色提示胶囊，只显示任务卡</h2>
+    <p class="sub">根因：进入桌面时额外叠了一个置顶提示窗口显示“松手贴到桌面”，其实用户已经在拖卡片，提示是多余的视觉噪音。方案：删除提示胶囊与占位布局，桌面上只保留与光标同位置的整张任务卡快照，松手即落成便签。</p>
+    <div class="desktop-stage" id="desktopStage">
+      <div class="stage-label">桌面（可拖动卡片试试）</div>
+      <div class="stage-board">
+        <div class="bt"><span class="bm">浮</span>小浮标 · 本周工作</div>
+        <div class="bb">
+          <div class="col-h"><span class="dot"></span>本周待办</div>
+          <div class="mini-card">
+            <div class="mt">整理月度对账清单</div>
+            <div class="mm"><span class="pill blue">推进中</span><span>60%</span></div>
+            <div class="mini-bar"><i></i></div>
+          </div>
+          <div class="mini-card dashed" style="margin-top:8px"><div class="mt">写周报（本周）</div></div>
+        </div>
+      </div>
+      <div class="drag-ghost" id="dragGhost">
+        <div class="ghost-card">
+          <div class="mm" style="margin-top:0"><span class="pill blue">推进中</span><span class="pill" style="background:var(--warn-soft);color:var(--warn)">紧急</span></div>
+          <div class="mt" style="margin-top:8px">写周报（本周）</div>
+          <div class="mini-bar"><i></i></div>
+          <div class="mm"><span>36%</span><span>今天到期</span></div>
+        </div>
+        <div class="cursor">
+          <svg viewBox="0 0 18 22" width="18" height="22" aria-hidden="true"><path d="M2 1.5l1.3 15.2 3.5-3.4 2.7 6.1 2.4-1.1-2.7-6 4.8-.6L2 1.5z" fill="#fff" stroke="#243144" stroke-width="1.3" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+      <div class="drop-note"><b>落点提示：</b>松手后卡片在光标处展开为桌面便签；拖回看板则按原逻辑插回泳道。</div>
+    </div>
+    <div class="drag-readout" id="dragReadout">拖动中：只显示任务卡快照，不再叠加黑色提示胶囊。</div>
+  </section>
+</div>
+
+<script>
+(function(){
+  const results = [];
+  function ok(cond, name){ results.push({ ok: !!cond, name }); }
+  function finished(){
+    const fails = results.filter(r => !r.ok);
+    document.title = 'SELFTEST ' + fails.length + ' fails / ' + results.length;
+    const box = document.createElement('div');
+    box.id = 'selftest';
+    box.style.cssText = 'max-width:1120px;margin:18px auto 0;font-size:11px;color:' + (fails.length ? '#B23A3A' : '#15855F');
+    box.textContent = fails.length ? ('FAIL: ' + fails.map(f => f.name).join(', ')) : ('PASS ' + results.length + ' checks');
+    document.body.appendChild(box);
+  }
+
+  // ---------- 1. 新版便签：默认尺寸与详情行数 ----------
+  const note = document.getElementById('noteNew');
+  const detail = document.getElementById('noteDetail');
+  const input = document.getElementById('detailInput');
+  const range = document.getElementById('heightRange');
+  const readout = document.getElementById('noteReadout');
+  const sizeTag = document.getElementById('noteSizeTag');
+  const title = document.getElementById('noteTitle');
+  const LINE = 18;
+  const SAMPLE_LONG = '固元膏硅谷哦给修改哦给修改六一个需要补充说明的长标题';
+
+  function measureLines(){
+    const cs = getComputedStyle(input);
+    const inner = detail.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    return inner / LINE;
+  }
+  function updateHeightReadout(){
+    note.style.height = Number(range.value) + 'px';
+    document.getElementById('heightVal').textContent = range.value + ' px';
+    const lines = measureLines();
+    const h = Number(range.value);
+    sizeTag.textContent = '300 × ' + h + ' · 详情约 ' + (Math.floor(lines * 10) / 10).toFixed(1) + ' 行';
+    const minOk = lines >= 2.0;
+    readout.innerHTML = '当前高度 <b>' + h + ' px</b>，详情框可用高度约 <b>' + Math.round(measureLines() * LINE + 16) + ' px</b>（含内边距），约 <b>' + lines.toFixed(1) + ' 行</b>；' +
+      (minOk ? '<em>可显示两三行以上</em>' : '') + '。';
+    return lines;
+  }
+  range.addEventListener('input', updateHeightReadout);
+
+  // default state
+  ok(note.getBoundingClientRect().width === 300, 'note.defaultWidth300');
+  ok(Number(range.value) === 256 && note.style.height === '', 'note.defaultHeight256');
+  updateHeightReadout();
+  ok(measureLines() >= 3.0, 'note.defaultShows3PlusLines');
+
+  // height slider: min and max still show >=2 lines
+  range.value = '236'; range.dispatchEvent(new Event('input'));
+  ok(measureLines() >= 3.0, 'note.minHeightShows3Lines');
+  range.value = '340'; range.dispatchEvent(new Event('input'));
+  ok(measureLines() >= 6.0, 'note.maxHeightGrows');
+  range.value = '256'; range.dispatchEvent(new Event('input'));
+  ok(measureLines() >= 3.0, 'note.restoredDefault');
+
+  // two-line title keeps >=2 lines at default and min 236
+  document.getElementById('titleSeg').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-title]');
+    if (!btn) return;
+    document.querySelectorAll('#titleSeg button').forEach(b => b.classList.toggle('on', b === btn));
+    title.textContent = btn.dataset.title === 'long' ? SAMPLE_LONG : '写周报（本周）';
+    updateHeightReadout();
+  });
+  document.querySelectorAll('.swatch').forEach(sw => sw.addEventListener('click', () => {
+    note.dataset.tone = sw.dataset.tone;
+    document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('on', s === sw));
+  }));
+  input.addEventListener('input', () => detail.classList.toggle('has-text', input.value.length > 0));
+  detail.addEventListener('dblclick', e => e.stopPropagation());
+
+  document.querySelector('#titleSeg button[data-title="long"]').click();
+  title.textContent = SAMPLE_LONG;
+  ok(title.getBoundingClientRect().height >= 39, 'note.longTitleTwoLines');
+  const longLinesDefault = measureLines();
+  ok(longLinesDefault >= 2.5, 'note.longTitleStill3Lines');
+  range.value = '236'; range.dispatchEvent(new Event('input'));
+  ok(measureLines() >= 2.0, 'note.longTitleMinReadable');
+  range.value = '256'; range.dispatchEvent(new Event('input'));
+  document.querySelector('#titleSeg button[data-title="short"]').click();
+  ok(title.textContent === '写周报（本周）', 'note.shortTitleRestored');
+  ok(title.getBoundingClientRect().height < 30, 'note.shortTitleOneLine');
+  ok(measureLines() >= 3.0, 'note.shortTitleLinesRestored');
+
+  // tone swatches
+  const beforeBg = getComputedStyle(note).getPropertyValue('--paper').trim();
+  document.querySelector('.swatch[data-tone="mint"]').click();
+  const mintBg = getComputedStyle(note).getPropertyValue('--paper').trim();
+  ok(note.dataset.tone === 'mint' && mintBg !== beforeBg, 'note.toneMint');
+  document.querySelector('.swatch[data-tone="default"]').click();
+  ok(note.dataset.tone === 'default', 'note.toneDefault');
+
+  // detail placeholder toggles
+  input.value = '';
+  input.dispatchEvent(new Event('input'));
+  ok(!detail.classList.contains('has-text'), 'note.placeholderWhenEmpty');
+  input.value = '第一行\n第二行\n第三行';
+  input.dispatchEvent(new Event('input'));
+  ok(detail.classList.contains('has-text'), 'note.placeholderHiddenWithText');
+  ok(detail.clientHeight >= 90, 'note.detailBoxTall');
+
+  // single entry per action + labels
+  const footer = note.querySelector('.note-foot');
+  const labels = Array.from(footer.querySelectorAll('button')).map(b => b.textContent.trim());
+  ok(labels.length === 4, 'note.footerFourActions');
+  ok(labels[0] === '＋ 进展' && labels[1] === '✓ 完成' && labels[2] === '详情' && labels[3] === '收回', 'note.footerLabels');
+  ok(new Set(labels).size === labels.length, 'note.footerNoDuplicates');
+
+  // draggable progress still works
+  const pbar = document.getElementById('stickyPbar');
+  const pct = document.getElementById('stickyPct');
+  const fill = pbar.querySelector('.pfill');
+  const thumb = pbar.querySelector('.pthumb');
+  const commitLog = [];
+  let draggingPct = false;
+  function setStickyProgress(v){
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    pbar.dataset.value = String(v);
+    pbar.setAttribute('aria-valuenow', String(v));
+    fill.style.width = v + '%';
+    thumb.style.left = v + '%';
+    pct.textContent = v + '%';
+    return v;
+  }
+  function pctFromX(clientX){
+    const r = pbar.getBoundingClientRect();
+    return ((clientX - r.left) / r.width) * 100;
+  }
+  pbar.addEventListener('pointerdown', e => {
+    draggingPct = true;
+    pbar.classList.add('dragging');
+    setStickyProgress(pctFromX(e.clientX));
+  });
+  pbar.addEventListener('pointermove', e => {
+    if (draggingPct) setStickyProgress(pctFromX(e.clientX));
+  });
+  function endPctDrag(){
+    if (!draggingPct) return;
+    draggingPct = false;
+    pbar.classList.remove('dragging');
+    commitLog.push(Number(pbar.dataset.value));
+  }
+  pbar.addEventListener('pointerup', endPctDrag);
+  pbar.addEventListener('pointercancel', endPctDrag);
+  const pr = pbar.getBoundingClientRect();
+  pbar.dispatchEvent(new PointerEvent('pointerdown', { clientX: pr.left + pr.width * 0.25, pointerId: 1, bubbles: true }));
+  pbar.dispatchEvent(new PointerEvent('pointermove', { clientX: pr.left + pr.width * 0.8, pointerId: 1, bubbles: true }));
+  pbar.dispatchEvent(new PointerEvent('pointerup', { clientX: pr.left + pr.width * 0.8, pointerId: 1, bubbles: true }));
+  ok(Number(pbar.dataset.value) === 80 && pct.textContent === '80%', 'note.progressDrag');
+  ok(commitLog.length === 1 && commitLog[0] === 80, 'note.progressCommitOnce');
+  setStickyProgress(36);
+
+  // double click non-interactive area opens detail editor; textarea doesn't
+  let openedDetail = 0;
+  function openDetailFromSticky(){ openedDetail++; readout.innerHTML = '已从便签双击打开任务详情（第 <b>' + openedDetail + '</b> 次）。'; }
+  note.querySelector('.note-head').addEventListener('dblclick', openDetailFromSticky);
+  title.addEventListener('dblclick', openDetailFromSticky);
+  detail.addEventListener('dblclick', e => e.stopPropagation());
+  title.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+  ok(openedDetail === 1, 'note.dblclickOpensDetail');
+  detail.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+  ok(openedDetail === 1, 'note.dblclickInDetailIgnored');
+  input.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+  ok(openedDetail === 1, 'note.dblclickInTextIgnored');
+  // done variant
+  const done = document.getElementById('noteDone');
+  ok(done.getBoundingClientRect().height >= 270, 'note.doneHeight272');
+  ok(!!done.querySelector('.done-banner.show'), 'note.doneBanner');
+  ok(done.querySelectorAll('.note-foot button').length === 2, 'note.doneFooterCollapsed');
+
+  // ---------- 2. 拖拽浮层：只有任务卡，没有黑色提示胶囊 ----------
+  const ghost = document.getElementById('dragGhost');
+  const stage = document.getElementById('desktopStage');
+  const dragReadout = document.getElementById('dragReadout');
+  ok(ghost.querySelector('.hint-pill') === null, 'drag.noHintPill');
+  ok(!ghost.textContent.includes('松手'), 'drag.noHintText');
+  ok(!!ghost.querySelector('.ghost-card') && !!ghost.querySelector('.cursor'), 'drag.cardAndCursorOnly');
+
+  let dragging = false, gx = ghost.offsetLeft, gy = ghost.offsetTop, startX = 0, startY = 0;
+  function moveGhost(x, y){
+    const sr = stage.getBoundingClientRect();
+    const gr = ghost.getBoundingClientRect();
+    gx = Math.max(8, Math.min(sr.width - gr.width - 8, x));
+    gy = Math.max(8, Math.min(sr.height - gr.height - 8, y));
+    ghost.style.left = gx + 'px';
+    ghost.style.top = gy + 'px';
+  }
+  stage.addEventListener('pointerdown', e => {
+    dragging = true;
+    const sr = stage.getBoundingClientRect();
+    startX = e.clientX - sr.left - gx;
+    startY = e.clientY - sr.top - gy;
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const sr = stage.getBoundingClientRect();
+    moveGhost(e.clientX - sr.left - startX, e.clientY - sr.top - startY);
+    dragReadout.innerHTML = '拖动中：任务卡左上角 <b>(' + Math.round(gx) + ', ' + Math.round(gy) + ')</b>，屏幕上只有卡片快照。';
+  });
+  function endDrag(){
+    if (!dragging) return;
+    dragging = false;
+    dragReadout.innerHTML = '当前落点：<b>(' + Math.round(gx) + ', ' + Math.round(gy) + ')</b>，松手后在此处展开为桌面便签。';
+  }
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+  const sr = stage.getBoundingClientRect();
+  const g0 = ghost.getBoundingClientRect();
+  stage.dispatchEvent(new PointerEvent('pointerdown', { clientX: g0.left + 70, clientY: g0.top + 40, pointerId: 3, bubbles: true }));
+  stage.dispatchEvent(new PointerEvent('pointermove', { clientX: g0.left + 130, clientY: g0.top + 85, pointerId: 3, bubbles: true }));
+  stage.dispatchEvent(new PointerEvent('pointerup', { clientX: g0.left + 130, clientY: g0.top + 85, pointerId: 3, bubbles: true }));
+  ok(ghost.getBoundingClientRect().left > g0.left + 30, 'drag.ghostFollowsPointer');
+  ok(dragReadout.textContent.includes('松手'), 'drag.dropReadout');
+  ok(!dragReadout.textContent.includes('提示胶囊'), 'drag.readoutNoPillClaim');
+
+  // ---------- responsive ----------
+  ok(document.documentElement.scrollWidth <= window.innerWidth + 2, 'layout.noHorizontalOverflow');
+  ok(!!document.getElementById('secNote') && !!document.getElementById('secDrag'), 'layout.sectionsPresent');
+  updateHeightReadout();
+  dragReadout.textContent = '拖动中：只显示任务卡快照，不再叠加黑色提示胶囊。';
+  finished();
+})();
+</script>
+</body>
+</html>

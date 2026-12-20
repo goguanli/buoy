@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>浮标 Buoy · 泳道管理内联设计稿</title>
+<style>
+  :root{
+    --bg:#eef2f8; --surface:#fff; --surface-2:#f6f8fc; --subtle:#f8fafd;
+    --line:#e4eaf2; --line-soft:#edf1f7; --text:#1b2430; --text-2:#3d4a5c;
+    --soft:#47546a; --muted:#66748a; --faint:#8a97a8; --hint:#a3aebd;
+    --accent:#2f6feb; --accent-text:#2960d0; --accent-soft:#eaf2ff; --accent-line:#d6e4ff;
+    --danger:#d64545; --danger-soft:#fdeeee; --danger-line:#f6cccc;
+    --overdue:#c2620d; --overdue-soft:#fdf3e6; --overdue-line:#f2ddc0;
+    --warning:#b26b00; --warning-soft:#fff4e2; --warning-line:#f3e0c2;
+    --green:#15855f; --green-soft:#e6f6f0; --green-line:#c5e8da;
+    --chip:#eef2f7; --track:#e4e9f1; --divider:#e9edf4; --fill:#f0f4fa; --hover:#e9f0fb;
+    --shadow:0 18px 50px rgba(15,23,42,.14), 0 2px 8px rgba(15,23,42,.04);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:"Microsoft YaHei UI","PingFang SC","Segoe UI",system-ui,sans-serif;color:var(--text);
+    background:
+      radial-gradient(1000px 520px at 8% -6%, #e1ebff 0%, rgba(225,235,255,0) 60%),
+      radial-gradient(900px 480px at 100% 0%, #e9f0ff 0%, rgba(233,240,255,0) 58%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .page{max-width:1240px;margin:0 auto;padding:34px 20px 72px}
+  .kicker{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(47,111,235,.1);border:1px solid rgba(47,111,235,.28);color:var(--accent);font-size:11px;letter-spacing:.6px}
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  h1{margin:14px 0 8px;font-size:28px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .sub{margin:0 0 26px;max-width:980px;color:var(--muted);font-size:13px;line-height:1.8}
+  .section{margin-top:36px}
+  .sec-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .sec-no{width:26px;height:26px;border-radius:9px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+  .sec-head h2{margin:0;font-size:17px;letter-spacing:-.2px}
+  .tag{margin-left:auto;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--muted);font-size:11px;white-space:nowrap}
+  .is-hidden{display:none !important}
+
+  /* ---------- 通用说明卡 ---------- */
+  .note-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+  .note{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:11.5px;line-height:1.75;color:var(--soft)}
+  .note b{color:var(--text)}
+  .note.warn{background:#fffaf2;border-color:var(--warning-line)}
+  .note.ok{background:#f4fbf8;border-color:var(--green-line)}
+
+  /* ---------- 1 定位 ---------- */
+  .position{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .pos-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:0 8px 24px rgba(16,24,40,.05)}
+  .pos-card h3{margin:0 0 10px;font-size:13px;display:flex;align-items:center;gap:8px}
+  .pos-badge{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px}
+  .pos-badge.yes{background:var(--green-soft);color:var(--green);border:1px solid var(--green-line)}
+  .pos-badge.no{background:var(--danger-soft);color:var(--danger);border:1px solid var(--danger-line)}
+  .pos-card ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+  .pos-card li{font-size:12px;line-height:1.7;color:var(--soft);padding-left:18px;position:relative}
+  .pos-card li::before{content:"";position:absolute;left:2px;top:8px;width:7px;height:7px;border-radius:50%}
+  .pos-card.yes li::before{background:var(--green)}
+  .pos-card.no li::before{background:var(--danger);opacity:.7}
+  .pos-card li b{color:var(--text)}
+
+  /* ---------- 2 交互演示 ---------- */
+  .demo-shell{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 10px 30px rgba(16,24,40,.06)}
+  .demo-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .demo-tab{height:32px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--soft);font-size:11.5px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .demo-tab:hover{border-color:var(--accent-line)}
+  .demo-tab.is-on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-text);font-weight:600}
+  .demo-note{font-size:11.5px;line-height:1.7;color:var(--soft);background:var(--surface-2);border:1px solid var(--line-soft);border-radius:11px;padding:9px 12px;margin-bottom:14px}
+  .demo-note b{color:var(--text)}
+
+  /* ---------- 看板 mock ---------- */
+  .board-mock{--add-w:98px;position:relative;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 16px 14px}
+  .bm-top{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;min-width:0}
+  .bm-title{font-size:15px;font-weight:600;flex:none}
+  .bm-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bm-spacer{flex:1}
+  .bm-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px}
+  .bm-search{display:inline-flex;align-items:center;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--hint);font-size:11.5px;width:178px}
+  .bm-pill{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);font-size:11px;color:var(--soft);white-space:nowrap}
+  .bm-archive{background:#fff;color:var(--text-2)}
+  .bm-archive i{font-style:normal;font-size:10px;font-weight:600;background:var(--chip);border-radius:7px;padding:1px 6px;color:var(--muted)}
+  .bm-help{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:12px;display:inline-grid;place-items:center}
+
+  /* 表头行与泳道行同列宽：分组 | 泳道列 | 添加位 */
+  .stage-row,.lane-row{display:grid;grid-template-columns:118px minmax(0,1fr) var(--add-w);column-gap:8px;align-items:stretch}
+  .stage-row{margin-bottom:8px}
+  .stage-cap{display:flex;align-items:center;padding-left:10px;font-size:10.5px;color:var(--hint)}
+  .headers{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:8px;min-width:0}
+  .add-wrap{min-width:0}
+  .add-slot{width:100%;height:100%;min-height:34px;border:1px dashed var(--line);border-radius:9px;background:transparent;color:var(--muted);font-family:inherit;font-size:11.5px;display:flex;align-items:center;justify-content:center;gap:3px;cursor:pointer;white-space:nowrap;padding:0 6px;transition:background .12s,border-color .12s,color .12s}
+  .add-slot:hover:not(:disabled){border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-text)}
+  .add-slot:disabled{cursor:not-allowed;color:var(--hint);border-color:var(--line-soft);background:var(--surface-2)}
+
+  .stage{position:relative;display:flex;align-items:center;gap:7px;min-width:0;min-height:34px;padding:4px 5px 4px 9px;background:var(--fill);border:1px solid transparent;border-radius:9px;cursor:grab;user-select:none;transition:background .12s,border-color .12s,opacity .12s}
+  .stage:hover{background:var(--hover);border-color:var(--line)}
+  .stage.locked{cursor:default}
+  .stage.open{background:var(--hover);border-color:var(--line)}
+  .stage.dragging{opacity:.32}
+  .stage-name{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage-count{flex:none;font-size:10px;font-weight:600;color:var(--muted);background:#fff;border-radius:8px;padding:2px 7px;line-height:1.4}
+  .stage-dot,.stage-dot-static{flex:none;border-radius:50%}
+  .stage-dot{width:18px;height:18px;margin:-5px;border:0;padding:0;background:transparent;display:grid;place-items:center;cursor:pointer;transition:background .12s}
+  .stage-dot i{width:8px;height:8px;border-radius:50%;background:var(--c);display:block;transition:transform .12s}
+  .stage-dot:hover{background:rgba(27,36,48,.08)}
+  .stage-dot:hover i{transform:scale(1.15)}
+  .stage-dot:focus-visible,.stage-more:focus-visible,.add-slot:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .stage-dot-static{width:8px;height:8px;background:var(--c)}
+  /* ⋯ 悬停时覆盖在任务数徽标上，不占表头列宽，满 8 条时名称不被挤压 */
+  .stage-more{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:6px;border:0;background:var(--hover);color:var(--soft);font-family:inherit;font-size:15px;line-height:1;display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s,background .12s,color .12s;padding:0}
+  .stage:hover .stage-more,.stage.open .stage-more,.stage:focus-within .stage-more{opacity:1;pointer-events:auto}
+  .stage-more:hover,.stage-more:focus-visible{background:#fff;color:var(--text)}
+  .stage-rename{flex:1 1 auto;min-width:0;width:0;height:22px;border:1px solid var(--accent);border-radius:6px;background:#fff;font-family:inherit;font-size:12.5px;font-weight:600;padding:0 5px;outline:none;color:var(--text)}
+  .stage-rename.err{border-color:var(--danger);box-shadow:0 0 0 2px rgba(214,69,69,.13)}
+  .stage-err{position:absolute;left:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--danger-line);color:var(--danger);font-size:10.5px;line-height:1.5;border-radius:8px;padding:4px 8px;width:max-content;max-width:230px;box-shadow:0 8px 20px rgba(16,24,40,.13)}
+  .drag-ghost{position:fixed;z-index:80;pointer-events:none;margin:0;background:#fff;border:1px solid var(--accent);border-radius:9px;box-shadow:0 12px 28px rgba(47,111,235,.28),0 3px 8px rgba(27,36,48,.14);transform:rotate(-1deg) scale(1.03);display:flex;align-items:center;gap:7px;padding:4px 5px 4px 9px}
+  .drag-ghost .stage-more{display:none}
+
+  .lane-info{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 11px;display:flex;flex-direction:column;gap:4px;justify-content:center;min-width:0}
+  .lane-info b{font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lane-info span{font-size:10.5px;color:var(--muted)}
+  .lane-mini{height:4px;border-radius:2px;background:var(--track);overflow:hidden;margin-top:2px}
+  .lane-mini i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+  .cells{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:8px;min-width:0}
+  .cell{min-height:132px;border:1px dashed var(--line);border-radius:12px;background:rgba(246,248,252,.6);padding:8px;display:flex;flex-direction:column;gap:7px;min-width:0}
+  .cell.has{border-style:solid;border-color:var(--line-soft);background:#fbfcfe}
+  .cell-empty{font-size:10.5px;color:var(--hint);margin:auto;text-align:center;padding:4px}
+  .mcard{background:#fff;border:1px solid var(--line-soft);border-radius:10px;padding:9px 10px;box-shadow:0 2px 8px rgba(16,24,40,.05);min-width:0}
+  .mcard.just-moved{animation:cardIn .55s ease}
+  @keyframes cardIn{0%{background:var(--accent-soft);border-color:var(--accent-line);transform:translateY(-4px)}100%{background:#fff;border-color:var(--line-soft);transform:none}}
+  .mcard-title{font-size:12px;font-weight:600;line-height:1.45;color:var(--text);word-break:break-word}
+  .mcard-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}
+  .prio{font-size:9.5px;font-weight:600;border-radius:6px;padding:1px 6px;line-height:1.5}
+  .prio.normal{background:var(--accent-soft);color:var(--accent-text)}
+  .prio.high{background:var(--warning-soft);color:var(--warning)}
+  .prio.urgent{background:var(--danger-soft);color:var(--danger)}
+  .mcard-pct{font-size:10px;color:var(--faint);font-weight:600}
+  .mbar{height:4px;border-radius:2px;background:var(--track);overflow:hidden;margin-top:8px}
+  .mbar i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+  .mbar i.done{background:var(--green)}
+  .cell-spacer{min-width:0}
+  .bm-caption{margin-top:10px;font-size:10.5px;color:var(--hint);line-height:1.6}
+
+  /* ---------- 气泡 ---------- */
+  #popLayer{position:absolute;top:0;left:0;width:0;height:0;z-index:75}
+  .popover{position:absolute;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.06);padding:10px;animation:popIn .12s ease-out}
+  @keyframes popIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .popover.menu-pop{width:252px}
+  .popover.color-pop{width:244px}
+  .popover.add-pop{width:268px;padding:12px}
+  .pop-head{display:flex;align-items:center;gap:8px;padding:2px 4px 8px}
+  .pop-dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .pop-head b{font-size:12.5px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pop-title{display:flex;align-items:center;font-size:12.5px;font-weight:600;padding:2px 4px 8px}
+  .pop-hex{margin-left:auto;font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:10px;font-weight:500;color:var(--hint)}
+  .pop-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 4px;border-radius:8px}
+  .pop-row .lbl{font-size:11.5px;color:var(--text-2)}
+  .pop-row .sub{font-size:10px;color:var(--faint);line-height:1.5;margin-top:2px}
+  .switch{width:34px;height:20px;border-radius:10px;border:0;background:#cbd5e1;position:relative;cursor:pointer;flex:none;transition:background .15s;padding:0}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.25);transition:transform .15s}
+  .switch[aria-checked="true"]{background:var(--accent)}
+  .switch[aria-checked="true"]::after{transform:translateX(14px)}
+  .switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .pop-divider{height:1px;background:var(--divider);margin:6px 0}
+  .pop-danger{width:100%;display:flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--danger);font-family:inherit;font-size:11.5px;padding:7px 6px;border-radius:8px;cursor:pointer;text-align:left}
+  .pop-danger:hover{background:var(--danger-soft)}
+  .pop-danger svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .pop-foot{font-size:10px;color:var(--hint);padding:6px 4px 1px;line-height:1.5}
+  .pop-warn{font-size:11px;line-height:1.65;color:var(--danger);background:var(--danger-soft);border:1px solid var(--danger-line);border-radius:9px;padding:7px 9px;margin:2px 0 8px}
+  .pop-btns{display:flex;justify-content:flex-end;gap:6px}
+  .btn-ghost{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--soft);font-family:inherit;font-size:11px;cursor:pointer}
+  .btn-ghost:hover{background:var(--surface-2)}
+  .btn-danger{height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--danger);background:var(--danger);color:#fff;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
+  .btn-danger:hover{filter:brightness(.95)}
+  .btn-primary{height:28px;padding:0 12px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
+  .btn-primary:hover:not(:disabled){filter:brightness(.95)}
+  .btn-primary:disabled{background:var(--chip);border-color:var(--line);color:var(--hint);cursor:not-allowed}
+  .swatches{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .swatch{width:20px;height:20px;border-radius:50%;border:2px solid #fff;background:var(--c);padding:0;cursor:pointer;box-shadow:0 0 0 1px rgba(15,23,42,.12);position:relative;flex:none;transition:transform .1s}
+  .swatch:hover{transform:scale(1.12)}
+  .swatch.sel{box-shadow:0 0 0 2px var(--accent)}
+  .swatch.custom{background:conic-gradient(#ff5d6c,#f5a524,#33d69f,#4c8dff,#b07cff,#ff5d6c);overflow:hidden}
+  .swatch.custom::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff;opacity:0}
+  .swatch.custom.sel::after{opacity:1}
+  .swatch.custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
+  .field-label{display:block;font-family:inherit;font-size:10.5px;color:var(--muted);margin:8px 2px 5px;padding:0;border:0}
+  .field-label:first-of-type{margin-top:2px}
+  .pop-input{width:100%;height:32px;border:1px solid var(--line);border-radius:8px;padding:0 9px;font-family:inherit;font-size:12px;outline:none;color:var(--text);background:#fff}
+  .pop-input::placeholder{color:var(--hint)}
+  .pop-input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(47,111,235,.14)}
+  .pop-input.err{border-color:var(--danger);box-shadow:0 0 0 2px rgba(214,69,69,.13)}
+  .pop-err{font-size:10.5px;color:var(--danger);margin:4px 2px 0;line-height:1.5}
+  .pop-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:11px;padding:0 2px}
+  .pop-toggle .lbl{font-size:11.5px;color:var(--text-2)}
+  .pop-actions{display:flex;align-items:center;gap:6px;margin-top:12px}
+
+  .toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%) translateY(8px);background:rgba(27,36,48,.92);color:#fff;font-size:11.5px;padding:7px 13px;border-radius:9px;opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;white-space:nowrap;z-index:60;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---------- 3 规则表 ---------- */
+  .map{width:100%;border-collapse:separate;border-spacing:0;margin-top:2px;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:11.5px}
+  .map th{text-align:left;font-size:10.5px;color:var(--muted);font-weight:600;padding:10px 12px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+  .map td{padding:9px 12px;border-bottom:1px solid var(--line-soft);line-height:1.65;color:var(--soft);vertical-align:top}
+  .map tr:last-child td{border-bottom:0}
+  .map td b{color:var(--text);font-weight:600}
+  .map td.k{color:var(--text);font-weight:600;white-space:normal}
+  .map .muted{color:var(--muted)}
+
+  /* ---------- 4 交互细节 ---------- */
+  .todo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .todo-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px 17px}
+  .todo-card h3{margin:0 0 9px;font-size:13px;display:flex;align-items:center;gap:8px}
+  .dot-badge{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+  .dot-badge.accent{background:var(--accent)}
+  .dot-badge.green{background:var(--green)}
+  .dot-badge.warn{background:var(--overdue)}
+  .dot-badge.muted{background:var(--faint)}
+  .todo-card ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:7px}
+  .todo-card li{font-size:11.5px;line-height:1.75;color:var(--soft)}
+  .todo-card li b{color:var(--text)}
+  code{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:10.5px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:5px;padding:1px 4px;color:var(--text-2)}
+
+  .foot-note{margin-top:28px;font-size:11px;color:var(--faint);line-height:1.7}
+  #selftest{margin:22px 0 0;padding:12px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:11px;line-height:1.6;white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;color:var(--text-2)}
+
+  @media (max-width: 980px){
+    body{padding:14px}
+    .page{padding:22px 10px 54px}
+    .board-mock{--add-w:88px;padding:12px 12px 12px}
+    .stage-row,.lane-row{grid-template-columns:84px minmax(0,1fr) var(--add-w);column-gap:6px}
+    .headers,.cells{gap:6px}
+    .stage{padding:4px 4px 4px 7px;gap:5px}
+    .stage-name{font-size:11.5px}
+    .stage-count{padding:2px 5px}
+    .add-slot{font-size:10.5px;padding:0 3px}
+    .bm-search{width:140px}
+  }
+  @media (max-width: 900px){
+    .note-row,.todo-grid,.position{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <span class="kicker">浮标 Buoy · 功能设计稿</span>
+  <h1>泳道管理，直接做在<em>泳道表头</em>上</h1>
+  <p class="sub">取消工具栏的「管理泳道」按钮和独立弹窗：改名、换色、进入需填原因、删除、添加全部回到看板表头本身。左右拖动排序和拖到边缘浮标边条固定胶囊保持原样；数据库、保存规则和校验口径都不变。</p>
+
+  <!-- ============ 1 ============ -->
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">1</span><h2>定位：表头就是入口，不再有单独的「管理泳道」窗口</h2><span class="tag">边界</span></div>
+    <div class="position">
+      <div class="pos-card yes">
+        <h3><span class="pos-badge yes">是</span>每条泳道管自己</h3>
+        <ul>
+          <li><b>双击泳道名称</b>原地改名（Enter 或失焦保存，Esc 取消）——和子任务标题同一种手势。</li>
+          <li><b>点击名称左侧的色点</b>弹出色板：8 个固定色 + 自定义颜色，点选立即生效。</li>
+          <li><b>表头悬停出现「⋯」</b>：小气泡里切换「进入需填原因」、删除泳道（原地两步确认，写明几条任务会移入起点泳道）。</li>
+          <li><b>表头行右端常驻「＋ 添加泳道」</b>：填名称、选颜色、勾选是否需填原因，新泳道加在「已完成」前。</li>
+          <li><b>左右拖动表头调顺序、拖到屏幕边缘浮标边条固定胶囊</b>：沿用现有交互，不动。</li>
+        </ul>
+      </div>
+      <div class="pos-card no">
+        <h3><span class="pos-badge no">不再</span>不再保留第二套入口</h3>
+        <ul>
+          <li>工具栏<b>「管理泳道」按钮</b>与<b>「泳道设置」独立弹窗整体下线</b>，入口和窗口代码一并清理，不会出现"表头能改、菜单也能改"两套入口。</li>
+          <li>起点「待办」与终点「已完成」<b>固定两端</b>：没有「⋯」、色点不可点、名称不可改名，不会再出现改起点/终点的入口。</li>
+          <li><b>不在表头上堆一排常驻小按钮</b>：改名、换色直接点在表头上；删除、需填原因这类低频或有破坏性的操作收在表头「⋯」气泡里，有文字标签不靠猜图标。</li>
+          <li><b>不新增「保存 / 取消」</b>：沿用改动即时生效，没有未保存状态。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2 ============ -->
+  <section class="section" id="demo">
+    <div class="sec-head"><span class="sec-no">2</span><h2>看板表头：可交互演示</h2><span class="tag">可交互演示</span></div>
+    <div class="demo-shell">
+      <div class="demo-tabs" role="tablist">
+        <button class="demo-tab is-on" type="button" data-mode="default">默认 · 4 条泳道</button>
+        <button class="demo-tab" type="button" data-mode="conflict">改名冲突 · 输入「阻塞」</button>
+        <button class="demo-tab" type="button" data-mode="full">已满 8 条 · 添加入口禁用</button>
+      </div>
+      <div class="demo-note" id="demoNote"></div>
+
+      <div class="board-mock" id="board">
+        <div class="bm-top">
+          <div class="bm-title">任务看板</div>
+          <div class="bm-sub" id="boardSub">1 个分组 · 4 条泳道 · 数据保存在本机</div>
+          <span class="bm-spacer"></span>
+        </div>
+        <div class="bm-toolbar">
+          <span class="bm-search">⌕ 筛选任务…</span>
+          <span class="bm-pill">全部优先级 ▾</span>
+          <span class="bm-pill">全部负责人 ▾</span>
+          <span class="bm-pill">全部泳道 ▾</span>
+          <span class="bm-pill">全部时间 ▾</span>
+          <span class="bm-spacer"></span>
+          <span class="bm-pill bm-archive">归档已完成 <i id="doneCount">1</i></span>
+          <span class="bm-help" title="操作提示">?</span>
+        </div>
+
+        <div class="stage-row">
+          <div class="stage-cap">分组</div>
+          <div class="headers" id="stageHeaders"></div>
+          <div class="add-wrap" id="addWrap"></div>
+        </div>
+
+        <div class="lane-row">
+          <div class="lane-info" id="laneInfo"></div>
+          <div class="cells" id="laneCells"></div>
+          <div class="cell-spacer"></div>
+        </div>
+
+        <div class="bm-caption">工具栏里的「管理泳道」按钮已去掉；所有泳道操作都在上方表头这一行完成。演示中的"分组"只有一条，所以分组列仅作占位。</div>
+        <div id="popLayer"></div>
+        <div class="toast" id="toast"></div>
+      </div>
+
+      <div class="note-row">
+        <div class="note"><b>改名直接双击：</b>表头名称、子任务标题、便签标题都是同一种手势；改完按 Enter 或点别处即保存，Esc 撤销。输入框保持表头高度，表头不会跳动。</div>
+        <div class="note"><b>换色点在色点上：</b>色点就在名称左边，不用先进菜单找颜色。点开是紧贴表头的 8 色色板 + 自定义…，点选即生效并收起。</div>
+        <div class="note warn"><b>破坏性操作收在 ⋯ 里：</b>删除泳道要两步确认，并逐字写明"N 项任务会移入起点泳道「待办」"；没有任务的泳道也要点一次确认。点空白处或 Esc 视为取消。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3 ============ -->
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">3</span><h2>规则与口径：旧窗口能做的，表头上都能做</h2><span class="tag">规则</span></div>
+    <table class="map">
+      <thead><tr><th style="width:20%">场景</th><th style="width:44%">规则</th><th>用户看到什么</th></tr></thead>
+      <tbody>
+        <tr><td class="k">双击改名</td><td>仅非锁定泳道；裁剪首尾空格，最长 20 字；空名称或与其他泳道（含起点、终点）重名不保存</td><td>输入框标红并在表头下方提示「泳道名称不能为空」/「已有同名泳道「阻塞」」；按 Enter 不提交；Esc 或点击别处还原原名；合法则立即保存，表头、筛选下拉、边条胶囊同步更新</td></tr>
+        <tr><td class="k">换色</td><td>点击可编辑泳道名称左侧的色点，弹出 8 个固定色 + 自定义…（沿用统一取色窗）</td><td>点选色板立即生效并收起气泡；自定义颜色在色板里以选中环标示；起点/终点色点不可点</td></tr>
+        <tr><td class="k">进入需填原因</td><td>表头「⋯」气泡里的开关，切换即保存（沿用 <code>requires_reason</code>）</td><td>开启后，把任务拖入或切到这条泳道时仍走现有「填写原因」弹窗；气泡标题带色点与泳道名，不会改错泳道</td></tr>
+        <tr><td class="k">删除泳道</td><td>表头「⋯」→「删除泳道」→ 原地确认；删除后其下任务移入起点泳道并逐条记入任务流程（沿用现有规则）</td><td>确认区写明「删除后，N 项任务会移入起点泳道「待办」，并记入各自任务流程。」；没有任务时写明"这条泳道里没有任务；删除后不可恢复。"；确认后表头与整列消失，提示条反馈结果</td></tr>
+        <tr><td class="k">添加泳道</td><td>表头行右端「＋ 添加泳道」→ 表单：名称 / 颜色 / 进入需填原因；新泳道插在「已完成」前</td><td>名称为空或重名时输入框标红提示、提交按钮禁用；提交后新表头出现并短暂高亮</td></tr>
+        <tr><td class="k">默认泳道</td><td>全新安装默认带 4 条泳道：待办（起点）、进行中、阻塞（橙色、进入需填原因）、已完成（终点）</td><td>装好即自带「阻塞」泳道，不再需要在添加表单里套用模板；已有数据库保持原样</td></tr>
+        <tr><td class="k">数量上限</td><td>最多 8 条（含起点与终点）；至少保留一条起点与一条终点</td><td>已满 8 条时添加入口变为「已满 8 条」并禁用，悬停提示先删除一条；删除一条后立刻恢复可用</td></tr>
+        <tr><td class="k">调整顺序</td><td>左右拖动表头（既有），待办与已完成固定两端</td><td>整列跟手预览、发光插入条、松手落位——与现在完全一致</td></tr>
+        <tr><td class="k">起点 / 终点</td><td>「待办」（固定第一）与「已完成」（固定最后）锁定</td><td>没有「⋯」、色点不可点、名称不可双击；悬停提示仍标明"起点 · 固定第一" / "终点 · 固定最后"</td></tr>
+        <tr><td class="k">保存与校验</td><td>所有改动仍走 <code>SaveStages</code> / <code>MoveStage</code> 与同样的校验，经既有刷新流程同步全部界面</td><td>没有保存按钮；非法输入不写入数据库；<code>stages</code> 表结构与已有数据零变化</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ============ 4 ============ -->
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">4</span><h2>交互细节</h2><span class="tag">操作</span></div>
+    <div class="todo-grid">
+      <div class="todo-card">
+        <h3><span class="dot-badge accent"></span>表头的常态与悬停</h3>
+        <ul>
+          <li><b>常态：</b>色点 + 名称 + 任务数徽标，和现在一样；不出现任何新增的常驻按钮。</li>
+          <li><b>悬停可编辑泳道：</b>表头背景变浅蓝、右侧淡入「⋯」小按钮；色点出现浅色圆晕提示可点；鼠标仍是拖动排序的手势。</li>
+          <li><b>锁定泳道（待办 / 已完成）：</b>保持现有外观与提示，没有「⋯」，色点不可点，名称不可双击。</li>
+          <li><b>点击「⋯」「色点」不会触发拖动</b>；按住表头空白或名称拖动仍是排序，拖到屏幕边缘仍是固定胶囊。</li>
+        </ul>
+      </div>
+      <div class="todo-card">
+        <h3><span class="dot-badge accent"></span>行内改名</h3>
+        <ul>
+          <li><b>进入：</b>双击名称进入编辑并全选当前名称；输入框高度与表头一致，不引起列宽变化。</li>
+          <li><b>保存：</b>Enter 或失焦保存；内容未变则什么都不写；首尾空格自动裁剪。</li>
+          <li><b>拦截：</b>为空或重名时输入框红框 + 表头下方小气泡说明原因；Enter 不提交，继续编辑；Esc 或失焦还原原名。</li>
+          <li><b>长度：</b>最长 20 字，超出不可继续输入；表头名称过长照旧省略显示。</li>
+        </ul>
+      </div>
+      <div class="todo-card">
+        <h3><span class="dot-badge warn"></span>气泡与即时保存</h3>
+        <ul>
+          <li><b>位置：</b>所有气泡都贴在触发表头的正下方，右侧自动对齐避免超出窗口；同一时间只开一个，开启新的自动收起旧的。</li>
+          <li><b>关闭：</b>点击气泡外任意位置或按 Esc 关闭；删除确认未点击时关闭视为取消，不会误删。</li>
+          <li><b>即时生效：</b>改色、切换需填原因、删除、添加都直接保存并刷新看板；不设保存按钮，也没有"未保存"提示。</li>
+          <li><b>反馈：</b>删除、添加、改色后用底部主题提示条（现有 UiHint 样式）反馈结果；删除时有任务的迁移数量写进提示。</li>
+        </ul>
+      </div>
+      <div class="todo-card">
+        <h3><span class="dot-badge muted"></span>添加泳道与上限</h3>
+        <ul>
+          <li><b>入口：</b>表头行最右端常驻虚线格「＋ 添加泳道」，高度与表头一致；泳道矩阵右侧留出同宽空位，保证列始终对齐。</li>
+          <li><b>表单：</b>名称（自动聚焦）、颜色（默认选未使用的第一个色板颜色，可改）、进入需填原因开关；名称为空或重名时提交按钮禁用并实时提示。</li>
+          <li><b>默认自带：</b>全新安装默认带「阻塞」泳道（橙色、进入需填原因），添加表单不再提供套用模板入口。</li>
+          <li><b>上限：</b>共 8 条（含起点、终点）；满 8 条时入口显示「已满 8 条」并禁用，不再弹出表单。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5 ============ -->
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">5</span><h2>确认后动手的改动清单</h2><span class="tag">范围</span></div>
+    <div class="todo-grid">
+      <div class="todo-card">
+        <h3><span class="dot-badge warn"></span>删除</h3>
+        <ul>
+          <li>工具栏「管理泳道」按钮（<code>MainWindow.xaml</code>）与 <code>StageManager_Click</code>（<code>MainWindow.xaml.cs</code>）</li>
+          <li>独立窗口 <code>StageManagerWindow.xaml</code> / <code>StageManagerWindow.xaml.cs</code> 整份文件</li>
+        </ul>
+      </div>
+      <div class="todo-card">
+        <h3><span class="dot-badge accent"></span>调整 / 新增</h3>
+        <ul>
+          <li>泳道表头模板：可点色点、行内改名输入框、悬停「⋯」按钮、锁定态处理；拖动排序与边条落点逻辑保持并排除按钮/输入框区域</li>
+          <li>表头行右端新增「＋ 添加泳道」虚线格，泳道矩阵右侧留同宽空位保持表头与单元格列对齐</li>
+          <li>新增贴表头的气泡：⋯ 菜单（需填原因开关 + 删除两步确认）、色板（8 色 + 自定义）、添加表单（含禁用态）</li>
+          <li><code>BoardViewModel</code> 增加单条泳道的添加 / 改名 / 改色 / 需填原因 / 删除方法，内部仍调用现有 <code>SaveStages</code> 与校验并 <code>Reload</code></li>
+          <li>默认种子泳道增加「阻塞」（橙色 #FF7A5C、进入需填原因），全新安装即自带；移除添加表单里的「套用「阻塞」模板」入口</li>
+          <li>更新表头悬停提示与看板「操作提示」文案；新增视图模型与仓储行为测试</li>
+        </ul>
+      </div>
+      <div class="todo-card">
+        <h3><span class="dot-badge green"></span>不改</h3>
+        <ul>
+          <li><code>stages</code> 表结构与 <code>SaveStages</code> / <code>MoveStage</code> 的校验、删除迁移与流程日志规则（仅默认种子数据增加「阻塞」）</li>
+          <li>拖动表头排序（整列跟手、插入条）与拖到边缘边条固定胶囊</li>
+          <li>看板筛选下拉与边条胶囊的联动（随既有 <code>Reload</code> 同步）、进度口径</li>
+          <li>任务详情、边条、统计、归档、便签、插件接口与安装升级路径</li>
+        </ul>
+      </div>
+      <div class="todo-card">
+        <h3><span class="dot-badge muted"></span>验证</h3>
+        <ul>
+          <li>改名：空 / 重名 / 首尾空格 / 20 字上限 / Esc 与失焦回退 / 锁定泳道不可改</li>
+          <li>换色：预设色 / 自定义色 / 关闭不保存；需填原因切换后进出泳道的填写原因流程</li>
+          <li>删除：有任务 / 无任务 / 两步确认与取消 / 筛选回退 / 任务迁移与流程日志 / 边条胶囊</li>
+          <li>添加：禁用态、重名提示、插入位置、上限 8 条与删除后恢复；新装默认带阻塞泳道（橙色、需填原因）且无模板入口；拖拽排序回归</li>
+          <li>旧库与既有数据无变化；Release 0 警告 0 错误 + 全部测试通过</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot-note">设计稿：design/stage-inline-manage.html · 演示中的任务与数字仅作示意；自定义颜色在 WPF 中沿用统一取色窗（ColorPickerWindow），演示页用浏览器色盘代替。在浏览器地址后加 ?selftest=1 可运行自检。</p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var PALETTE = ['#4C8DFF', '#7FB0FF', '#B07CFF', '#F5A524', '#FF7A5C', '#33D69F', '#FF5D6C', '#7F8EA6'];
+  var MAX_STAGES = 8;
+  var $ = function(id){ return document.getElementById(id); };
+  var boardEl = $('board');
+  var headersEl = $('stageHeaders');
+  var cellsEl = $('laneCells');
+  var addWrapEl = $('addWrap');
+  var laneInfoEl = $('laneInfo');
+  var popLayer = $('popLayer');
+  var toastEl = $('toast');
+  var upToDate = null;
+  var demoNote = $('demoNote');
+  var subEl = $('boardSub');
+
+  var seq = 100;
+  var mode = 'default';
+  var state;
+  var openPopover = null;      // { type:'menu'|'color', id } | { type:'add' }
+  var confirmingDeleteId = null;
+  var renaming = null;         // { id, text, error }
+  var addForm = null;          // { name, color, reason, error }
+  var drag = null;
+  var toastTimer = null;
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+  function same(a, b){ return String(a || '').toLowerCase() === String(b || '').toLowerCase(); }
+  function card(title, pri, pct, done){ return { title: title, pri: pri, pct: pct || 0, done: !!done }; }
+  function stage(o){
+    return Object.assign({ locked: false, done: false, requiresReason: false, cards: [] }, o);
+  }
+  function stageById(id){
+    for (var i = 0; i < state.stages.length; i++) {
+      if (state.stages[i].id === id) { return state.stages[i]; }
+    }
+    return null;
+  }
+  function startName(){ return state.stages[0]; }
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+  function buildState(next){
+    if (next === 'full') {
+      return { stages: [
+        stage({ id:'todo', name:'待办', color:'#8B97AB', locked:true, cards:[card('整理下周迭代计划', 'normal', 20)] }),
+        stage({ id:'doing', name:'进行中', color:'#4C8DFF', cards:[card('接口联调与异常回退验证', 'normal', 68)] }),
+        stage({ id:'block', name:'阻塞', color:'#FF7A5C', requiresReason:true, cards:[] }),
+        stage({ id:'review', name:'评审中', color:'#B07CFF', cards:[card('写周报（本周）', 'high', 40)] }),
+        stage({ id:'accept', name:'待验收', color:'#F5A524', cards:[] }),
+        stage({ id:'joint', name:'联调中', color:'#7FB0FF', cards:[] }),
+        stage({ id:'watch', name:'观察期', color:'#7F8EA6', cards:[] }),
+        stage({ id:'done', name:'已完成', color:'#33D69F', locked:true, done:true, cards:[card('需求评审完成', 'normal', 100, true)] })
+      ]};
+    }
+    return { stages: [
+      stage({ id:'todo', name:'待办', color:'#8B97AB', locked:true, cards:[
+        card('整理下周迭代计划', 'normal', 20), card('补齐接口字段对照表', 'high', 0)
+      ]}),
+      stage({ id:'doing', name:'进行中', color:'#4C8DFF', cards:[
+        card('接口联调与异常回退验证', 'normal', 68), card('写周报（本周）', 'high', 40)
+      ]}),
+      stage({ id:'block', name:'阻塞', color:'#FF7A5C', requiresReason:true, cards:[
+        card('等待第三方密钥审批', 'urgent', 35)
+      ]}),
+      stage({ id:'done', name:'已完成', color:'#33D69F', locked:true, done:true, cards:[
+        card('需求评审完成', 'normal', 100, true)
+      ]})
+    ]};
+  }
+
+  var NOTES = {
+    default: '<b>直接操作表头：</b>把鼠标移到「进行中」或「阻塞」上，右侧出现 <b>⋯</b>（进入需填原因 / 删除泳道）；点左侧色点换颜色；双击名称原地改名。待办与已完成固定两端，没有任何编辑入口。右端 <b>＋ 添加泳道</b> 直接新增（新泳道落在「已完成」前）。也可以按住表头左右拖动调整顺序。',
+    conflict: '<b>改名冲突：</b>把「进行中」改名为已存在的「阻塞」——输入框标红并在表头下方提示「已有同名泳道「阻塞」」，不会写入；按 Enter 也不会提交，按 Esc 或点击别处会还原原名。',
+    full: '<b>已满 8 条：</b>泳道上限仍是 8 条（含起点与终点）。到上限后表头右端的添加入口变成「已满 8 条」并禁用，悬停提示先删除一条；删除一条后立刻恢复可用。'
+  };
+
+  function applyMode(next){
+    if (drag && drag.ghost) { drag.ghost.remove(); }
+    drag = null;
+    mode = next;
+    state = buildState(next);
+    openPopover = null;
+    confirmingDeleteId = null;
+    renaming = null;
+    addForm = null;
+    if (next === 'conflict') {
+      renaming = { id: 'doing', text: '阻塞', error: validateName('阻塞', 'doing').error };
+    }
+    var tabs = document.querySelectorAll('.demo-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle('is-on', tabs[i].getAttribute('data-mode') === next);
+    }
+    demoNote.innerHTML = NOTES[next] || NOTES.default;
+    render();
+  }
+
+  /* ================= 校验 ================= */
+
+  function validateName(raw, selfId){
+    var name = String(raw == null ? '' : raw).trim();
+    if (!name) { return { name: name, error: '泳道名称不能为空' }; }
+    for (var i = 0; i < state.stages.length; i++) {
+      var s = state.stages[i];
+      if (s.id !== selfId && s.name === name) {
+        return { name: name, error: '已有同名泳道「' + name + '」' };
+      }
+    }
+    return { name: name, error: null };
+  }
+
+  function validateAddForm(){
+    if (!addForm) { return { name: '', error: null }; }
+    var raw = addForm.name || '';
+    var name = raw.trim();
+    var error = null;
+    if (!name) {
+      error = raw.length > 0 ? '泳道名称不能为空' : null;
+    } else {
+      for (var i = 0; i < state.stages.length; i++) {
+        if (state.stages[i].name === name) { error = '已有同名泳道「' + name + '」'; break; }
+      }
+    }
+    addForm.error = error;
+    return { name: name, error: error };
+  }
+  function addValid(){
+    if (!addForm) { return false; }
+    var v = validateAddForm();
+    return !v.error && v.name.length > 0;
+  }
+
+  /* ================= 改名 ================= */
+
+  function beginRename(id){
+    var s = stageById(id);
+    if (!s || s.locked) { return false; }
+    if (renaming && renaming.id === id) { return false; }
+    closePopover();
+    renaming = { id: id, text: s.name, error: null };
+    render();
+    var input = headersEl.querySelector('.stage-rename');
+    if (input) { input.focus(); input.select(); }
+    return true;
+  }
+
+  function syncRenameUi(){
+    if (!renaming) { return; }
+    var input = headersEl.querySelector('.stage-rename');
+    if (!input) { return; }
+    input.classList.toggle('err', !!renaming.error);
+    var stageEl = input.closest('.stage');
+    var errEl = stageEl.querySelector('.stage-err');
+    if (renaming.error) {
+      if (!errEl) { errEl = document.createElement('div'); errEl.className = 'stage-err'; stageEl.appendChild(errEl); }
+      errEl.textContent = renaming.error;
+    } else if (errEl) {
+      errEl.remove();
+    }
+  }
+
+  function setRenameText(text){
+    if (!renaming) { return false; }
+    renaming.text = text;
+    renaming.error = validateName(text, renaming.id).error;
+    var input = headersEl.querySelector('.stage-rename');
+    if (input) { input.value = text; }
+    syncRenameUi();
+    return true;
+  }
+
+  function commitRename(){
+    if (!renaming) { return false; }
+    var s = stageById(renaming.id);
+    if (!s || s.locked) { renaming = null; render(); return false; }
+    var v = validateName(renaming.text, renaming.id);
+    if (v.error) {
+      renaming.error = v.error;
+      syncRenameUi();
+      return false;
+    }
+    var oldName = s.name;
+    var changed = v.name !== oldName;
+    s.name = v.name;
+    renaming = null;
+    render();
+    if (changed) { showToast('泳道已改名为「' + v.name + '」'); }
+    return true;
+  }
+
+  function cancelRename(){
+    if (!renaming) { return; }
+    renaming = null;
+    render();
+  }
+
+  function blurRename(){
+    if (!renaming) { return; }
+    var v = validateName(renaming.text, renaming.id);
+    if (v.error) { cancelRename(); return; }
+    commitRename();
+  }
+
+  /* ================= 换色 ================= */
+
+  function openColor(id){
+    var s = stageById(id);
+    if (!s || s.locked) { return false; }
+    if (openPopover && openPopover.type === 'color' && openPopover.id === id) {
+      closePopover();
+      return true;
+    }
+    renaming = null;
+    confirmingDeleteId = null;
+    addForm = null;
+    openPopover = { type: 'color', id: id };
+    render();
+    return true;
+  }
+
+  function setColor(id, color){
+    var s = stageById(id);
+    if (!s || s.locked || !color) { return false; }
+    if (!/^#[0-9a-fA-F]{6}$/.test(color)) { return false; }
+    var changed = !same(s.color, color);
+    s.color = color;
+    openPopover = null;
+    confirmingDeleteId = null;
+    renaming = null;
+    addForm = null;
+    render();
+    if (changed) { showToast('泳道「' + s.name + '」颜色已更新'); }
+    return true;
+  }
+
+  /* ================= 表头 ⋯ 气泡 ================= */
+
+  function openMenu(id){
+    var s = stageById(id);
+    if (!s || s.locked) { return false; }
+    if (openPopover && openPopover.type === 'menu' && openPopover.id === id) {
+      closePopover();
+      return true;
+    }
+    renaming = null;
+    addForm = null;
+    confirmingDeleteId = null;
+    openPopover = { type: 'menu', id: id };
+    render();
+    return true;
+  }
+
+  function toggleReason(id){
+    var s = stageById(id);
+    if (!s || s.locked) { return false; }
+    s.requiresReason = !s.requiresReason;
+    render();
+    showToast(s.requiresReason
+      ? '进入「' + s.name + '」时需填写原因'
+      : '进入「' + s.name + '」不再要求填写原因');
+    return s.requiresReason;
+  }
+
+  function requestDelete(id){
+    var s = stageById(id);
+    if (!s || s.locked) { return false; }
+    if (!openPopover || openPopover.type !== 'menu' || openPopover.id !== id) {
+      openPopover = { type: 'menu', id: id };
+    }
+    confirmingDeleteId = id;
+    render();
+    return true;
+  }
+
+  function cancelDelete(){
+    if (!confirmingDeleteId) { return; }
+    confirmingDeleteId = null;
+    render();
+  }
+
+  function confirmDelete(){
+    var id = confirmingDeleteId;
+    if (!id) { return false; }
+    var s = stageById(id);
+    if (!s || s.locked) { confirmingDeleteId = null; render(); return false; }
+    var start = startName();
+    var moved = s.cards ? s.cards.length : 0;
+    if (start === s) { return false; }
+    state.stages = state.stages.filter(function(x){ return x.id !== id; });
+    if (moved > 0) {
+      start.cards = start.cards.concat(s.cards.map(function(c){
+        return { title: c.title, pri: c.pri, pct: c.pct, done: c.done, moved: true };
+      }));
+    }
+    openPopover = null;
+    confirmingDeleteId = null;
+    renaming = null;
+    addForm = null;
+    render();
+    showToast(moved > 0
+      ? '已删除泳道「' + s.name + '」，' + moved + ' 项任务移入「' + start.name + '」'
+      : '已删除泳道「' + s.name + '」');
+    return true;
+  }
+
+  /* ================= 添加泳道 ================= */
+
+  function nextColor(){
+    var used = state.stages.map(function(s){ return String(s.color).toLowerCase(); });
+    for (var i = 0; i < PALETTE.length; i++) {
+      if (used.indexOf(PALETTE[i].toLowerCase()) < 0) { return PALETTE[i]; }
+    }
+    return PALETTE[state.stages.length % PALETTE.length];
+  }
+
+  function openAdd(){
+    if (state.stages.length >= MAX_STAGES) { return false; }
+    if (openPopover && openPopover.type === 'add') {
+      closePopover();
+      return true;
+    }
+    renaming = null;
+    confirmingDeleteId = null;
+    openPopover = { type: 'add' };
+    addForm = { name: '', color: nextColor(), reason: false, error: null };
+    render();
+    var input = $('addName');
+    if (input) { input.focus(); }
+    return true;
+  }
+
+  function syncAddFormUi(){
+    if (!addForm) { return; }
+    var input = $('addName'), err = $('addErr'), submit = $('addSubmit');
+    if (input) { input.classList.toggle('err', !!addForm.error); }
+    if (err) {
+      err.textContent = addForm.error || '';
+      err.classList.toggle('is-hidden', !addForm.error);
+    }
+    if (submit) { submit.disabled = !addValid(); }
+  }
+
+  function setAddName(value){
+    if (!addForm) { return false; }
+    addForm.name = value;
+    validateAddForm();
+    var input = $('addName');
+    if (input) { input.value = value; }
+    syncAddFormUi();
+    return true;
+  }
+
+  function setAddColor(color){
+    if (!addForm || !/^#[0-9a-fA-F]{6}$/.test(String(color))) { return false; }
+    addForm.color = color;
+    render();
+    return true;
+  }
+
+  function toggleAddReason(){
+    if (!addForm) { return false; }
+    addForm.reason = !addForm.reason;
+    render();
+    return addForm.reason;
+  }
+
+  function submitAdd(){
+    if (!addForm) { return false; }
+    var v = validateAddForm();
+    if (v.error || !v.name) { syncAddFormUi(); return false; }
+    if (state.stages.length >= MAX_STAGES) { return false; }
+    var newStage = stage({
+      id: 'st-' + (++seq),
+      name: v.name,
+      color: addForm.color,
+      requiresReason: addForm.reason,
+      cards: []
+    });
+    var doneIdx = -1;
+    for (var i = 0; i < state.stages.length; i++) {
+      if (state.stages[i].done) { doneIdx = i; break; }
+    }
+    if (doneIdx < 0) { state.stages.push(newStage); }
+    else { state.stages.splice(doneIdx, 0, newStage); }
+    openPopover = null;
+    addForm = null;
+    render();
+    showToast('已添加泳道「' + newStage.name + '」');
+    return true;
+  }
+
+  /* ================= 排序 ================= */
+
+  function moveStage(draggedId, beforeId){
+    var fromIdx = -1;
+    for (var i = 0; i < state.stages.length; i++) {
+      if (state.stages[i].id === draggedId) { fromIdx = i; break; }
+    }
+    if (fromIdx < 0 || state.stages[fromIdx].locked) { return false; }
+    if (beforeId === draggedId) { return false; }
+    var oldOrder = state.stages.map(function(s){ return s.id; }).join(',');
+    var moved = state.stages[fromIdx];
+    var rest = state.stages.filter(function(s, idx){ return idx !== fromIdx; });
+    var insertAt;
+    var before = beforeId ? stageById(beforeId) : null;
+    if (before && before.locked && !before.done) {
+      insertAt = 1;
+    } else if (before) {
+      insertAt = rest.indexOf(before);
+    } else {
+      var dIdx = -1;
+      for (var j = 0; j < rest.length; j++) { if (rest[j].done) { dIdx = j; break; } }
+      insertAt = dIdx < 0 ? rest.length : dIdx;
+    }
+    var doneIdx = -1;
+    for (var k = 0; k < rest.length; k++) { if (rest[k].done) { doneIdx = k; break; } }
+    var maxAt = doneIdx < 0 ? rest.length : doneIdx;
+    insertAt = Math.max(1, Math.min(insertAt, maxAt));
+    rest.splice(insertAt, 0, moved);
+    state.stages = rest;
+    var newOrder = state.stages.map(function(s){ return s.id; }).join(',');
+    render();
+    if (newOrder !== oldOrder) {
+      showToast('泳道顺序：' + state.stages.map(function(s){ return s.name; }).join(' → '));
+      return true;
+    }
+    return false;
+  }
+
+  /* ================= 渲染 ================= */
+
+  function render(){
+    var stages = state.stages;
+    subEl.textContent = '1 个分组 · ' + stages.length + ' 条泳道 · 数据保存在本机';
+
+    headersEl.style.setProperty('--cols', stages.length);
+    cellsEl.style.setProperty('--cols', stages.length);
+    headersEl.innerHTML = stages.map(renderHeader).join('');
+    cellsEl.innerHTML = renderLaneCells(stages);
+
+    var all = [];
+    stages.forEach(function(s){ all = all.concat(s.cards); });
+    var total = all.length;
+    var avg = total ? Math.round(all.reduce(function(a, c){ return a + (c.done ? 100 : c.pct); }, 0) / total) : 0;
+    laneInfoEl.innerHTML = '<b>默认分组</b><span>' + total + ' 项任务 · ' + avg + '%</span>'
+      + '<div class="lane-mini"><i style="width:' + avg + '%"></i></div>';
+
+    var doneCards = 0;
+    stages.forEach(function(s){ if (s.done) { doneCards += s.cards.length; } });
+    $('doneCount').textContent = String(doneCards);
+
+    renderAddSlot();
+    renderPopover();
+  }
+
+  function renderHeader(s){
+    var renamingThis = renaming && renaming.id === s.id;
+    var open = openPopover && openPopover.id === s.id;
+    var cls = 'stage' + (s.locked ? ' locked' : '') + (open ? ' open' : '') + (renamingThis ? ' renaming' : '');
+    var inner;
+    if (s.locked) {
+      inner = '<span class="stage-dot-static" style="--c:' + s.color + '"></span>'
+        + '<span class="stage-name" title="' + esc(s.name) + '">' + esc(s.name) + '</span>'
+        + '<span class="stage-count">' + s.cards.length + '</span>';
+    } else if (renamingThis) {
+      inner = '<span class="stage-dot-static" style="--c:' + s.color + '"></span>'
+        + '<input class="stage-rename' + (renaming.error ? ' err' : '') + '" maxlength="20" value="' + esc(renaming.text) + '" aria-label="泳道名称" autocomplete="off" spellcheck="false">'
+        + '<span class="stage-count">' + s.cards.length + '</span>'
+        + (renaming.error ? '<div class="stage-err">' + esc(renaming.error) + '</div>' : '');
+    } else {
+      inner = '<button type="button" class="stage-dot" style="--c:' + s.color + '" data-act="dot" data-id="' + s.id + '" title="点击更换颜色" aria-label="更换泳道颜色"><i></i></button>'
+        + '<span class="stage-name" title="' + esc(s.name) + '">' + esc(s.name) + '</span>'
+        + '<span class="stage-count">' + s.cards.length + '</span>'
+        + '<button type="button" class="stage-more" data-act="more" data-id="' + s.id + '" title="泳道设置（进入需填原因 / 删除泳道）" aria-label="泳道设置">⋯</button>';
+    }
+    return '<div class="' + cls + '" data-id="' + s.id + '">' + inner + '</div>';
+  }
+
+  function renderAddSlot(){
+    if (state.stages.length >= MAX_STAGES) {
+      addWrapEl.innerHTML = '<button type="button" class="add-slot" disabled title="泳道最多 8 条，先删除一条">已满 8 条</button>';
+    } else {
+      addWrapEl.innerHTML = '<button type="button" class="add-slot" id="addSlot" data-act="add" title="添加泳道（最多 8 条）">＋ 添加泳道</button>';
+    }
+  }
+
+  function renderCard(c){
+    var label = c.pri === 'urgent' ? '紧急' : c.pri === 'high' ? '重要' : '普通';
+    var pct = c.done ? 100 : c.pct;
+    return '<div class="mcard' + (c.moved ? ' just-moved' : '') + '">'
+      + '<div class="mcard-title">' + esc(c.title) + '</div>'
+      + '<div class="mcard-meta"><span class="prio ' + c.pri + '">' + label + '</span>'
+      + '<span class="mcard-pct">' + (c.done ? '已完成' : c.pct + '%') + '</span></div>'
+      + '<div class="mbar"><i class="' + (c.done ? 'done' : '') + '" style="width:' + pct + '%"></i></div>'
+      + '</div>';
+  }
+
+  function renderLaneCells(stages){
+    return stages.map(function(s){
+      var html = s.cards.map(renderCard).join('');
+      return '<div class="cell' + (s.cards.length ? ' has' : '') + '" data-stage="' + s.id + '">'
+        + (html || '<span class="cell-empty">暂无任务</span>') + '</div>';
+    }).join('');
+  }
+
+  function renderPopover(){
+    var activeId = document.activeElement && document.activeElement.id;
+    if (!openPopover) {
+      popLayer.innerHTML = '';
+      return;
+    }
+    var html = '';
+    if (openPopover.type === 'add') {
+      html = buildAddPopover();
+    } else {
+      var s = stageById(openPopover.id);
+      if (!s) { openPopover = null; popLayer.innerHTML = ''; return; }
+      html = openPopover.type === 'color' ? buildColorPopover(s) : buildMenuPopover(s);
+    }
+    popLayer.innerHTML = html;
+    var pop = popLayer.firstElementChild;
+    if (!pop) { return; }
+    var anchorEl = openPopover.type === 'add'
+      ? $('addSlot')
+      : headersEl.querySelector('.stage[data-id="' + openPopover.id + '"]');
+    if (!anchorEl) { openPopover = null; popLayer.innerHTML = ''; return; }
+    placePopover(anchorEl, pop, openPopover.type === 'add');
+    if (activeId === 'addName') {
+      var input = $('addName');
+      if (input) {
+        input.focus();
+        var len = input.value.length;
+        input.setSelectionRange(len, len);
+      }
+    }
+  }
+
+  function placePopover(anchorEl, popEl, alignRight){
+    var b = boardEl.getBoundingClientRect();
+    var r = anchorEl.getBoundingClientRect();
+    var pw = popEl.offsetWidth;
+    var left = alignRight ? (r.right - b.left - pw) : (r.left - b.left);
+    left = Math.max(8, Math.min(left, boardEl.clientWidth - pw - 8));
+    popEl.style.left = left + 'px';
+    popEl.style.top = (r.bottom - b.top + 6) + 'px';
+  }
+
+  function buildMenuPopover(s){
+    var confirmed = confirmingDeleteId === s.id;
+    var start = startName();
+    var count = s.cards.length;
+    var warn = count > 0
+      ? '删除后，' + count + ' 项任务会移入起点泳道「' + esc(start.name) + '」，并记入各自任务流程。'
+      : '这条泳道里没有任务；删除后不可恢复。';
+    var body = confirmed
+      ? '<div class="pop-warn">' + warn + '</div>'
+        + '<div class="pop-btns"><button type="button" class="btn-ghost" id="delCancel">取消</button>'
+        + '<button type="button" class="btn-danger" id="delConfirm">确认删除</button></div>'
+      : '<button type="button" class="pop-danger" id="delStart"><svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.2 4.5V3.2h3.6v1.3M4.5 4.5l.6 8.2h5.8l.6-8.2M6.8 7v3.6M9.2 7v3.6"/></svg>删除泳道</button>'
+        + '<div class="pop-foot">双击名称可改名 · 拖动表头调整顺序</div>';
+    return '<div class="popover menu-pop">'
+      + '<div class="pop-head"><span class="pop-dot" style="background:' + s.color + '"></span><b>' + esc(s.name) + '</b></div>'
+      + '<div class="pop-row"><div><div class="lbl">进入需填原因</div><div class="sub">把任务拖入或切到这条泳道时，必须写一句原因</div></div>'
+      + '<button type="button" class="switch" id="reasonSwitch" role="switch" aria-checked="' + (s.requiresReason ? 'true' : 'false') + '" aria-label="进入需填原因"></button></div>'
+      + '<div class="pop-divider"></div>'
+      + body
+      + '</div>';
+  }
+
+  function swatchHtml(color, current, act, customId, customInputId){
+    var html = '<div class="swatches">';
+    for (var i = 0; i < PALETTE.length; i++) {
+      var c = PALETTE[i];
+      html += '<button type="button" class="swatch' + (same(c, current) ? ' sel' : '') + '" data-act="' + act + '" data-color="' + c + '" style="--c:' + c + '" title="' + c + '" aria-label="颜色 ' + c + '"></button>';
+    }
+    var isCustom = true;
+    for (var j = 0; j < PALETTE.length; j++) {
+      if (same(PALETTE[j], current)) { isCustom = false; break; }
+    }
+    html += '<label class="swatch custom' + (isCustom ? ' sel' : '') + '" style="--c:' + current + '" title="自定义颜色…">'
+      + '<input type="color" id="' + customInputId + '" value="' + current + '" aria-label="自定义颜色"></label>';
+    html += '</div>';
+    return html;
+  }
+
+  function buildColorPopover(s){
+    return '<div class="popover color-pop">'
+      + '<div class="pop-title">泳道颜色<span class="pop-hex">' + esc(String(s.color).toUpperCase()) + '</span></div>'
+      + swatchHtml(s.color, s.color, 'swatch', 'custom', 'customColor')
+      + '<div class="pop-foot">点选立即生效；自定义颜色沿用统一取色窗</div>'
+      + '</div>';
+  }
+
+  function buildAddPopover(){
+    var valid = addValid();
+    var name = addForm.name || '';
+    return '<div class="popover add-pop">'
+      + '<div class="pop-title">添加泳道</div>'
+      + '<label class="field-label" for="addName">名称</label>'
+      + '<input class="pop-input' + (addForm.error ? ' err' : '') + '" id="addName" maxlength="20" placeholder="泳道名称，最多 20 字" autocomplete="off" spellcheck="false" value="' + esc(name) + '">'
+      + '<div class="pop-err' + (addForm.error ? '' : ' is-hidden') + '" id="addErr">' + esc(addForm.error || '') + '</div>'
+      + '<label class="field-label">颜色</label>'
+      + swatchHtml(addForm.color, addForm.color, 'add-swatch', 'addCustom', 'addCustomColor')
+      + '<div class="pop-toggle"><span class="lbl">进入需填原因</span>'
+      + '<button type="button" class="switch" id="addReasonSwitch" role="switch" aria-checked="' + (addForm.reason ? 'true' : 'false') + '" aria-label="进入需填原因"></button></div>'
+      + '<div class="pop-actions"><span style="flex:1"></span>'
+      + '<button type="button" class="btn-ghost" id="addCancel">取消</button>'
+      + '<button type="button" class="btn-primary" id="addSubmit"' + (valid ? '' : ' disabled') + '>添加泳道</button></div>'
+      + '<div class="pop-foot">最多 8 条 · 新泳道加在「已完成」前</div>'
+      + '</div>';
+  }
+
+  function closePopover(){
+    var had = !!(openPopover || confirmingDeleteId || addForm);
+    openPopover = null;
+    confirmingDeleteId = null;
+    addForm = null;
+    popLayer.innerHTML = '';
+    var openEls = headersEl.querySelectorAll('.stage.open');
+    for (var i = 0; i < openEls.length; i++) { openEls[i].classList.remove('open'); }
+    return had;
+  }
+
+  function showToast(text){
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2200);
+  }
+
+  /* ================= 事件 ================= */
+
+  boardEl.addEventListener('click', function(e){
+    var act = e.target.closest('[data-act]');
+    if (!act) { return; }
+    var type = act.getAttribute('data-act');
+    if (type === 'more') { openMenu(act.getAttribute('data-id')); }
+    else if (type === 'dot') { openColor(act.getAttribute('data-id')); }
+    else if (type === 'add') { openAdd(); }
+  });
+
+  headersEl.addEventListener('dblclick', function(e){
+    var nameEl = e.target.closest('.stage-name');
+    if (!nameEl) { return; }
+    var stageEl = nameEl.closest('.stage');
+    if (!stageEl) { return; }
+    var s = stageById(stageEl.getAttribute('data-id'));
+    if (!s || s.locked) { return; }
+    beginRename(s.id);
+  });
+
+  headersEl.addEventListener('input', function(e){
+    if (renaming && e.target.classList && e.target.classList.contains('stage-rename')) {
+      renaming.text = e.target.value;
+      renaming.error = validateName(e.target.value, renaming.id).error;
+      syncRenameUi();
+    }
+  });
+
+  headersEl.addEventListener('focusout', function(e){
+    if (renaming && e.target.classList && e.target.classList.contains('stage-rename')) {
+      blurRename();
+    }
+  });
+
+  popLayer.addEventListener('click', function(e){
+    var t = e.target.closest('button, [data-act]');
+    if (!t) { return; }
+    if (t.id === 'reasonSwitch') { toggleReason(openPopover && openPopover.id); return; }
+    if (t.id === 'delStart') { requestDelete(openPopover && openPopover.id); return; }
+    if (t.id === 'delCancel') { cancelDelete(); return; }
+    if (t.id === 'delConfirm') { confirmDelete(); return; }
+    if (t.getAttribute('data-act') === 'swatch') { setColor(openPopover && openPopover.id, t.getAttribute('data-color')); return; }
+    if (t.id === 'addCancel') { closePopover(); return; }
+    if (t.id === 'addSubmit') { submitAdd(); return; }
+    if (t.id === 'addReasonSwitch') { toggleAddReason(); return; }
+    if (t.getAttribute('data-act') === 'add-swatch') { setAddColor(t.getAttribute('data-color')); return; }
+  });
+
+  popLayer.addEventListener('input', function(e){
+    if (e.target.id === 'addName' && addForm) {
+      addForm.name = e.target.value;
+      validateAddForm();
+      syncAddFormUi();
+    }
+  });
+
+  popLayer.addEventListener('change', function(e){
+    if (e.target.id === 'customColor' && openPopover && openPopover.type === 'color') {
+      setColor(openPopover.id, e.target.value);
+    } else if (e.target.id === 'addCustomColor' && addForm) {
+      addForm.color = e.target.value;
+      render();
+    }
+  });
+
+  document.addEventListener('pointerdown', function(e){
+    if (!openPopover) { return; }
+    if (e.target.closest('#popLayer')) { return; }
+    var act = e.target.closest('[data-act]');
+    if (act) {
+      var type = act.getAttribute('data-act');
+      if (type === 'more' || type === 'dot' || type === 'add') { return; }
+    }
+    closePopover();
+  }, true);
+
+  document.addEventListener('keydown', function(e){
+    if (renaming) {
+      var inRename = e.target && e.target.classList && e.target.classList.contains('stage-rename');
+      if (e.key === 'Escape') { e.preventDefault(); cancelRename(); return; }
+      if (e.key === 'Enter' && inRename) { e.preventDefault(); commitRename(); return; }
+    }
+    if (openPopover && openPopover.type === 'add' && e.target && e.target.id === 'addName' && e.key === 'Enter') {
+      e.preventDefault();
+      submitAdd();
+      return;
+    }
+    if (e.key === 'Escape' && openPopover) {
+      e.preventDefault();
+      closePopover();
+    }
+  });
+
+  /* 拖动排序：按住表头空白或名称，横向拖动；按钮/输入框不触发 */
+  headersEl.addEventListener('pointerdown', function(e){
+    if (e.button !== 0 || renaming) { return; }
+    if (e.target.closest('button, input')) { return; }
+    var stageEl = e.target.closest('.stage');
+    if (!stageEl) { return; }
+    var s = stageById(stageEl.getAttribute('data-id'));
+    if (!s || s.locked) { return; }
+    drag = { id: s.id, el: stageEl, startX: e.clientX, startY: e.clientY, active: false, ghost: null };
+  });
+
+  window.addEventListener('pointermove', function(e){
+    if (!drag) { return; }
+    if (!drag.active) {
+      var dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+      if (Math.sqrt(dx * dx + dy * dy) < 6) { return; }
+      drag.active = true;
+      closePopover();
+      var rect = drag.el.getBoundingClientRect();
+      var ghost = drag.el.cloneNode(true);
+      ghost.classList.add('drag-ghost');
+      ghost.classList.remove('open');
+      ghost.style.width = rect.width + 'px';
+      ghost.style.height = rect.height + 'px';
+      document.body.appendChild(ghost);
+      drag.ghost = ghost;
+      drag.grabX = drag.startX - rect.left;
+      drag.grabY = drag.startY - rect.top;
+      drag.el.classList.add('dragging');
+    }
+    drag.ghost.style.left = (e.clientX - drag.grabX) + 'px';
+    drag.ghost.style.top = (e.clientY - drag.grabY) + 'px';
+  });
+
+  window.addEventListener('pointerup', function(e){
+    if (!drag) { return; }
+    var d = drag;
+    drag = null;
+    if (!d.active) { return; }
+    if (d.ghost) { d.ghost.remove(); }
+    var draggedEl = headersEl.querySelector('.stage[data-id="' + d.id + '"]');
+    if (draggedEl) { draggedEl.classList.remove('dragging'); }
+    var others = [];
+    var nodes = headersEl.querySelectorAll('.stage');
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].getAttribute('data-id') !== d.id) { others.push(nodes[i]); }
+    }
+    var beforeId = null;
+    for (var j = 0; j < others.length; j++) {
+      var r = others[j].getBoundingClientRect();
+      if (e.clientX < r.left + r.width / 2) { beforeId = others[j].getAttribute('data-id'); break; }
+    }
+    moveStage(d.id, beforeId);
+  });
+
+  window.addEventListener('resize', function(){
+    if (openPopover) { renderPopover(); }
+  });
+
+  var tabs = document.querySelectorAll('.demo-tab');
+  for (var t = 0; t < tabs.length; t++) {
+    (function(tab){
+      tab.addEventListener('click', function(){ applyMode(tab.getAttribute('data-mode')); });
+    })(tabs[t]);
+  }
+
+  applyMode('default');
+
+  /* ===== 自检（?selftest=1） ===== */
+  function runSelfTest(){
+    var out = [];
+    function ok(name, cond){ out.push((cond ? 'PASS ' : 'FAIL ') + name); }
+    function headerNames(){ return [].map.call(headersEl.querySelectorAll('.stage .stage-name'), function(el){ return el.textContent; }).join(','); }
+    function orderNames(){ return state.stages.map(function(s){ return s.name; }).join(','); }
+
+    ok('viewport=' + window.innerWidth + 'x' + window.innerHeight + ' docH=' + document.documentElement.scrollHeight, window.innerWidth > 0);
+    ok('no-horizontal-overflow', document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+
+    applyMode('default');
+    ok('default.stageCount=4', headersEl.querySelectorAll('.stage').length === 4);
+    ok('default.subText', subEl.textContent.indexOf('4 条泳道') >= 0);
+    ok('default.lockedNoMore', headersEl.querySelectorAll('.stage.locked .stage-more').length === 0);
+    ok('default.editableMore=2', headersEl.querySelectorAll('.stage:not(.locked) .stage-more').length === 2);
+    ok('default.lockedNoDotButton', headersEl.querySelectorAll('.stage.locked .stage-dot').length === 0);
+    ok('default.addSlotEnabled', !!$('addSlot') && !$('addSlot').disabled && $('addSlot').textContent.indexOf('添加泳道') >= 0);
+    ok('default.countsMatch', [].every.call(headersEl.querySelectorAll('.stage'), function(el){
+      return el.querySelector('.stage-count').textContent === String(stageById(el.getAttribute('data-id')).cards.length);
+    }));
+    ok('default.cells=4', cellsEl.querySelectorAll('.cell').length === 4);
+
+    // 锁定泳道无任何编辑入口
+    ok('locked.openMenuDenied', openMenu('todo') === false && !openPopover);
+    ok('locked.openColorDenied', openColor('done') === false && !openPopover);
+    ok('locked.renameDenied', beginRename('todo') === false && !headersEl.querySelector('.stage-rename'));
+    ok('locked.deleteDenied', requestDelete('done') === false && !openPopover);
+
+    // 换色
+    ok('color.open', openColor('doing') === true && !!openPopover && openPopover.type === 'color');
+    ok('color.popoverShown', !!popLayer.querySelector('.swatches') && popLayer.querySelectorAll('.swatch').length === 9);
+    ok('color.selectedRing', !!popLayer.querySelector('.swatch.sel') && same(popLayer.querySelector('.swatch.sel').getAttribute('data-color'), '#4C8DFF'));
+    ok('color.apply', setColor('doing', '#B07CFF') === true && stageById('doing').color === '#B07CFF');
+    ok('color.dotUpdated', headersEl.querySelector('.stage[data-id="doing"] .stage-dot').getAttribute('style').toUpperCase().indexOf('#B07CFF') >= 0);
+    ok('color.popoverClosed', !openPopover && popLayer.children.length === 0);
+    ok('color.reopenSelected', openColor('doing') === true && same(popLayer.querySelector('.swatch.sel') && popLayer.querySelector('.swatch.sel').getAttribute('data-color'), '#B07CFF'));
+    ok('color.customApply', setColor('doing', '#123456') === true && stageById('doing').color === '#123456');
+    ok('color.customSelected', openColor('doing') === true && !!popLayer.querySelector('.swatch.custom.sel'));
+    closePopover();
+    ok('color.closed', !openPopover && popLayer.children.length === 0);
+
+    // 改名
+    ok('rename.begin', beginRename('doing') === true && !!headersEl.querySelector('.stage-rename'));
+    setRenameText('');
+    ok('rename.emptyShowsError', commitRename() === false && headersEl.querySelector('.stage-err').textContent === '泳道名称不能为空');
+    setRenameText('阻塞');
+    ok('rename.dupRejected', commitRename() === false && headersEl.querySelector('.stage-err').textContent === '已有同名泳道「阻塞」' && stageById('doing').name === '进行中');
+    setRenameText('   推进中   ');
+    ok('rename.validCommit', commitRename() === true && stageById('doing').name === '推进中' && headerNames().indexOf('推进中') >= 0);
+    ok('rename.beginAgain', beginRename('doing') === true);
+    setRenameText('临时名');
+    cancelRename();
+    ok('rename.escRestores', stageById('doing').name === '推进中' && !headersEl.querySelector('.stage-rename'));
+    beginRename('doing');
+    setRenameText('   ');
+    blurRename();
+    ok('rename.blurInvalidRestores', stageById('doing').name === '推进中' && !renaming && !headersEl.querySelector('.stage-rename'));
+
+    // ⋯ 气泡：需填原因 + 删除两步确认
+    ok('menu.open', openMenu('block') === true && !!popLayer.querySelector('#reasonSwitch'));
+    ok('menu.reasonOnInitially', $('reasonSwitch').getAttribute('aria-checked') === 'true');
+    ok('menu.reasonToggleOff', toggleReason('block') === false && $('reasonSwitch').getAttribute('aria-checked') === 'false' && stageById('block').requiresReason === false);
+    ok('menu.reasonToggleOn', toggleReason('block') === true && $('reasonSwitch').getAttribute('aria-checked') === 'true' && stageById('block').requiresReason === true);
+    ok('menu.deleteStep1', requestDelete('block') === true && !!popLayer.querySelector('.pop-warn')
+      && popLayer.querySelector('.pop-warn').textContent.indexOf('1 项任务') >= 0
+      && popLayer.querySelector('.pop-warn').textContent.indexOf('待办') >= 0);
+    cancelDelete();
+    ok('menu.deleteCancel', confirmingDeleteId === null && !!popLayer.querySelector('#delStart') && !!stageById('block'));
+    requestDelete('block');
+    ok('menu.deleteConfirm', confirmDelete() === true);
+    ok('delete.stageGone', !stageById('block') && headersEl.querySelectorAll('.stage').length === 3);
+    ok('delete.tasksMoved', stageById('todo').cards.length === 3 && stageById('todo').cards.some(function(c){ return c.title === '等待第三方密钥审批'; }));
+    ok('delete.countBadge', headersEl.querySelector('.stage[data-id="todo"] .stage-count').textContent === '3');
+    ok('delete.toast', toastEl.textContent.indexOf('已删除泳道「阻塞」') >= 0 && toastEl.textContent.indexOf('移入「待办」') >= 0);
+
+    // 添加
+    ok('add.open', openAdd() === true && !!$('addName'));
+    ok('add.emptyDisabled', $('addSubmit').disabled === true && $('addErr').classList.contains('is-hidden'));
+    ok('add.typedEnabled', setAddName('评审中') === true && $('addSubmit').disabled === false);
+    ok('add.duplicateDisabled', setAddName('推进中') === true && $('addSubmit').disabled === true
+      && $('addErr').textContent === '已有同名泳道「推进中」' && $('addName').classList.contains('err'));
+    ok('add.noPreset', !popLayer.querySelector('#blockedPreset') && popLayer.textContent.indexOf('套用「阻塞」模板') < 0);
+    setAddName('阻塞');
+    setAddColor('#FF7A5C');
+    toggleAddReason();
+    ok('add.manualFill', $('addName').value === '阻塞' && addForm.color === '#FF7A5C'
+      && addForm.reason === true && $('addSubmit').disabled === false);
+    var newId = 'st-' + (seq + 1);
+    ok('add.submit', submitAdd() === true);
+    ok('add.orderBeforeDone', orderNames() === '待办,推进中,阻塞,已完成');
+    ok('add.newStageProps', !!stageById(newId) && stageById(newId).requiresReason === true && same(stageById(newId).color, '#FF7A5C') && !stageById(newId).locked);
+    ok('add.popoverClosed', !openPopover && popLayer.children.length === 0);
+    ok('add.newCellRendered', cellsEl.querySelectorAll('.cell').length === 4);
+
+    while (state.stages.length < MAX_STAGES) {
+      var idx = state.stages.length;
+      openAdd();
+      setAddName('泳道' + idx);
+      submitAdd();
+    }
+    ok('full.eight', state.stages.length === 8 && headersEl.querySelectorAll('.stage').length === 8);
+    ok('full.slotDisabled', !$('addSlot') && addWrapEl.querySelector('.add-slot').disabled === true && addWrapEl.textContent.trim() === '已满 8 条');
+    ok('full.openDenied', openAdd() === false && !openPopover);
+    ok('full.doneStillLast', state.stages[7].done === true && state.stages[7].name === '已完成');
+    var extraId = state.stages[3].id;
+    openMenu(extraId);
+    requestDelete(extraId);
+    confirmDelete();
+    ok('full.restored', state.stages.length === 7 && !!$('addSlot') && !$('addSlot').disabled);
+
+    // 排序
+    applyMode('default');
+    ok('order.moveBefore', moveStage('block', 'doing') === true && orderNames() === '待办,阻塞,进行中,已完成');
+    ok('order.moveToEnd', moveStage('block', 'done') === true && orderNames() === '待办,进行中,阻塞,已完成');
+    ok('order.clampStart', moveStage('block', 'todo') === true && orderNames() === '待办,阻塞,进行中,已完成');
+    ok('order.lockedRefused', moveStage('todo', 'doing') === false && moveStage('done', 'doing') === false && orderNames() === '待办,阻塞,进行中,已完成');
+    ok('order.cellsFollow', cellsEl.querySelectorAll('.cell')[1].getAttribute('data-stage') === 'block');
+
+    // 边界模式
+    applyMode('conflict');
+    ok('mode.conflictInput', !!headersEl.querySelector('.stage-rename') && headersEl.querySelector('.stage-rename').value === '阻塞'
+      && headersEl.querySelector('.stage-err').textContent === '已有同名泳道「阻塞」');
+    applyMode('full');
+    ok('mode.fullHeaders=8', headersEl.querySelectorAll('.stage').length === 8 && addWrapEl.textContent.trim() === '已满 8 条');
+    applyMode('default');
+    ok('restore.default', headersEl.querySelectorAll('.stage').length === 4 && !headersEl.querySelector('.stage-rename'));
+    ok('render.noOpenPopover', !openPopover && popLayer.children.length === 0);
+
+    var pre = document.createElement('pre');
+    pre.id = 'selftest';
+    pre.textContent = out.join('\n');
+    document.body.appendChild(pre);
+    document.title = 'SELFTEST ' + out.filter(function(l){ return l.indexOf('PASS ') !== 0; }).length + ' fails / ' + out.length;
+  }
+
+  if (new URLSearchParams(location.search).has('selftest')) {
+    setTimeout(runSelfTest, 0);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>浮标 UI 装修设计稿 v1</title>
+<style>
+  :root{
+    --page:#F4F6FA; --surface:#FFFFFF; --surface-alt:#F7F9FC;
+    --border:#E4E9F1; --border-soft:#E6EBF3; --hairline:#EEF2F7;
+    --text:#17202B; --soft:#3C4759; --muted:#62708A; --faint:#8B97AB; --hint:#A3AEBF;
+    --accent:#2F6FEB; --accent-hover:#2560D8; --accent-soft:#EAF1FD; --accent-line:#B9D0F7;
+    --danger:#DC4C56; --danger-soft:rgba(220,76,86,.08); --warning:#B26B00; --success:#14855F; --overdue:#C2620D;
+    --track:#E5EAF1;
+    --r-chip:6px; --r-ctl:8px; --r-card:10px; --r-panel:14px; --r-dialog:16px; --r-shell:20px;
+    --shadow-pop:0 8px 28px rgba(23,32,43,.12), 0 2px 6px rgba(23,32,43,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Microsoft YaHei UI","Segoe UI",system-ui,sans-serif;
+    background:#E7EBF2; color:var(--text); font-size:12px;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#C9D4E2;border-radius:3px}
+  ::-webkit-scrollbar-thumb:hover{background:#AFBDD0}
+
+  /* 设计稿外壳 */
+  .stage{max-width:1360px;margin:0 auto;padding:28px 24px 64px}
+  .stage-head{display:flex;align-items:baseline;gap:12px;margin-bottom:18px}
+  .stage-head h1{font-size:17px;font-weight:700;letter-spacing:.2px}
+  .stage-head span{font-size:11px;color:var(--muted)}
+  .switch{display:flex;gap:4px;margin:0 0 20px}
+  .switch button{
+    border:1px solid var(--border);background:var(--surface);color:var(--muted);
+    font:inherit;font-size:11.5px;padding:7px 14px;border-radius:8px;cursor:pointer;transition:.12s;
+  }
+  .switch button:hover{color:var(--text);border-color:#C9D4E2}
+  .switch button.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
+  .view{display:none}
+  .view.on{display:block}
+
+  /* ===== 看板窗口 ===== */
+  .board{
+    width:1120px;height:780px;background:var(--page);
+    border:1px solid #DDE4EE;border-radius:var(--r-shell);
+    box-shadow:var(--shadow-pop);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  .board-inner{padding:18px 24px 20px;display:flex;flex-direction:column;height:100%}
+
+  .bheader{display:flex;align-items:center;gap:10px;min-height:44px}
+  .iconbtn{
+    width:30px;height:30px;border-radius:8px;display:grid;place-items:center;
+    color:var(--muted);cursor:pointer;transition:.12s;border:1px solid transparent;background:transparent;position:relative;
+  }
+  .iconbtn:hover{background:var(--surface-alt);color:var(--text);border-color:var(--border)}
+  .iconbtn.danger-hover:hover{background:var(--danger);color:#fff;border-color:var(--danger)}
+  .iconbtn.pinned{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)}
+  .dotgrid{width:10px;height:22px;display:grid;grid-template-columns:repeat(2,1fr);gap:3px;cursor:grab;opacity:.45;margin:0 4px}
+  .dotgrid i{width:2.5px;height:2.5px;border-radius:50%;background:var(--muted)}
+  .mark{
+    width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);
+    display:grid;place-items:center;font-size:18px;font-weight:700;flex:none;
+  }
+  .titles{margin-left:2px;display:flex;flex-direction:column;gap:2px}
+  .titles h2{font-size:19px;font-weight:700;letter-spacing:.2px}
+  .titles p{font-size:11px;color:var(--muted)}
+  .spacer{flex:1}
+  .stat-badge{
+    display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:8px;
+    background:var(--surface);border:1px solid var(--border);font-size:11px;color:var(--muted);
+  }
+  .stat-badge b{color:var(--warning);font-weight:600}
+  .ring{width:30px;height:30px;border-radius:50%;position:relative;display:grid;place-items:center;flex:none}
+  .ring::before{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--track)}
+  .ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--accent);border-right-color:var(--accent);transform:rotate(20deg)}
+  .ring em{font-size:7.5px;font-style:normal;font-weight:600;color:var(--accent);position:relative;z-index:1}
+  .ring-label{font-size:10px;color:var(--muted);margin-left:7px}
+
+  .tabs{display:flex;gap:4px;margin:14px 0 12px}
+  .tab{
+    padding:6px 12px;border-radius:8px;font-size:11.5px;color:var(--muted);cursor:pointer;transition:.12s;user-select:none;
+  }
+  .tab:hover{background:var(--surface-alt);color:var(--text)}
+  .tab.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+  .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+  .quickadd{
+    flex:1;height:40px;background:var(--surface);border:1px solid var(--border);border-radius:10px;
+    display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--hint);font-size:12px;
+  }
+  .quickadd:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .quickadd .plus{color:var(--accent);font-weight:700;font-size:14px}
+  .btn{
+    height:36px;padding:0 14px;border-radius:8px;font-size:11.5px;font-weight:500;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;transition:.12s;border:1px solid transparent;user-select:none;
+  }
+  .btn.secondary{background:var(--surface);border-color:var(--border);color:var(--soft)}
+  .btn.secondary:hover{background:var(--surface-alt);border-color:#C9D4E2;color:var(--text)}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.primary:hover{background:var(--accent-hover)}
+  .btn.ghost{background:transparent;color:var(--muted)}
+  .btn.ghost:hover{background:var(--surface-alt);color:var(--text)}
+
+  .urgent{
+    display:flex;align-items:center;gap:8px;height:38px;margin-bottom:10px;padding:0 10px 0 0;
+    background:var(--danger-soft);border-radius:10px;overflow:hidden;
+  }
+  .urgent::before{content:"";width:3px;align-self:stretch;background:var(--danger);border-radius:0 3px 3px 0}
+  .urgent .tag{font-size:10.5px;font-weight:700;color:var(--danger);margin-left:8px}
+  .urgent .count{min-width:18px;height:18px;border-radius:9px;background:rgba(220,76,86,.14);color:var(--danger);font-size:9.5px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+  .chip{
+    height:26px;display:inline-flex;align-items:center;gap:6px;padding:0 9px;background:var(--surface);
+    border:1px solid var(--border);border-radius:7px;font-size:10.5px;color:var(--soft);cursor:pointer;white-space:nowrap;
+  }
+  .chip:hover{border-color:var(--danger)}
+  .chip b{font-size:9.5px;color:var(--overdue);font-weight:600}
+  .urgent .tail{margin-left:auto;font-size:9.5px;color:var(--muted)}
+
+  .lane-head{display:flex;margin:2px 4px 6px 0;gap:0}
+  .lane-head .g{width:118px;flex:none;padding-left:10px;font-size:10px;color:var(--hint);display:flex;align-items:center}
+  .lane-head .cols{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .lh{display:flex;align-items:center;gap:7px;padding:0 4px}
+  .lh i{width:8px;height:8px;border-radius:50%;flex:none}
+  .lh span{font-size:12.5px;font-weight:600;color:var(--soft)}
+  .lh .n{margin-left:auto;min-width:20px;height:18px;padding:0 6px;border-radius:9px;background:var(--surface);border:1px solid var(--hairline);font-size:9.5px;font-weight:600;color:var(--muted);display:grid;place-items:center}
+  .lh .flag{font-size:8.5px;color:var(--warning)}
+
+  .lanes{flex:1;display:flex;flex-direction:column;gap:8px;overflow:auto;padding-right:4px}
+  .lane{
+    display:flex;border-radius:var(--r-panel);border:1px solid;padding:0;
+  }
+  .lane .glane{
+    width:118px;flex:none;padding:12px 10px 10px 12px;position:relative;display:flex;flex-direction:column;gap:4px;
+  }
+  .lane .glane::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:2px}
+  .glane h3{font-size:12.5px;font-weight:600;color:var(--soft)}
+  .glane p{font-size:10px;color:var(--muted)}
+  .glane .bar{height:3px;border-radius:2px;background:var(--track);margin-top:auto;overflow:hidden}
+  .glane .bar i{display:block;height:100%;border-radius:2px}
+  .cells{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px}
+  .cell{background:var(--surface-alt);border-radius:var(--r-card);padding:6px;min-height:112px;display:flex;flex-direction:column;gap:6px;border:1px solid transparent;transition:.12s}
+  .cell:hover{border-color:var(--border)}
+  .cell.drop{border:1px dashed var(--accent);background:rgba(47,111,235,.06)}
+  .empty{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    border:1px dashed #D7DEE9;border-radius:8px;color:var(--hint);font-size:10px;min-height:96px;
+  }
+  .empty em{font-style:normal;font-size:14px;opacity:.55}
+
+  .card{
+    background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-card);
+    padding:9px 10px;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:.12s;
+  }
+  .card:hover{border-color:var(--accent-line);box-shadow:0 1px 3px rgba(23,32,43,.05)}
+  .card.urgent-card{border-left:3px solid var(--danger)}
+  .card .top{display:flex;align-items:flex-start;gap:6px}
+  .card .title{font-size:12.5px;font-weight:600;line-height:1.45;flex:1}
+  .card .done{width:16px;height:16px;border-radius:50%;border:1px solid var(--border);color:transparent;display:grid;place-items:center;font-size:9px;flex:none}
+  .card:hover .done{border-color:var(--success);color:var(--success)}
+  .card .meta{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted)}
+  .p{font-size:9px;font-weight:600;padding:1px 6px;border-radius:5px}
+  .p.urgent{color:var(--danger);background:var(--danger-soft)}
+  .p.high{color:var(--warning);background:rgba(178,107,0,.08)}
+  .p.normal{color:var(--accent);background:var(--accent-soft)}
+  .tagline{display:flex;gap:4px;flex-wrap:wrap}
+  .tag{font-size:9px;padding:1px 6px;border-radius:5px;background:var(--surface-alt);border:1px solid var(--hairline);color:var(--muted)}
+  .tag.blue{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+  .prog{height:3px;border-radius:2px;background:var(--track);overflow:hidden}
+  .prog i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+  .foot{display:flex;align-items:center;justify-content:space-between;font-size:9.5px;color:var(--faint)}
+  .foot b{color:var(--accent);font-weight:600}
+  .foot .late{color:var(--overdue);font-weight:600}
+  .card.donecard{background:var(--surface-alt);border-style:solid;opacity:.82}
+
+  /* ===== 边条与面板 ===== */
+  .barrow{display:flex;gap:36px;align-items:flex-start;flex-wrap:wrap}
+  .bar-demo{display:flex;flex-direction:column;gap:14px}
+  .caption{font-size:11px;color:var(--muted);margin-bottom:2px}
+  .hbar{
+    width:500px;height:58px;background:rgba(255,255,255,.97);border:1px solid var(--border);
+    border-radius:var(--r-shell);box-shadow:var(--shadow-pop);display:flex;align-items:center;padding:0 10px 0 12px;gap:4px;
+  }
+  .hbar .sum{display:flex;align-items:baseline;gap:7px;padding:0 10px 0 2px;white-space:nowrap}
+  .hbar .sum b{font-size:13.5px;font-weight:600}
+  .hbar .sum span{font-size:10.5px;color:var(--muted)}
+  .hbar .sep{width:1px;height:22px;background:var(--hairline);margin:0 6px}
+  .hbar .iconbtn{width:28px;height:28px}
+  .hbar .plus{
+    width:34px;height:34px;border-radius:12px;background:linear-gradient(135deg,#4C86F2,#2F6FEB);
+    color:#fff;display:grid;place-items:center;font-size:17px;font-weight:700;cursor:pointer;
+    box-shadow:0 2px 6px rgba(47,111,235,.3);transition:.12s;margin-left:2px;
+  }
+  .hbar .plus:hover{filter:brightness(1.06)}
+  .hbar .plus:active{transform:scale(.96)}
+  .vbar{
+    width:58px;height:460px;background:rgba(255,255,255,.97);border:1px solid var(--border);
+    border-radius:var(--r-shell);box-shadow:var(--shadow-pop);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:6px;
+  }
+  .vbar .iconbtn{width:32px;height:32px}
+  .vbar .statc{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0;border-radius:9px;cursor:pointer}
+  .vbar .statc:hover{background:var(--surface-alt)}
+  .vbar .statc b{font-size:13px;font-weight:700}
+  .vbar .statc span{font-size:9px;color:var(--muted)}
+  .vbar .plus{margin-top:auto;width:34px;height:34px;border-radius:12px;background:linear-gradient(135deg,#4C86F2,#2F6FEB);color:#fff;display:grid;place-items:center;font-size:17px;font-weight:700;cursor:pointer}
+
+  .panel{
+    width:500px;height:668px;background:rgba(255,255,255,.99);border:1px solid var(--border);
+    border-radius:18px;box-shadow:var(--shadow-pop);display:flex;flex-direction:column;overflow:hidden;
+  }
+  .phead{height:50px;display:flex;align-items:center;gap:8px;padding:0 12px 0 16px;border-bottom:1px solid var(--hairline)}
+  .phead h3{font-size:14px;font-weight:600}
+  .phead .sub{font-size:10px;color:var(--muted)}
+  .phead .iconbtn{width:28px;height:28px;margin-left:auto}
+  .pstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 16px}
+  .pstat{background:var(--surface-alt);border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:2px}
+  .pstat b{font-size:16px;font-weight:700}
+  .pstat span{font-size:9.5px;color:var(--muted)}
+  .pstat.warn b{color:var(--warning)} .pstat.danger b{color:var(--danger)} .pstat.ok b{color:var(--success)}
+  .plist{flex:1;overflow:auto;padding:2px 10px 10px}
+  .pitem{
+    display:flex;align-items:center;gap:8px;min-height:40px;border-radius:8px;padding:6px 8px;cursor:pointer;transition:.12s;
+  }
+  .pitem:hover{background:#F4F7FB}
+  .pitem i{width:8px;height:8px;border-radius:50%;flex:none}
+  .pitem .t{flex:1;font-size:12px;display:flex;flex-direction:column;gap:1px;min-width:0}
+  .pitem .t small{font-size:9.5px;color:var(--faint)}
+  .pitem .due{font-size:9.5px;color:var(--muted);white-space:nowrap}
+  .pitem .due.late{color:var(--overdue);font-weight:600}
+  .pfoot{padding:10px 12px;border-top:1px solid var(--hairline);display:flex;gap:8px;justify-content:flex-end}
+
+  /* ===== 弹窗与便签 ===== */
+  .dlgrow{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+  .dialog{
+    width:580px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-dialog);
+    box-shadow:var(--shadow-pop);overflow:hidden;display:flex;flex-direction:column;
+  }
+  .dhead{display:flex;align-items:flex-start;gap:10px;padding:16px 16px 12px 20px;border-bottom:1px solid var(--hairline)}
+  .dhead .tt{flex:1}
+  .dhead h3{font-size:16px;font-weight:600}
+  .dhead p{font-size:10.5px;color:var(--muted);margin-top:3px}
+  .dbody{padding:16px 20px;display:flex;flex-direction:column;gap:14px}
+  .fgroup{display:flex;flex-direction:column;gap:6px}
+  .flabel{font-size:10.5px;color:var(--muted)}
+  .finput{height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface-alt);padding:0 11px;display:flex;align-items:center;font-size:12px;color:var(--soft)}
+  .finput.focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 2px var(--accent-soft)}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .prios{display:flex;gap:6px}
+  .prio{
+    height:32px;flex:1;border:1px solid var(--border);border-radius:8px;display:grid;place-items:center;
+    font-size:11px;color:var(--muted);cursor:pointer;transition:.12s;background:var(--surface);
+  }
+  .prio:hover{border-color:#C9D4E2}
+  .prio.on.normal{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent);font-weight:600}
+  .prio.on.high{background:rgba(178,107,0,.08);border-color:rgba(178,107,0,.35);color:var(--warning);font-weight:600}
+  .prio.on.urgent{background:var(--danger-soft);border-color:rgba(220,76,86,.4);color:var(--danger);font-weight:600}
+  .slider{height:22px;display:flex;align-items:center;gap:10px}
+  .slider .track{flex:1;height:4px;border-radius:2px;background:var(--track);position:relative}
+  .slider .track i{position:absolute;left:0;top:0;bottom:0;width:64%;border-radius:2px;background:var(--accent)}
+  .slider .thumb{position:absolute;left:64%;top:50%;width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid #fff;transform:translate(-50%,-50%);box-shadow:0 1px 3px rgba(23,32,43,.2)}
+  .slider b{font-size:11px;color:var(--accent);width:38px;text-align:right}
+  .tabs2{display:flex;gap:4px;border-bottom:1px solid var(--hairline);padding:0 20px}
+  .tabs2 .tab{border-radius:6px 6px 0 0;padding:8px 12px}
+  .dsec{font-size:11px;font-weight:600;color:var(--soft);letter-spacing:.2px}
+  .dsec span{font-weight:400;color:var(--hint);margin-left:6px;font-size:10px}
+  .dfoot{padding:12px 16px;border-top:1px solid var(--hairline);display:flex;justify-content:flex-end;gap:8px;background:var(--surface-alt)}
+
+  .note{
+    width:270px;height:230px;background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    box-shadow:var(--shadow-pop);overflow:hidden;display:flex;flex-direction:column;position:relative;
+  }
+  .note::before{content:"";height:4px;background:#F2B344;flex:none}
+  .nhead{display:flex;align-items:center;gap:6px;padding:8px 8px 0 12px}
+  .nhead h4{font-size:12.5px;font-weight:600;flex:1}
+  .nhead .iconbtn{width:24px;height:24px;border-radius:6px}
+  .nbody{padding:8px 12px;font-size:11px;color:var(--soft);line-height:1.6;flex:1}
+  .nfoot{display:flex;align-items:center;gap:6px;padding:0 12px 10px;font-size:9.5px;color:var(--hint)}
+  .nfoot .tag{font-size:9px}
+
+  .annot{font-size:10.5px;color:var(--muted);line-height:1.7;max-width:500px}
+  .annot b{color:var(--soft)}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="stage-head">
+    <h1>浮标 · UI 装修设计稿</h1>
+    <span>Airy Fluent · 一个品牌蓝 + 中性灰阶 + 细边框 + 4px 栅格</span>
+  </div>
+  <div class="switch">
+    <button id="b1" class="on" onclick="show(1)">主看板</button>
+    <button id="b2" onclick="show(2)">边条与面板</button>
+    <button id="b3" onclick="show(3)">弹窗与便签</button>
+  </div>
+
+  <!-- ================= 看板 ================= -->
+  <div class="view on" id="v1">
+    <div class="board">
+      <div class="board-inner">
+        <div class="bheader">
+          <button class="iconbtn pinned" title="已固定">
+            <svg width="13" height="13" viewBox="0 0 12 13"><path d="M3 1.9a3 1.5 0 1 1 6 0 3 1.5 0 1 1-6 0zM3.3 3.2h5.4L7.5 7.4h-3zM5.45 7.4h1.1v4.4h-1.1z" fill="currentColor"/></svg>
+          </button>
+          <div class="dotgrid"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="mark">浮</div>
+          <div class="titles">
+            <h2>浮标 · 工作看板</h2>
+            <p>4 个分组 · 5 条泳道 · 数据保存在本机</p>
+          </div>
+          <div class="spacer"></div>
+          <div class="stat-badge">未完成 <b>7</b></div>
+          <div style="display:flex;align-items:center;margin:0 14px 0 12px">
+            <div class="ring"><em>32%</em></div><span class="ring-label">总进度</span>
+          </div>
+          <button class="iconbtn">&#xE921;</button>
+          <button class="iconbtn">&#xE922;</button>
+          <button class="iconbtn danger-hover">&#xE8BB;</button>
+        </div>
+
+        <div class="tabs">
+          <div class="tab on">看板</div><div class="tab">人物</div><div class="tab">备忘</div>
+          <div class="tab">物品柜</div><div class="tab">统计</div><div class="tab">记录</div><div class="tab">设置</div>
+        </div>
+
+        <div class="toolbar">
+          <div class="quickadd"><span class="plus">＋</span>输入任务标题，回车添加到「待办」</div>
+          <button class="btn secondary">管理泳道</button>
+          <button class="iconbtn" style="width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface)">?</button>
+        </div>
+
+        <div class="urgent">
+          <span class="tag">紧急</span><span class="count">2</span>
+          <span class="chip">客户侧复现 <b>今天 18:00</b></span>
+          <span class="chip">泳道改造验收 <b>已逾期 1 天</b></span>
+          <span class="tail">点击直达详情</span>
+        </div>
+
+        <div class="lane-head">
+          <div class="g">分组</div>
+          <div class="cols">
+            <div class="lh"><i style="background:#8B97AB"></i><span>待办</span><div class="n">3</div></div>
+            <div class="lh"><i style="background:#2F6FEB"></i><span>进行中</span><div class="n">2</div></div>
+            <div class="lh"><i style="background:#B26B00"></i><span>待验收</span><span class="flag">需填原因</span><div class="n">1</div></div>
+            <div class="lh"><i style="background:#14855F"></i><span>已完成</span><div class="n">4</div></div>
+          </div>
+        </div>
+
+        <div class="lanes">
+          <!-- 泳道 1 -->
+          <div class="lane" style="background:rgba(47,111,235,.035);border-color:rgba(47,111,235,.12)">
+            <div class="glane"><span style="position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:2px;background:#2F6FEB"></span>
+              <h3>核心产品</h3><p>2 / 5 完成</p>
+              <div class="bar"><i style="width:40%;background:#2F6FEB"></i></div>
+            </div>
+            <div class="cells">
+              <div class="cell">
+                <div class="card urgent-card">
+                  <div class="top"><div class="title">客户侧登录问题复现与修复</div><div class="done">✓</div></div>
+                  <div class="meta"><span class="p urgent">紧急</span><span>今天 18:00 截止</span></div>
+                  <div class="tagline"><span class="tag blue">bug</span><span class="tag">客户</span></div>
+                  <div class="prog"><i style="width:35%"></i></div>
+                  <div class="foot"><span>王工</span><span><b>35%</b></span></div>
+                </div>
+              </div>
+              <div class="cell">
+                <div class="card">
+                  <div class="top"><div class="title">边条图钉与固定常驻</div><div class="done">✓</div></div>
+                  <div class="meta"><span class="p high">较高</span><span>今天 22:00</span></div>
+                  <div class="prog"><i style="width:70%"></i></div>
+                  <div class="foot"><span>我</span><span><b>70%</b></span></div>
+                </div>
+              </div>
+              <div class="cell">
+                <div class="empty"><em>＋</em>拖任务到这里</div>
+              </div>
+              <div class="cell">
+                <div class="card donecard">
+                  <div class="top"><div class="title">UI 设计稿评审</div><div class="done">✓</div></div>
+                  <div class="meta"><span class="p normal">普通</span><span>昨天完成</span></div>
+                  <div class="prog"><i style="width:100%;background:var(--success)"></i></div>
+                  <div class="foot"><span>我</span><span style="color:var(--success)">已完成</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 泳道 2 -->
+          <div class="lane" style="background:rgba(178,107,0,.03);border-color:rgba(178,107,0,.12)">
+            <div class="glane"><span style="position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:2px;background:#B26B00"></span>
+              <h3>客户交付</h3><p>1 / 3 完成</p>
+              <div class="bar"><i style="width:33%;background:#B26B00"></i></div>
+            </div>
+            <div class="cells">
+              <div class="cell">
+                <div class="card">
+                  <div class="top"><div class="title">打样进度核对</div><div class="done">✓</div></div>
+                  <div class="meta"><span class="p high">较高</span><span>周四</span></div>
+                  <div class="tagline"><span class="tag">打样</span></div>
+                  <div class="prog"><i style="width:50%"></i></div>
+                  <div class="foot"><span>我</span><span><b>50%</b></span></div>
+                </div>
+              </div>
+              <div class="cell"><div class="empty"><em>＋</em>拖任务到这里</div></div>
+              <div class="cell">
+                <div class="card">
+                  <div class="top"><div class="title">报价单 v3 输出 PDF</div><div class="done">✓</div></div>
+                  <div class="meta"><span class="p normal">普通</span><span>明天</span></div>
+                  <div class="prog"><i style="width:20%"></i></div>
+                  <div class="foot"><span>我</span><span><b>20%</b></span></div>
+                </div>
+              </div>
+              <div class="cell"><div class="empty"><em>＋</em>拖任务到这里</div></div>
+            </div>
+          </div>
+          <!-- 泳道 3 -->
+          <div class="lane" style="background:rgba(20,133,95,.03);border-color:rgba(20,133,95,.12)">
+            <div class="glane"><span style="position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:2px;background:#14855F"></span>
+              <h3>个人事项</h3><p>1 / 2 完成</p>
+              <div class="bar"><i style="width:50%;background:#14855F"></i></div>
+            </div>
+            <div class="cells">
+              <div class="cell">
+                <div class="card">
+                  <div class="top"><div class="title">周报整理与发送</div><div class="done">✓</div></div>
+                  <div class="meta"><span class="p normal">普通</span><span>周五 17:00</span></div>
+                  <div class="prog"><i style="width:60%"></i></div>
+                  <div class="foot"><span>我</span><span><b>60%</b></span></div>
+                </div>
+              </div>
+              <div class="cell"><div class="empty"><em>＋</em>拖任务到这里</div></div>
+              <div class="cell"><div class="empty"><em>＋</em>拖任务到这里</div></div>
+              <div class="cell">
+                <div class="card donecard">
+                  <div class="top"><div class="title">泳池滤芯更换</div><div class="done">✓</div></div>
+                  <div class="meta"><span class="p normal">普通</span><span>已完成</span></div>
+                  <div class="prog"><i style="width:100%;background:var(--success)"></i></div>
+                  <div class="foot"><span>我</span><span style="color:var(--success)">已完成</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annot" style="margin-top:16px">
+      <b>要点：</b>表头去掉粗色带改为色点 + 计数；泳道色降到 3% 底；单元格浅底、悬停才出边框；空状态用虚线框；卡片白底细边、hover 蓝边；紧急条左侧 3px 红条；滚动条 6px 细样式。
+    </div>
+  </div>
+
+  <!-- ================= 边条与面板 ================= -->
+  <div class="view" id="v2">
+    <div class="barrow">
+      <div class="bar-demo">
+        <div class="caption">顶部横条（已固定）</div>
+        <div class="hbar">
+          <div class="sum"><b>7</b><span>未完成</span><b style="color:var(--danger);font-size:12px">2</b><span>逾期</span></div>
+          <div class="sep"></div>
+          <button class="iconbtn pinned" title="已固定边条">
+            <svg width="12" height="12" viewBox="0 0 12 13"><path d="M3 1.9a3 1.5 0 1 1 6 0 3 1.5 0 1 1-6 0zM3.3 3.2h5.4L7.5 7.4h-3zM5.45 7.4h1.1v4.4h-1.1z" fill="currentColor"/></svg>
+          </button>
+          <button class="iconbtn" title="便签">&#x1F4DD;</button>
+          <button class="iconbtn" title="打开看板">&#x270E;</button>
+          <div class="plus">＋</div>
+        </div>
+        <div class="caption" style="margin-top:10px">竖条形态</div>
+        <div class="vbar">
+          <button class="iconbtn pinned"><svg width="12" height="12" viewBox="0 0 12 13"><path d="M3 1.9a3 1.5 0 1 1 6 0 3 1.5 0 1 1-6 0zM3.3 3.2h5.4L7.5 7.4h-3zM5.45 7.4h1.1v4.4h-1.1z" fill="currentColor"/></svg></button>
+          <div class="statc"><b>7</b><span>未完成</span></div>
+          <div class="statc"><b style="color:var(--danger)">2</b><span>逾期</span></div>
+          <div class="statc"><b style="color:var(--warning)">1</b><span>紧急</span></div>
+          <div class="statc"><b>32%</b><span>进度</span></div>
+          <div class="plus">＋</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="phead">
+          <h3>工作面板</h3><span class="sub">按优先级排序</span>
+          <button class="iconbtn">&#xE8BB;</button>
+        </div>
+        <div class="pstats">
+          <div class="pstat"><b>7</b><span>未完成</span></div>
+          <div class="pstat warn"><b>1</b><span>紧急</span></div>
+          <div class="pstat danger"><b>2</b><span>已逾期</span></div>
+        </div>
+        <div class="plist">
+          <div class="pitem"><i style="background:var(--danger)"></i><div class="t"><span>客户侧登录问题复现与修复</span><small>客户交付 · 进行中</small></div><span class="due late">今天 18:00</span></div>
+          <div class="pitem"><i style="background:var(--warning)"></i><div class="t"><span>边条图钉与固定常驻</span><small>核心产品 · 进行中</small></div><span class="due">今天 22:00</span></div>
+          <div class="pitem"><i style="background:var(--accent)"></i><div class="t"><span>打样进度核对</span><small>客户交付 · 待办</small></div><span class="due">周四</span></div>
+          <div class="pitem"><i style="background:var(--accent)"></i><div class="t"><span>周报整理与发送</span><small>个人事项 · 待办</small></div><span class="due">周五 17:00</span></div>
+          <div class="pitem"><i style="background:var(--accent)"></i><div class="t"><span>报价单 v3 输出 PDF</span><small>客户交付 · 待验收</small></div><span class="due">明天</span></div>
+          <div class="pitem"><i style="background:#8B97AB"></i><div class="t"><span>物品柜整理</span><small>个人事项 · 待办</small></div><span class="due" style="color:var(--faint)">无截止</span></div>
+        </div>
+        <div class="pfoot">
+          <button class="btn ghost">全部收起</button>
+          <button class="btn secondary">打开完整看板</button>
+          <button class="btn primary">＋ 新任务</button>
+        </div>
+      </div>
+    </div>
+    <div class="annot" style="margin-top:16px">
+      <b>要点：</b>胶囊/面板统一 1px 边 + 轻投影；「＋」34px 渐变蓝；统计数字 13.5 半粗、标签 10.5；面板列表项 40 高、悬停浅灰；底栏右对齐「幽灵 / 次级 / 主蓝」三层。
+    </div>
+  </div>
+
+  <!-- ================= 弹窗与便签 ================= -->
+  <div class="view" id="v3">
+    <div class="dlgrow">
+      <div>
+        <div class="caption" style="margin-bottom:8px">任务详情弹窗</div>
+        <div class="dialog">
+          <div class="dhead">
+            <div class="tt"><h3>客户侧登录问题复现与修复</h3><p>核心产品 / 进行中 · 创建于 12-02</p></div>
+            <button class="iconbtn">&#xE8BB;</button>
+          </div>
+          <div class="tabs2">
+            <div class="tab on">详情</div><div class="tab">活动</div><div class="tab">附件</div>
+          </div>
+          <div class="dbody">
+            <div class="fgroup"><div class="flabel">标题</div><div class="finput focus">客户侧登录问题复现与修复</div></div>
+            <div class="frow">
+              <div class="fgroup"><div class="flabel">分组</div><div class="finput">核心产品</div></div>
+              <div class="fgroup"><div class="flabel">泳道</div><div class="finput">进行中</div></div>
+            </div>
+            <div class="fgroup"><div class="flabel">优先级</div>
+              <div class="prios">
+                <div class="prio on urgent">紧急</div><div class="prio high">较高</div><div class="prio normal">普通</div><div class="prio">较低</div>
+              </div>
+            </div>
+            <div class="fgroup"><div class="flabel">进度</div>
+              <div class="slider"><div class="track"><i></i><span class="thumb"></span></div><b>35%</b></div>
+            </div>
+            <div class="dsec">时间与人员<span>可选</span></div>
+            <div class="frow">
+              <div class="fgroup"><div class="flabel">开始</div><div class="finput">12-02 09:00</div></div>
+              <div class="fgroup"><div class="flabel">截止</div><div class="finput">12-04 18:00</div></div>
+            </div>
+            <div class="frow">
+              <div class="fgroup"><div class="flabel">负责人</div><div class="finput">王工</div></div>
+              <div class="fgroup"><div class="flabel">参与人</div><div class="finput">我、李工</div></div>
+            </div>
+          </div>
+          <div class="dfoot">
+            <button class="btn ghost">取消</button>
+            <button class="btn primary">保存</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="caption" style="margin-bottom:8px">桌面便签</div>
+        <div class="note">
+          <div class="nhead"><h4>打样跟进</h4><button class="iconbtn">&#xE711;</button></div>
+          <div class="nbody">周三前确认打样厂家的蓝色色号，顺便问一下上次的报价单是否能按 500 件平摊模具费。</div>
+          <div class="nfoot"><span class="tag blue">客户</span><span>置顶中</span></div>
+        </div>
+        <div class="annot" style="margin-top:14px">
+          <b>要点：</b>弹窗圆角 16、标题 16 半粗；表单标签 10.5 灰、输入 36 高；优先级胶囊选中态按语义着色；底栏「取消幽灵 + 保存主蓝」，非法时主按钮 45% 禁用。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  function show(n){
+    document.querySelectorAll('.view').forEach((v,i)=>v.classList.toggle('on',i===n-1));
+    document.querySelectorAll('.switch button').forEach((b,i)=>b.classList.toggle('on',i===n-1));
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>浮标 · 胶囊泳道固定设计稿</title>
+<style>
+  :root {
+    --accent: #3b7bea;
+    --accent-soft: #e8f0fd;
+    --text: #1b2430;
+    --soft-text: #4a5768;
+    --muted: #66748a;
+    --warning: #b87400;
+    --danger: #d94550;
+    --divider: #e5eaf1;
+    --bar-surface: rgba(255, 255, 255, 0.97);
+    --bar-hover: #ffffff;
+    --track: #e5eaf1;
+    --stage-doing: #4c8dff;
+    --stage-wait: #8b97ab;
+    --stage-check: #f5a524;
+    --stage-done: #33d69f;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    color: var(--text);
+    background: #eef3fa;
+    overflow: hidden;
+  }
+  .app {
+    display: grid;
+    grid-template-rows: 62px 1fr;
+    height: 100%;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 26px;
+    background: #fff;
+    border-bottom: 1px solid var(--divider);
+  }
+  .logo {
+    width: 28px; height: 28px; border-radius: 9px;
+    background: linear-gradient(135deg, #5a97ff, #3e7bf0);
+    color: #fff; display: grid; place-items: center;
+    font-weight: 700; font-size: 13px;
+  }
+  header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+  header .sub { font-size: 12px; color: var(--muted); }
+  main {
+    display: grid;
+    grid-template-columns: 300px 1fr 280px;
+    min-height: 0;
+  }
+  .panel { padding: 22px 20px; overflow: auto; }
+  .panel h2 {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    letter-spacing: .4px; margin: 0 0 12px;
+  }
+  .lane {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 12px; margin-bottom: 9px;
+    background: #fff; border: 1px solid var(--divider);
+    border-radius: 11px; cursor: grab; user-select: none;
+    transition: box-shadow .15s, border-color .15s, transform .15s;
+  }
+  .lane:hover { border-color: #c8d8f6; box-shadow: 0 5px 14px rgba(59,123,234,.1); }
+  .lane.dragging { opacity: .5; transform: scale(.98); }
+  .lane .dot { width: 8px; height: 8px; border-radius: 3px; flex: none; }
+  .lane .name { flex: 1; font-size: 13px; font-weight: 600; }
+  .lane .count {
+    font-size: 11px; color: var(--muted); background: #f2f6fc;
+    border-radius: 8px; padding: 2px 8px;
+  }
+  .lane .grip { color: #b9c4d4; font-size: 14px; letter-spacing: 2px; }
+  .tip {
+    margin-top: 16px; padding: 12px 13px; border-radius: 10px;
+    background: #f7faff; border: 1px dashed #cfdff8;
+    font-size: 11.5px; line-height: 1.7; color: var(--muted);
+  }
+  .tip b { color: var(--soft-text); }
+
+  .desk-wrap { position: relative; min-height: 0; }
+  .desk {
+    position: absolute; inset: 16px 18px;
+    border-radius: 16px;
+    background:
+      radial-gradient(900px 420px at 70% 10%, #ffffff 0%, #f7fafe 45%, #eef3fa 100%);
+    border: 1px solid #e2e9f3;
+    overflow: hidden;
+  }
+  .desk .wall-label {
+    position: absolute; left: 24px; top: 20px;
+    font-size: 11px; color: #b3bfd0; letter-spacing: 1px;
+  }
+  .measure {
+    position: absolute; left: 24px; bottom: 20px;
+    font-size: 11.5px; color: var(--muted);
+    background: rgba(255,255,255,.82);
+    border: 1px solid var(--divider); border-radius: 9px;
+    padding: 8px 11px; line-height: 1.8;
+  }
+  .measure b { color: var(--text); font-size: 13px; }
+
+  /* ── capsule ── */
+  .capsule-host {
+    position: absolute; right: 150px; top: 50%;
+    transform: translateY(-50%);
+  }
+  .capsule {
+    position: relative;
+    width: 58px;
+    min-height: 168px;
+    border-radius: 20px;
+    background: var(--bar-surface);
+    border: 1px solid #e6edf7;
+    box-shadow: 0 8px 28px rgba(40, 70, 120, .16);
+    overflow: hidden;
+    transition: border-radius .18s;
+  }
+  .capsule.right-docked {
+    border-radius: 0;
+    border-top-left-radius: 20px;
+    border-bottom-left-radius: 20px;
+  }
+  .capsule.drag-over {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(59,123,234,.18), 0 8px 28px rgba(40,70,120,.16);
+  }
+  .fill {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: rgba(59, 123, 234, .16);
+    pointer-events: none;
+  }
+  .content {
+    position: relative; z-index: 2;
+    display: flex; flex-direction: column;
+    align-items: center;
+    padding: 12px 0;
+  }
+  .stat {
+    width: 46px; padding: 5px 0; border-radius: 10px;
+    text-align: center; cursor: pointer;
+    transition: background .15s;
+  }
+  .stat:hover { background: #f0f4f9; }
+  .stat .label { font-size: 9px; color: var(--muted); line-height: 1.3; }
+  .stat .value { font-size: 21px; font-weight: 700; line-height: 1.15; }
+  .stat.open .label, .stat.open .value { color: var(--warning); }
+  .stat.open .value { font-size: 18px; }
+  .rule { width: 22px; height: 1px; background: var(--divider); margin: 6px 0; }
+  .stage-tile {
+    width: 44px; padding: 4px 0 5px;
+    border-radius: 10px; cursor: pointer;
+    text-align: center; position: relative;
+    transition: filter .15s;
+  }
+  .stage-tile:hover { filter: brightness(.96); }
+  .stage-tile .bar {
+    position: absolute; left: 2px; top: 7px; bottom: 7px;
+    width: 3px; border-radius: 2px;
+  }
+  .stage-tile .name {
+    font-size: 9px; line-height: 1.3; padding-left: 4px;
+    white-space: nowrap; overflow: hidden;
+  }
+  .stage-tile .num {
+    font-size: 13px; font-weight: 700; line-height: 1.25; padding-left: 4px;
+  }
+  .stage-tile .tile-inner { padding-left: 4px; }
+  .stage-tile.empty {
+    opacity: .55;
+  }
+  .stage-tile.empty .num { font-weight: 600; }
+  .actions {
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    margin-top: 10px;
+  }
+  .fab {
+    width: 34px; height: 34px; border-radius: 11px;
+    display: grid; place-items: center;
+    cursor: pointer; border: none; font-size: 17px; font-weight: 700;
+  }
+  .fab.add {
+    color: #fff;
+    background: linear-gradient(135deg, #5a97ff, #3e7bf0);
+  }
+  .fab.memo {
+    color: var(--accent); background: #f2f6fe; border: 1px solid #d5e2f5;
+    font-size: 15px;
+  }
+  .drop-hint {
+    position: absolute; inset: 0; z-index: 3;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(59,123,234,.12);
+    color: var(--accent); font-size: 10px; font-weight: 700;
+    writing-mode: vertical-rl; letter-spacing: 3px;
+    pointer-events: none;
+  }
+  .capsule.drag-over .drop-hint { display: flex; }
+
+  /* right controls */
+  .controls { display: grid; gap: 14px; }
+  .card {
+    background: #fff; border: 1px solid var(--divider);
+    border-radius: 13px; padding: 14px;
+  }
+  .card h3 { margin: 0 0 10px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .seg { display: flex; background: #f2f6fc; border-radius: 9px; padding: 3px; }
+  .seg button {
+    flex: 1; border: none; background: transparent; padding: 6px 8px;
+    border-radius: 7px; font-size: 11px; color: var(--muted); cursor: pointer;
+  }
+  .seg button.on { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 4px rgba(30,60,110,.12); }
+  .slider-row { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--muted); }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  .pin-list { display: grid; gap: 7px; margin-top: 4px; }
+  .pin-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; padding: 7px 9px; border-radius: 8px; background: #f7faff;
+  }
+  .pin-row .dot { width: 7px; height: 7px; border-radius: 2px; }
+  .pin-row .grow { flex: 1; }
+  .pin-row button {
+    border: none; background: transparent; color: #9aa7b8;
+    cursor: pointer; font-size: 13px; padding: 0 3px;
+  }
+  .pin-row button:hover { color: var(--danger); }
+  .empty-note { font-size: 11.5px; color: #9aa7b8; }
+  .toast {
+    position: absolute; left: 24px; top: 56px;
+    background: #1b2430; color: #fff; font-size: 11.5px;
+    padding: 8px 12px; border-radius: 8px;
+    opacity: 0; transform: translateY(-4px);
+    transition: opacity .18s, transform .18s;
+    pointer-events: none; z-index: 9;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">浮</div>
+    <h1>边条胶囊 · 泳道固定与自适应长度</h1>
+    <span class="sub">把左侧泳道拖进胶囊；右键胶囊里的泳道格可移除</span>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>看板泳道（拖我）</h2>
+      <div id="lanes"></div>
+      <div class="tip">
+        <b>交互说明</b><br />
+        · 拖动泳道到右侧胶囊，胶囊按内容自动变长<br />
+        · 点击胶囊里的泳道格查看该泳道任务<br />
+        · 右键泳道格移除，胶囊自动缩短<br />
+        · 贴边时靠屏幕一侧保持直角，悬浮时四角全圆
+      </div>
+    </section>
+
+    <section class="desk-wrap">
+      <div class="desk" id="desk">
+        <div class="wall-label">桌面 · 边条工作区</div>
+        <div class="toast" id="toast"></div>
+        <div class="measure" id="measure"></div>
+        <div class="capsule-host">
+          <div class="capsule" id="capsule">
+            <div class="fill" id="fill"></div>
+            <div class="content" id="content"></div>
+            <div class="drop-hint">松手固定</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h2>演示控制</h2>
+      <div class="controls">
+        <div class="card">
+          <h3>胶囊形态</h3>
+          <div class="seg" id="modeSeg">
+            <button data-mode="float" class="on">悬浮（四角圆）</button>
+            <button data-mode="dock">贴右（外侧圆）</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>任务总进度</h3>
+          <div class="slider-row">
+            <input type="range" id="progress" min="0" max="100" value="100" />
+            <span id="progressText">100%</span>
+          </div>
+          <div class="empty-note" style="margin-top:8px">调到 100% 检查填充层不会盖住圆角。</div>
+        </div>
+        <div class="card">
+          <h3>已固定泳道</h3>
+          <div class="pin-list" id="pinList"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+const LANES = [
+  { id: 1, name: '待办', color: '#8b97ab', count: 1 },
+  { id: 2, name: '进行中', color: '#4c8dff', count: 3 },
+  { id: 3, name: '待验收', color: '#f5a524', count: 2 },
+  { id: 4, name: '已完成', color: '#33d69f', count: 8 }
+];
+const tasks = [
+  { id: 'a', title: '写周报（本周）', lane: '待办', stage: '待办', done: false, pct: 100 },
+  { id: 'b', title: '寄色卡给供应商', lane: '打样 A', stage: '进行中', done: false, pct: 40 },
+  { id: 'c', title: '核对夹具清单', lane: '打样 A', stage: '进行中', done: false, pct: 20 },
+  { id: 'd', title: '刀具补偿复核', lane: '量产 B', stage: '进行中', done: false, pct: 60 },
+  { id: 'e', title: '样件首检', lane: '打样 A', stage: '待验收', done: false, pct: 90 },
+  { id: 'f', title: '包装确认', lane: '量产 B', stage: '待验收', done: false, pct: 80 }
+];
+
+const state = { pinned: [2], mode: 'float', progress: 100 };
+const $ = (id) => document.getElementById(id);
+
+function stageTasks(name) { return tasks.filter(t => t.stage === name); }
+
+function renderLanes() {
+  $('lanes').innerHTML = LANES.map(l => `
+    <div class="lane" draggable="true" data-id="${l.id}">
+      <span class="dot" style="background:${l.color}"></span>
+      <span class="name">${l.name}</span>
+      <span class="count">${l.count} 项</span>
+      <span class="grip">⋮⋮</span>
+    </div>`).join('');
+  document.querySelectorAll('.lane').forEach(el => {
+    el.addEventListener('dragstart', e => {
+      e.dataTransfer.setData('text/buoy-stage', el.dataset.id);
+      e.dataTransfer.effectAllowed = 'move';
+      el.classList.add('dragging');
+    });
+    el.addEventListener('dragend', () => el.classList.remove('dragging'));
+  });
+}
+
+function renderCapsule() {
+  const pinned = state.pinned
+    .map(id => LANES.find(l => l.id === id))
+    .filter(Boolean);
+  const parts = [];
+  parts.push(`
+    <div class="stat" data-action="all">
+      <div class="label">任务</div>
+      <div class="value">1</div>
+    </div>
+    <div class="rule"></div>
+    <div class="stat open" data-action="open">
+      <div class="label">未完成</div>
+      <div class="value">1</div>
+    </div>`);
+
+  pinned.forEach(lane => {
+    const list = stageTasks(lane.name);
+    const count = lane.count;
+    parts.push(`
+      <div class="rule"></div>
+      <div class="stage-tile ${count === 0 ? 'empty' : ''}"
+           data-stage="${lane.id}" title="点击只看「${lane.name}」· 右键移除"
+           style="background:${lane.color}14">
+        <span class="bar" style="background:${lane.color}"></span>
+        <div class="tile-inner">
+          <div class="name" style="color:${lane.color}">${lane.name.slice(0, 3)}</div>
+          <div class="num">${count}</div>
+        </div>
+      </div>`);
+  });
+
+  parts.push(`
+    <div class="actions">
+      <button class="fab add" data-action="add">＋</button>
+      <button class="fab memo" data-action="memo">✎</button>
+    </div>`);
+  $('content').innerHTML = parts.join('');
+
+  $('fill').style.height = state.progress + '%';
+  $('capsule').classList.toggle('right-docked', state.mode === 'dock');
+  $('measure').innerHTML =
+    `胶囊宽度 <b>58px</b> · 当前高度 <b>${$('capsule').getBoundingClientRect().height.toFixed(0)}px</b><br>` +
+    `固定泳道 <b>${pinned.length}</b> 条 · 内容决定长度，无占位空白`;
+
+  bindCapsuleEvents();
+  renderPinList(pinned);
+}
+
+function bindCapsuleEvents() {
+  document.querySelectorAll('[data-stage]').forEach(el => {
+    el.addEventListener('click', () => showStage(el.dataset.stage));
+    el.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      removeStage(Number(el.dataset.stage));
+    });
+  });
+  document.querySelectorAll('[data-action]').forEach(el => {
+    const action = el.dataset.action;
+    el.addEventListener('click', () => {
+      if (action === 'all') toast('打开：全部任务');
+      else if (action === 'open') toast('打开：未完成任务');
+      else if (action === 'add') toast('打开：新建任务');
+      else if (action === 'memo') toast('打开：快速便签');
+    });
+  });
+}
+
+function showStage(id) {
+  const lane = LANES.find(l => l.id === Number(id));
+  if (!lane) return;
+  const list = stageTasks(lane.name);
+  toast(`只看「${lane.name}」：${list.length} 项任务`);
+}
+
+function removeStage(id) {
+  state.pinned = state.pinned.filter(x => x !== id);
+  renderCapsule();
+  toast('已从边条移除，长度自动缩短');
+}
+
+function addStage(id) {
+  id = Number(id);
+  if (!LANES.some(l => l.id === id)) return;
+  if (state.pinned.includes(id)) { toast('这条泳道已经在胶囊里'); return; }
+  state.pinned.push(id);
+  renderCapsule();
+  toast(`已固定「${LANES.find(l => l.id === id).name}」，胶囊变长`);
+}
+
+function renderPinList(pinned) {
+  if (!pinned.length) {
+    $('pinList').innerHTML = '<div class="empty-note">还没有固定泳道，把左侧泳道拖进来。</div>';
+    return;
+  }
+  $('pinList').innerHTML = pinned.map(l => `
+    <div class="pin-row">
+      <span class="dot" style="background:${l.color}"></span>
+      <span class="grow">${l.name}</span>
+      <span class="empty-note">${l.count} 项</span>
+      <button title="移除" data-remove="${l.id}">✕</button>
+    </div>`).join('');
+  $('pinList').querySelectorAll('[data-remove]').forEach(btn => {
+    btn.addEventListener('click', () => removeStage(Number(btn.dataset.remove)));
+  });
+}
+
+let toastTimer;
+function toast(text) {
+  const el = $('toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+const capsule = $('capsule');
+capsule.addEventListener('dragover', e => {
+  if (!e.dataTransfer.types.includes('text/buoy-stage')) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  capsule.classList.add('drag-over');
+});
+capsule.addEventListener('dragleave', e => {
+  if (!capsule.contains(e.relatedTarget)) capsule.classList.remove('drag-over');
+});
+capsule.addEventListener('drop', e => {
+  e.preventDefault();
+  capsule.classList.remove('drag-over');
+  const id = e.dataTransfer.getData('text/buoy-stage');
+  if (id) addStage(id);
+});
+
+$('progress').addEventListener('input', e => {
+  state.progress = Number(e.target.value);
+  $('progressText').textContent = state.progress + '%';
+  $('fill').style.height = state.progress + '%';
+});
+$('modeSeg').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-mode]');
+  if (!btn) return;
+  state.mode = btn.dataset.mode;
+  [...$('modeSeg').children].forEach(b => b.classList.toggle('on', b === btn));
+  renderCapsule();
+});
+
+renderLanes();
+renderCapsule();
+</script>
+</body>
+</html>

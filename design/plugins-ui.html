@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>浮标 Buoy · 插件界面优化设计稿</title>
+<style>
+  :root{
+    --bg:#eef2f8; --surface:#fff; --surface-2:#f7f9fc; --subtle:#f8fafd;
+    --line:#e4eaf2; --line-soft:#edf1f7; --divider:#e9edf4;
+    --text:#101828; --soft:#3d4a5e; --muted:#5f6c82; --faint:#7d8a9e; --hint:#a3aec0;
+    --accent:#2f6feb; --accent-text:#2960d0; --accent-soft:#ebf1fe; --accent-chip:#d8e5fd; --accent-line:#c7d8fa;
+    --chip:#eef2f7; --hover:#f0f4f9; --track:#e4e9f1;
+    --warning:#b26b00; --warning-soft:#fbf3e6; --warning-line:#f0ddbb;
+    --green:#14855f; --green-soft:#e8f5ef; --green-line:#bfe3d4;
+    --shadow:0 18px 50px rgba(15,23,42,.12), 0 2px 8px rgba(15,23,42,.04);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:"Microsoft YaHei UI","PingFang SC","Segoe UI",system-ui,sans-serif;color:var(--text);
+    background:
+      radial-gradient(1000px 520px at 8% -6%, #e1ebff 0%, rgba(225,235,255,0) 60%),
+      radial-gradient(900px 480px at 100% 0%, #e9f0ff 0%, rgba(233,240,255,0) 58%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .page{max-width:1240px;margin:0 auto;padding:34px 20px 72px}
+  .kicker{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(47,111,235,.1);border:1px solid rgba(47,111,235,.28);color:var(--accent);font-size:11px;letter-spacing:.6px}
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  h1{margin:14px 0 8px;font-size:28px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .sub{margin:0 0 26px;max-width:980px;color:var(--muted);font-size:13px;line-height:1.8}
+  .section{margin-top:36px}
+  .sec-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .sec-no{width:26px;height:26px;border-radius:9px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+  .sec-head h2{margin:0;font-size:17px;letter-spacing:-.2px}
+  .tag{margin-left:auto;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--muted);font-size:11px;white-space:nowrap}
+  .is-hidden{display:none !important}
+
+  /* 说明卡 */
+  .note-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+  .note{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:11.5px;line-height:1.75;color:var(--soft)}
+  .note b{color:var(--text);display:block;margin-bottom:3px;font-size:12px}
+  .note .ms{color:var(--accent);font-size:13px;margin-right:5px}
+  .ms{font-family:"Segoe MDL2 Assets";font-style:normal;font-weight:400}
+
+  /* ===== 完整页面 mock ===== */
+  .app-window{background:linear-gradient(180deg,#f3f6fb 0%,#eef2f9 100%);border:1px solid #dce3ee;border-radius:20px;box-shadow:var(--shadow);padding:12px 22px 22px;position:relative}
+  .app-bar{height:40px;display:flex;align-items:center;font-size:14.5px;font-weight:600;letter-spacing:.2px;color:var(--text)}
+  .p-grid{display:grid;grid-template-columns:196px 16px minmax(0,1fr);align-items:start}
+  .p-side{min-width:0}
+  .rail-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 6px 18px rgba(16,24,40,.04)}
+  .rail-head{display:flex;align-items:center;gap:10px;padding:4px 6px 10px}
+  .rail-logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#5b9bff,#2f6feb);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 4px 10px rgba(47,111,235,.25)}
+  .rail-logo .ms{font-size:16px}
+  .rail-head b{display:block;font-size:13.5px;font-weight:600;line-height:1.25}
+  .rail-head small{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+  .rail-item{width:100%;height:36px;border:0;border-radius:10px;background:transparent;color:var(--soft);font-family:inherit;font-size:12px;display:flex;align-items:center;gap:8px;padding:0 10px;margin:2px 0;cursor:pointer;text-align:left;transition:background .15s,color .15s}
+  .rail-item:hover{background:var(--hover)}
+  .rail-item .ri-icon{font-family:"Segoe MDL2 Assets";font-size:13px;width:16px;text-align:center;color:var(--faint);flex:none}
+  .rail-item.is-on{background:var(--accent-soft);color:var(--accent-text);font-weight:600}
+  .rail-item.is-on .ri-icon{color:var(--accent-text)}
+  .ri-count{margin-left:auto;min-width:22px;height:18px;padding:0 6px;border-radius:9px;background:var(--chip);color:var(--muted);font-size:10px;display:inline-flex;align-items:center;justify-content:center;font-weight:500}
+  .rail-item.is-on .ri-count{background:var(--accent-chip);color:var(--accent-text)}
+  .rail-sep{height:1px;background:var(--divider);margin:10px 6px 8px}
+  .rail-label{font-size:10px;color:var(--faint);margin:4px 10px 4px;letter-spacing:.3px}
+  .hint-card{margin-top:12px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:14px;padding:11px 12px}
+  .hint-title{display:flex;align-items:center;gap:7px;color:var(--soft);font-size:11.5px;font-weight:600}
+  .hint-title .ms{color:var(--accent-text);font-size:13px}
+  .hint-card p{margin:6px 0 0;font-size:10.5px;color:var(--muted);line-height:1.65}
+
+  .p-main{grid-column:3;min-width:0}
+  .toolbar{display:flex;align-items:center;gap:8px;min-width:0}
+  .search-box{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:38px;padding:0 10px 0 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;transition:border-color .15s,box-shadow .15s}
+  .search-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,111,235,.12)}
+  .search-box .ms{font-size:12px;color:var(--faint);flex:none}
+  .search-box input{flex:1;min-width:0;border:0;outline:none;background:transparent;font-family:inherit;font-size:12px;color:var(--text);padding:0}
+  .search-box input::placeholder{color:var(--hint)}
+  .search-clear{width:22px;height:22px;border:0;border-radius:7px;background:transparent;color:var(--faint);display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
+  .search-clear:hover{background:var(--chip);color:var(--soft)}
+  .search-clear .ms{font-size:10px;color:inherit}
+  .outline-btn{height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--soft);font-family:inherit;font-size:11.5px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;flex:none;transition:background .15s,border-color .15s,color .15s}
+  .outline-btn .ms{font-size:12px;color:var(--muted);transition:color .15s}
+  .outline-btn:hover{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-text)}
+  .outline-btn:hover .ms{color:var(--accent-text)}
+  .outline-btn:active{transform:scale(.97)}
+  .p-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:14px 2px 10px}
+  .p-sec-head b{font-size:14px;font-weight:600}
+  .p-sec-head span{font-size:11px;color:var(--muted)}
+
+  .p-list{display:flex;flex-direction:column;gap:10px;min-width:0}
+  .p-card{position:relative;display:flex;align-items:center;gap:14px;min-height:76px;padding:13px 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;transition:border-color .16s,box-shadow .16s,background .16s}
+  .p-card:not(.is-off){cursor:pointer}
+  .p-card:not(.is-off):hover{border-color:#cfd9e8;box-shadow:0 6px 18px rgba(16,24,40,.05)}
+  .p-card.is-off:hover{border-color:var(--line);box-shadow:none}
+  .tile{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;color:#fff;font-size:17px;font-weight:700;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 10px rgba(16,24,40,.14)}
+  .tile.blue{background:linear-gradient(135deg,#5b9bff,#2f6feb)}
+  .tile.green{background:linear-gradient(135deg,#3ed0b2,#0f9b8e)}
+  .tile.amber{background:linear-gradient(135deg,#f6b45c,#d98324)}
+  .p-body{flex:1;min-width:0}
+  .p-titleline{display:flex;align-items:center;gap:7px;min-width:0}
+  .p-name{font-size:13.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kind{height:18px;padding:0 7px;border-radius:6px;background:var(--chip);color:var(--muted);font-size:10px;display:inline-flex;align-items:center;flex:none;white-space:nowrap}
+  .ver{font-size:10px;color:var(--faint);flex:none;white-space:nowrap}
+  .off-badge{height:18px;padding:0 7px;border-radius:6px;background:var(--warning-soft);color:var(--warning);font-size:10px;font-weight:600;display:inline-flex;align-items:center;flex:none;white-space:nowrap}
+  .p-desc{margin-top:4px;font-size:11.5px;line-height:17px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-actions{display:flex;align-items:center;gap:6px;flex:none}
+  .open-btn{height:32px;min-width:64px;padding:0 16px;border:1px solid transparent;border-radius:16px;background:var(--accent-soft);color:var(--accent-text);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,transform .08s}
+  .open-btn:hover{background:var(--accent-chip)}
+  .open-btn:active{transform:scale(.97)}
+  .open-btn.is-off{background:var(--surface);border-color:var(--accent-line)}
+  .open-btn.is-off:hover{background:var(--accent-soft)}
+  .more-btn{width:30px;height:30px;border:0;border-radius:9px;background:transparent;color:var(--faint);cursor:pointer;display:grid;place-items:center;padding:0;flex:none;transition:background .15s,color .15s}
+  .more-btn .ms{font-size:13px}
+  .more-btn:hover{background:var(--chip);color:var(--soft)}
+
+  .p-card.is-off{background:#fdfefe}
+  .p-card.is-off .tile{opacity:.5;filter:saturate(.65)}
+  .p-card.is-off .p-name{color:var(--soft)}
+
+  .row-menu{position:absolute;right:12px;top:50px;z-index:30;min-width:142px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 36px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.06)}
+  .row-menu button{width:100%;height:30px;border:0;border-radius:8px;background:transparent;color:var(--soft);font-family:inherit;font-size:11.5px;text-align:left;padding:0 10px;cursor:pointer;display:block}
+  .row-menu button:hover{background:var(--hover);color:var(--text)}
+
+  /* 空态 */
+  .empty-state{padding:42px 20px;text-align:center}
+  .empty-state .es-icon{width:54px;height:54px;border-radius:16px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;margin:0 auto}
+  .empty-state .es-icon .ms{font-size:20px}
+  .empty-state b{display:block;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--muted)}
+  .empty-state p{margin:4px 0 0;font-size:11px;color:var(--hint)}
+
+  /* ===== 边条浮层 mock ===== */
+  .mocks-row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+  .flyout-wrap{flex:none}
+  .flyout-caption{font-size:11px;color:var(--muted);margin:0 0 8px 2px}
+  .flyout-mock{width:332px;background:linear-gradient(180deg,#fdffffff 0%,#fff6f9fd 100%);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow)}
+  .fly-title{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;margin:2px 0 9px 2px}
+  .fly-title .ms{font-size:13px;color:var(--accent-text)}
+  .search-box.sm{height:36px;border-radius:10px}
+  .search-box.sm input{font-size:11.5px}
+  .c-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+  .chip-btn{height:26px;padding:0 10px;border:0;border-radius:13px;background:var(--chip);color:var(--muted);font-family:inherit;font-size:10.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+  .chip-btn:hover{background:var(--accent-soft);color:var(--accent-text)}
+  .chip-btn.is-on{background:var(--accent-soft);color:var(--accent-text);font-weight:600}
+  .chip-count{font-size:10px;color:var(--faint);font-weight:400}
+  .chip-btn.is-on .chip-count{color:var(--accent-text)}
+  .p-sec-head.compact{margin:10px 2px 7px}
+  .p-sec-head.compact b{font-size:12.5px}
+  .p-sec-head.compact span{font-size:10.5px}
+  .c-list-wrap{max-height:268px;overflow:auto;padding:1px}
+  .c-list{display:flex;flex-direction:column;gap:7px}
+  .c-card{display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:12px;transition:background .15s,border-color .15s,box-shadow .15s}
+  .c-card:not(.is-off){cursor:pointer}
+  .c-card:not(.is-off):hover{background:var(--surface);border-color:var(--accent-line);box-shadow:0 4px 12px rgba(16,24,40,.05)}
+  .c-card.is-off:hover{background:var(--surface-2);border-color:var(--line-soft);box-shadow:none}
+  .tile.sm{width:38px;height:38px;border-radius:11px;font-size:14px}
+  .p-card .tile.sm .p-name,.c-card .p-name{font-size:12.5px}
+  .c-card .kind{height:17px;padding:0 6px;font-size:9.5px}
+  .c-card .ver{font-size:9.5px}
+  .c-card .off-badge{height:17px;padding:0 6px;font-size:9.5px}
+  .c-card .p-titleline{gap:6px}
+  .c-card .p-desc{margin-top:3px;font-size:10.5px;line-height:16px}
+  .open-btn.sm{height:28px;min-width:52px;padding:0 12px;border-radius:14px;font-size:10.5px}
+  .c-card.is-off{background:#fbfcfd}
+  .c-card.is-off .tile{opacity:.5;filter:saturate(.65)}
+  .c-card.is-off .p-name{color:var(--soft)}
+  .empty-state.compact{padding:26px 12px}
+  .empty-state.compact .es-icon{width:46px;height:46px;border-radius:14px}
+  .empty-state.compact .es-icon .ms{font-size:17px}
+  .manage-btn{width:100%;height:34px;margin-top:10px;border:1px solid var(--line-soft);border-radius:10px;background:var(--surface-2);color:var(--accent-text);font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;transition:background .15s,border-color .15s}
+  .manage-btn:hover{background:var(--accent-soft);border-color:var(--accent-line)}
+  .manage-btn:active{transform:scale(.99)}
+
+  /* 状态变体对比 */
+  .variant-shell{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 8px 24px rgba(16,24,40,.04)}
+  .variant-title{font-size:11.5px;color:var(--muted);margin:0 0 10px 2px}
+  .variant-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .variant-item{min-width:0}
+  .variant-label{font-size:10.5px;color:var(--faint);margin:0 0 6px 2px}
+
+  .mock-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:9px 16px;border-radius:12px;font-size:12px;box-shadow:0 12px 30px rgba(15,23,42,.25);z-index:99}
+  .foot-note{margin-top:26px;font-size:11px;color:var(--hint);line-height:1.8}
+  #selftest{margin:22px 0 0;padding:12px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:11px;line-height:1.6;white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;color:var(--soft)}
+
+  @media (max-width:900px){
+    .note-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .p-grid{grid-template-columns:1fr;gap:12px}
+    .p-side{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+    .hint-card{margin-top:0}
+    .p-main{grid-column:1}
+    .variant-grid{grid-template-columns:1fr}
+    .app-window{padding:10px 14px 16px}
+  }
+  @media (max-width:560px){
+    .note-row{grid-template-columns:1fr}
+    .p-side{grid-template-columns:1fr}
+    .toolbar{flex-wrap:wrap}
+    .search-box{flex-basis:100%}
+    .flyout-mock{width:100%;max-width:332px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="kicker">浮标 Buoy · 插件界面优化</span>
+  <h1>插件页与边条浮层 <em>UI 优化</em></h1>
+  <p class="sub">不改动任何插件功能与行为，只重排信息层级与视觉：全页把「重新扫描」放在搜索框右侧（去掉「打开插件目录」按钮），插件改为独立白卡片并补上停用状态；左侧改成贴顶的筛选卡 + 添加提示卡，不再整屏留白；「更多」菜单只保留停用 · 启用并使用主题化圆角菜单；边条浮层沿用同一套图标与卡片语言，筛选胶囊可换行不溢出。</p>
+
+  <div class="note-row">
+    <div class="note"><b><i class="ms">&#xE8A9;</i>信息层级</b>每个插件是一张独立白卡片：图标、名称、类型、版本、描述、主操作从左到右一眼读完；描述单行省略，悬停可看全文；点卡片任意位置即可直接打开已启用的插件。</div>
+    <div class="note"><b><i class="ms">&#xE72C;</i>操作就位</b>搜索框右侧固定「重新扫描」，不再沉在页面底部；「打开插件目录」按钮已去掉，插件目录与扩展说明收进左栏小卡片；单个插件的「更多」菜单只保留停用 · 启用，菜单面板统一为主题化圆角样式。</div>
+    <div class="note"><b><i class="ms">&#xE73E;</i>状态清楚</b>停用的插件图标变淡、标题变浅，名称旁出现「已停用」徽标，主按钮从「打开」变为描边「启用」。</div>
+    <div class="note"><b><i class="ms">&#xEA86;</i>两处一致</b>完整页与边条浮层共用同一套系统图标字形与配色；浮层用浅底小卡片，底部整行按钮进入完整管理页。</div>
+  </div>
+
+  <div class="section">
+    <div class="sec-head"><span class="sec-no">1</span><h2>完整页面（插件 Tab）</h2><span class="tag">内容区约 1048 × 660</span></div>
+    <div class="app-window" id="fullMock">
+      <div class="app-bar">插件</div>
+      <div class="p-grid">
+        <aside class="p-side">
+          <div class="rail-card" id="railCard">
+            <div class="rail-head">
+              <span class="rail-logo"><i class="ms">&#xEA86;</i></span>
+              <div><b>插件库</b><small>本地扩展 · 即放即用</small></div>
+            </div>
+            <button class="rail-item" data-filter="all"><i class="ri-icon">&#xE8A9;</i><span>全部插件</span><span class="ri-count" data-count="all">3</span></button>
+            <button class="rail-item" data-filter="enabled"><i class="ri-icon">&#xE73E;</i><span>已启用</span><span class="ri-count" data-count="enabled">3</span></button>
+            <div class="rail-sep"></div>
+            <div class="rail-label">分类</div>
+            <button class="rail-item" data-filter="interactive"><i class="ri-icon">&#xE8BD;</i><span>互动插件</span><span class="ri-count" data-count="interactive">3</span></button>
+            <button class="rail-item" data-filter="standalone"><i class="ri-icon">&#xE7F4;</i><span>独立插件</span><span class="ri-count" data-count="standalone">0</span></button>
+          </div>
+          <div class="hint-card">
+            <div class="hint-title"><i class="ms">&#xE838;</i>添加本地插件</div>
+            <p>把含 plugin.json 的文件夹放进插件目录，重新扫描后出现在这里。</p>
+          </div>
+        </aside>
+        <main class="p-main">
+          <div class="toolbar">
+            <label class="search-box">
+              <i class="ms">&#xE721;</i>
+              <input id="fullSearch" type="text" placeholder="搜索插件…" autocomplete="off">
+              <button class="search-clear is-hidden" data-action="clear" type="button" title="清空搜索"><i class="ms">&#xE711;</i></button>
+            </label>
+            <button class="outline-btn" data-action="rescan" type="button"><i class="ms">&#xE72C;</i>重新扫描</button>
+          </div>
+          <div class="p-sec-head">
+            <b id="fullTitle">全部插件</b>
+            <span id="fullSummary">共 3 个</span>
+          </div>
+          <div class="p-list" id="fullList"></div>
+          <div class="empty-state is-hidden" id="fullEmpty">
+            <div class="es-icon"><i class="ms">&#xE721;</i></div>
+            <b id="fullEmptyTitle">没有匹配的插件</b>
+            <p id="fullEmptyText">换个关键词或筛选条件试试</p>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="variant-shell">
+      <p class="variant-title">状态变体：启用 / 停用时的行内样式（停用后主按钮变为描边「启用」，避免误以为仍可直接打开）</p>
+      <div class="variant-grid">
+        <div class="variant-item">
+          <div class="variant-label">已启用</div>
+          <div class="p-list" id="variantOn"></div>
+        </div>
+        <div class="variant-item">
+          <div class="variant-label">已停用</div>
+          <div class="p-list" id="variantOff"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-head"><span class="sec-no">2</span><h2>边条插件浮层（紧凑模式）</h2><span class="tag">宽 332 · 列表最高 268 可滚动</span></div>
+    <div class="mocks-row">
+      <div class="flyout-wrap">
+        <p class="flyout-caption">边条「插件」按钮弹出</p>
+        <div class="flyout-mock" id="flyoutMock">
+          <div class="fly-title"><i class="ms">&#xEA86;</i>插件</div>
+          <label class="search-box sm">
+            <i class="ms">&#xE721;</i>
+            <input id="compactSearch" type="text" placeholder="搜索插件…" autocomplete="off">
+            <button class="search-clear is-hidden" data-action="clear" type="button" title="清空搜索"><i class="ms">&#xE711;</i></button>
+          </label>
+          <div class="c-chips" id="compactChips">
+            <button class="chip-btn" data-filter="all" type="button"><span>全部</span><span class="chip-count" data-count="all">3</span></button>
+            <button class="chip-btn" data-filter="enabled" type="button"><span>已启用</span><span class="chip-count" data-count="enabled">3</span></button>
+            <button class="chip-btn" data-filter="interactive" type="button"><span>互动</span><span class="chip-count" data-count="interactive">3</span></button>
+            <button class="chip-btn" data-filter="standalone" type="button"><span>独立</span><span class="chip-count" data-count="standalone">0</span></button>
+          </div>
+          <div class="p-sec-head compact">
+            <b id="compactTitle">全部插件</b>
+            <span id="compactSummary">共 3 个</span>
+          </div>
+          <div class="c-list-wrap" id="compactListWrap">
+            <div class="c-list" id="compactList"></div>
+            <div class="empty-state compact is-hidden" id="compactEmpty">
+              <div class="es-icon"><i class="ms">&#xE721;</i></div>
+              <b>没有匹配的插件</b>
+              <p>换个关键词或筛选条件试试</p>
+            </div>
+          </div>
+          <button class="manage-btn" data-action="manage" type="button">在完整页面中管理 ›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-head"><span class="sec-no">3</span><h2>交互与实现约定</h2><span class="tag">行为不变，仅界面优化</span></div>
+    <div class="note-row">
+      <div class="note"><b>保留全部既有行为</b>整张插件卡片可直接点击打开（停用卡片不响应，点「启用」才恢复）；搜索（名称/描述/id/类型）、四个筛选及计数、打开插件、停用与启用、更多菜单（仅停用·启用，主题化圆角菜单）、重新扫描、空态与无匹配提示均照旧。</div>
+      <div class="note"><b>不重复入口</b>全页搜索框右侧只保留「重新扫描」，扩展说明在左栏提示卡；不再提供「打开插件目录」按钮；「更多」菜单只保留停用 · 启用，不再放「打开插件」与「打开所在文件夹」；边条浮层只保留「在完整页面中管理 ›」。</div>
+      <div class="note"><b>贴合现有主题</b>颜色全部取自 Light 主题现有画笔（CardBrush、BorderSoftBrush、AccentSoftBrush、ChipBrush、WarningSoftBrush 等），不改主题资源、不新增配置项。</div>
+      <div class="note"><b>WPF 映射</b>左栏筛选卡由 PluginBrowserView 的 LeftRail 改造；插件行使用两套 DataTemplate（完整/紧凑）在 ApplyMode 中切换；PluginItemViewModel 增加 IsDisabled 供「已停用」徽标绑定。</div>
+    </div>
+  </div>
+
+  <p class="foot-note">设计稿：design/plugins-ui.html · 演示中的插件列表与计数沿用当前内置插件示意。在浏览器地址后加 ?selftest=1 可运行交互自检；1280 与 760 两个宽度均需通过无横向溢出检查。</p>
+</div>
+<div class="mock-toast is-hidden" id="toast"></div>
+<script>
+(function(){
+  var plugins = [
+    {id:'meal', title:'牛马选餐', kind:'interactive', kindText:'互动', version:'0.9.0', glyph:'餐', tile:'blue', desc:'随手加几个词条，彩球摇奖决定今天吃什么，自动记下每次结果', enabled:true},
+    {id:'shot', title:'截图', kind:'interactive', kindText:'互动', version:'0.9.2', glyph:'截', tile:'green', desc:'框选后原地进入全屏遮罩编辑，工具条跟随选区显示在下方，用笔、方框、箭头、文字、马赛克标注，点✓复制到剪贴板或保存', enabled:true},
+    {id:'treehole', title:'牛马树洞', kind:'interactive', kindText:'互动', version:'0.8.0', glyph:'洞', tile:'amber', desc:'像微信一样吐槽，只有你在说，发出去几秒自动打码，关掉就清空', enabled:true}
+  ];
+  var titles = {all:'全部插件', enabled:'已启用', interactive:'互动插件', standalone:'独立插件'};
+  var state = {filter:'all', query:'', menuId:null};
+  var toastTimer = null;
+
+  function $(sel){ return document.querySelector(sel); }
+  function $all(sel){ return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+
+  function visiblePlugins(){
+    var q = state.query.trim().toLowerCase();
+    return plugins.filter(function(p){
+      var kindOk = state.filter === 'all' || (state.filter === 'enabled' && p.enabled)
+        || (state.filter === 'interactive' && p.kind === 'interactive')
+        || (state.filter === 'standalone' && p.kind === 'standalone');
+      if (!kindOk) return false;
+      if (!q) return true;
+      return (p.title + '\n' + p.desc + '\n' + p.id + '\n' + p.kindText).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  function counts(){
+    return {
+      all: plugins.length,
+      enabled: plugins.filter(function(p){ return p.enabled; }).length,
+      interactive: plugins.filter(function(p){ return p.kind === 'interactive'; }).length,
+      standalone: plugins.filter(function(p){ return p.kind === 'standalone'; }).length
+    };
+  }
+
+  function fullCard(p, plain){
+    var title = '<div class="p-titleline"><span class="p-name">' + p.title + '</span>'
+      + '<span class="kind">' + p.kindText + '</span>'
+      + '<span class="ver">' + p.version + '</span>'
+      + (p.enabled ? '' : '<span class="off-badge">已停用</span>') + '</div>';
+    var menu = '';
+    if (!plain && state.menuId === p.id) {
+      menu = '<div class="row-menu" role="menu">'
+        + '<button type="button" data-menu="toggle">' + (p.enabled ? '停用' : '启用') + '</button>'
+        + '</div>';
+    }
+    return '<div class="p-card' + (p.enabled ? '' : ' is-off') + '" data-id="' + p.id + '">'
+      + '<span class="tile ' + p.tile + '">' + p.glyph + '</span>'
+      + '<div class="p-body">' + title + '<div class="p-desc" title="' + p.desc + '">' + p.desc + '</div></div>'
+      + '<div class="p-actions">'
+      + '<button type="button" class="open-btn' + (p.enabled ? '' : ' is-off') + '" data-action="row">' + (p.enabled ? '打开' : '启用') + '</button>'
+      + '<button type="button" class="more-btn" data-action="more" title="更多操作" aria-label="更多操作"><i class="ms">&#xE712;</i></button>'
+      + '</div>' + menu + '</div>';
+  }
+
+  function compactCard(p){
+    var title = '<div class="p-titleline"><span class="p-name">' + p.title + '</span>'
+      + '<span class="kind">' + p.kindText + '</span>'
+      + '<span class="ver">' + p.version + '</span>'
+      + (p.enabled ? '' : '<span class="off-badge">已停用</span>') + '</div>';
+    return '<div class="c-card' + (p.enabled ? '' : ' is-off') + '" data-id="' + p.id + '">'
+      + '<span class="tile sm ' + p.tile + '">' + p.glyph + '</span>'
+      + '<div class="p-body">' + title + '<div class="p-desc" title="' + p.desc + '">' + p.desc + '</div></div>'
+      + '<button type="button" class="open-btn sm' + (p.enabled ? '' : ' is-off') + '" data-action="row">' + (p.enabled ? '打开' : '启用') + '</button>'
+      + '</div>';
+  }
+
+  function render(){
+    var c = counts();
+    $all('[data-count]').forEach(function(el){ el.textContent = c[el.getAttribute('data-count')]; });
+    $all('[data-filter]').forEach(function(el){
+      el.classList.toggle('is-on', el.getAttribute('data-filter') === state.filter);
+    });
+
+    var items = visiblePlugins();
+    var title = titles[state.filter] || '全部插件';
+    $('#fullTitle').textContent = title;
+    $('#fullSummary').textContent = '共 ' + items.length + ' 个';
+    $('#compactTitle').textContent = title;
+    $('#compactSummary').textContent = '共 ' + items.length + ' 个';
+
+    $('#fullList').innerHTML = items.map(fullCard).join('');
+    $('#compactList').innerHTML = items.map(compactCard).join('');
+
+    var empty = items.length === 0;
+    var noPlugins = plugins.length === 0;
+    $('#fullEmpty').classList.toggle('is-hidden', !empty);
+    $('#fullEmptyTitle').textContent = noPlugins ? '还没有安装插件' : '没有匹配的插件';
+    $('#fullEmptyText').textContent = noPlugins ? '把含 plugin.json 的文件夹放进插件目录，点「重新扫描」即可出现在这里' : '换个关键词或筛选条件试试';
+    $('#compactEmpty').classList.toggle('is-hidden', !empty);
+
+    var hasQuery = state.query.length > 0;
+    $all('.search-clear').forEach(function(el){ el.classList.toggle('is-hidden', !hasQuery); });
+
+    // 变体对比（静态，不参与列表交互）
+    var onP = Object.assign({}, plugins[0], {enabled:true});
+    var offP = Object.assign({}, plugins[0], {enabled:false});
+    $('#variantOn').innerHTML = fullCard(onP, true);
+    $('#variantOff').innerHTML = fullCard(offP, true);
+  }
+
+  function setQuery(value){
+    state.query = value;
+    $('#fullSearch').value = value;
+    $('#compactSearch').value = value;
+    render();
+  }
+
+  function selectFilter(key){
+    state.filter = key;
+    state.menuId = null;
+    render();
+  }
+
+  function toggleEnabled(id){
+    var p = plugins.filter(function(item){ return item.id === id; })[0];
+    if (!p) return;
+    p.enabled = !p.enabled;
+    state.menuId = null;
+    render();
+    toast((p.enabled ? '已启用「' : '已停用「') + p.title + '」');
+  }
+
+  function toast(text){
+    var el = $('#toast');
+    el.textContent = text;
+    el.classList.remove('is-hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.add('is-hidden'); }, 1800);
+  }
+
+  function openMenu(id){
+    state.menuId = state.menuId === id ? null : id;
+    render();
+  }
+
+  document.addEventListener('click', function(e){
+    var filterEl = e.target.closest('[data-filter]');
+    if (filterEl) { selectFilter(filterEl.getAttribute('data-filter')); return; }
+
+    var actionEl = e.target.closest('[data-action]');
+    if (actionEl) {
+      var action = actionEl.getAttribute('data-action');
+      if (action === 'clear') {
+        setQuery('');
+        var box = actionEl.parentElement.querySelector('input');
+        if (box) box.focus();
+        return;
+      }
+      if (action === 'rescan') { toast('已重新扫描插件目录'); return; }
+      if (action === 'manage') { toast('切换到完整插件页面'); return; }
+      if (action === 'more') {
+        var card = actionEl.closest('[data-id]');
+        if (card) openMenu(card.getAttribute('data-id'));
+        return;
+      }
+      if (action === 'row') {
+        var rowCard = actionEl.closest('[data-id]');
+        if (!rowCard) return;
+        var p = plugins.filter(function(item){ return item.id === rowCard.getAttribute('data-id'); })[0];
+        if (!p) return;
+        if (p.enabled) toast('打开「' + p.title + '」');
+        else toggleEnabled(p.id);
+        return;
+      }
+    }
+
+    var menuEl = e.target.closest('[data-menu]');
+    if (menuEl) {
+      var menuCard = menuEl.closest('[data-id]');
+      var menuId = menuCard ? menuCard.getAttribute('data-id') : null;
+      var p2 = plugins.filter(function(item){ return item.id === menuId; })[0];
+      var which = menuEl.getAttribute('data-menu');
+      if (p2 && which === 'toggle') { toggleEnabled(p2.id); return; }
+    }
+
+    var cardEl = e.target.closest('.p-card[data-id], .c-card[data-id]');
+    if (cardEl) {
+      var cardId = cardEl.getAttribute('data-id');
+      var cp = plugins.filter(function(item){ return item.id === cardId; })[0];
+      if (cp && cp.enabled) {
+        state.menuId = null;
+        render();
+        toast('打开「' + cp.title + '」');
+        return;
+      }
+    }
+
+    if (state.menuId !== null) { state.menuId = null; render(); }
+  });
+
+  $('#fullSearch').addEventListener('input', function(e){ state.query = e.target.value; $('#compactSearch').value = state.query; render(); });
+  $('#compactSearch').addEventListener('input', function(e){ state.query = e.target.value; $('#fullSearch').value = state.query; render(); });
+
+  render();
+
+  /* ===== 自检（?selftest=1） ===== */
+  if (new URLSearchParams(location.search).has('selftest')) {
+    var out = [];
+    var selftestError = null;
+    try {
+    function ok(name, cond){ out.push((cond ? 'PASS ' : 'FAIL ') + name); }
+    function ids(sel){ return $all(sel).map(function(el){ return el.getAttribute('data-id'); }).join(','); }
+    function txt(sel){ var el = $(sel); return el ? el.textContent.trim() : ''; }
+
+    ok('no-horizontal-overflow', document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+    ok('initial.fullCards', $all('#fullList .p-card').length === 3);
+    ok('initial.compactCards', $all('#compactList .c-card').length === 3);
+    ok('initial.title', txt('#fullTitle') === '全部插件' && txt('#compactTitle') === '全部插件');
+    ok('initial.summary', txt('#fullSummary') === '共 3 个' && txt('#compactSummary') === '共 3 个');
+    ok('initial.counts', ['all','enabled','interactive','standalone'].every(function(k){
+      var expect = {all:'3', enabled:'3', interactive:'3', standalone:'0'}[k];
+      return document.querySelector('.ri-count[data-count="' + k + '"]').textContent === expect
+        && document.querySelector('.chip-count[data-count="' + k + '"]').textContent === expect;
+    }));
+    ok('initial.railActive', $all('.rail-item.is-on').length === 1 && $('.rail-item.is-on').getAttribute('data-filter') === 'all');
+    ok('initial.chipActive', $all('#compactChips .chip-btn.is-on').length === 1 && $('#compactChips .chip-btn.is-on').getAttribute('data-filter') === 'all');
+    var firstRow = $('#fullList .p-card[data-id="meal"]');
+    ok('row.fullFields', !!firstRow && firstRow.querySelector('.p-name').textContent === '牛马选餐'
+      && firstRow.querySelector('.kind').textContent === '互动'
+      && firstRow.querySelector('.ver').textContent === '0.9.0'
+      && firstRow.querySelector('.p-desc').textContent.indexOf('彩球摇奖') >= 0
+      && firstRow.querySelector('.open-btn').textContent === '打开');
+    ok('row.compactFields', !!$('#compactList .c-card[data-id="meal"] .open-btn')
+      && $('#compactList .c-card[data-id="meal"] .open-btn').textContent === '打开');
+    ok('toolbar.actions', $all('.toolbar .outline-btn').length === 1
+      && $all('.toolbar .outline-btn')[0].textContent.indexOf('重新扫描') >= 0);
+    ok('toolbar.folderRemoved', !$('.toolbar [data-action="folder"]')
+      && $('.toolbar').textContent.indexOf('打开插件目录') < 0);
+    ok('rail.hintCard', !!$('.hint-card') && $('.hint-card').textContent.indexOf('plugin.json') >= 0);
+    ok('rail.compactHeight', $('#railCard').getBoundingClientRect().height < 320);
+    ok('compact.manageBtn', !!$('.manage-btn') && $('.manage-btn').textContent.indexOf('在完整页面中管理') >= 0);
+    ok('variant.states', $('#variantOn .p-card .open-btn').textContent === '打开'
+      && !$('#variantOn .off-badge') && $('#variantOff .p-card .open-btn').textContent === '启用'
+      && $('#variantOff .off-badge').textContent === '已停用' && $('#variantOff .p-card').classList.contains('is-off'));
+
+    // 搜索
+    var fullInput = $('#fullSearch');
+    fullInput.value = '树洞'; fullInput.dispatchEvent(new Event('input', {bubbles:true}));
+    ok('search.single', ids('#fullList .p-card') === 'treehole' && ids('#compactList .c-card') === 'treehole');
+    ok('search.summary', txt('#fullSummary') === '共 1 个' && txt('#fullTitle') === '全部插件' && fullInput.value === '树洞' && $('#compactSearch').value === '树洞');
+    ok('search.clearVisible', $all('.search-clear').every(function(el){ return !el.classList.contains('is-hidden'); }));
+    fullInput.value = '不存在'; fullInput.dispatchEvent(new Event('input', {bubbles:true}));
+    ok('search.noMatch', $all('#fullList .p-card').length === 0 && !$('#fullEmpty').classList.contains('is-hidden')
+      && $('#fullEmptyTitle').textContent === '没有匹配的插件' && !$('#compactEmpty').classList.contains('is-hidden'));
+    document.querySelector('#fullMock .search-clear').click();
+    ok('search.clearRestores', $all('#fullList .p-card').length === 3 && $('#fullEmpty').classList.contains('is-hidden')
+      && fullInput.value === '' && $('#compactSearch').value === '' && state.query === '');
+
+    // 筛选
+    document.querySelector('.rail-item[data-filter="enabled"]').click();
+    ok('filter.enabled', txt('#fullTitle') === '已启用' && ids('#fullList .p-card') === 'meal,shot,treehole'
+      && document.querySelector('.rail-item[data-filter="enabled"]').classList.contains('is-on')
+      && !document.querySelector('.rail-item[data-filter="all"]').classList.contains('is-on'));
+    document.querySelector('#compactChips .chip-btn[data-filter="interactive"]').click();
+    ok('filter.interactive', txt('#fullTitle') === '互动插件' && txt('#compactTitle') === '互动插件'
+      && $('#compactChips .chip-btn[data-filter="interactive"]').classList.contains('is-on')
+      && document.querySelector('.rail-item[data-filter="interactive"]').classList.contains('is-on'));
+    document.querySelector('.rail-item[data-filter="standalone"]').click();
+    ok('filter.standaloneEmpty', txt('#fullTitle') === '独立插件' && txt('#fullSummary') === '共 0 个'
+      && $all('#fullList .p-card').length === 0 && !$('#fullEmpty').classList.contains('is-hidden')
+      && $('#fullEmptyTitle').textContent === '没有匹配的插件' && !$('#compactEmpty').classList.contains('is-hidden'));
+    document.querySelector('.chip-btn[data-filter="all"]').click();
+    ok('filter.restoreAll', txt('#fullTitle') === '全部插件' && $all('#fullList .p-card').length === 3 && $('#fullEmpty').classList.contains('is-hidden'));
+
+    // 组合筛选 + 搜索
+    document.querySelector('.rail-item[data-filter="interactive"]').click();
+    fullInput.value = '截图'; fullInput.dispatchEvent(new Event('input', {bubbles:true}));
+    ok('combined.filterSearch', ids('#fullList .p-card') === 'shot' && ids('#compactList .c-card') === 'shot' && txt('#fullSummary') === '共 1 个');
+    document.querySelector('#fullMock .search-clear').click();
+    document.querySelector('.rail-item[data-filter="all"]').click();
+
+    // 更多菜单 + 行内操作
+    var toastBeforeMore = $('#toast').textContent;
+    document.querySelector('#fullList .p-card[data-id="meal"] [data-action="more"]').click();
+    ok('card.moreNoOpen', $('#toast').textContent === toastBeforeMore);
+    ok('menu.toggleOnly', !!$('#fullList .p-card[data-id="meal"] .row-menu') && $all('#fullList .row-menu button').length === 1
+      && $all('#fullList .row-menu button').map(function(b){ return b.textContent; }).join('|') === '停用'
+      && $('#fullList .row-menu').textContent.indexOf('打开插件') < 0
+      && $('#fullList .row-menu').textContent.indexOf('打开所在文件夹') < 0);
+    $('#fullMock').click();
+    ok('menu.outsideClose', !$('#fullList .row-menu'));
+    document.querySelector('#fullList .p-card[data-id="meal"] .p-desc').click();
+    ok('card.fullOpen', $('#toast').textContent === '打开「牛马选餐」' && !$('#toast').classList.contains('is-hidden'));
+    document.querySelector('#compactList .c-card[data-id="shot"] .p-desc').click();
+    ok('card.compactOpen', $('#toast').textContent === '打开「截图」');
+
+    document.querySelector('#fullList .p-card[data-id="meal"] [data-action="more"]').click();
+    document.querySelector('#fullList .p-card[data-id="meal"] .row-menu [data-menu="toggle"]').click();
+    ok('toggle.disableFull', $('#fullList .p-card[data-id="meal"]').classList.contains('is-off')
+      && $('#fullList .p-card[data-id="meal"] .off-badge').textContent === '已停用'
+      && $('#fullList .p-card[data-id="meal"] .open-btn').textContent === '启用');
+    ok('toggle.disableCompact', $('#compactList .c-card[data-id="meal"]').classList.contains('is-off')
+      && $('#compactList .c-card[data-id="meal"] .off-badge').textContent === '已停用'
+      && $('#compactList .c-card[data-id="meal"] .open-btn').textContent === '启用');
+    ok('toggle.countsUpdate', document.querySelector('.ri-count[data-count="enabled"]').textContent === '2'
+      && document.querySelector('.chip-count[data-count="enabled"]').textContent === '2'
+      && document.querySelector('.ri-count[data-count="all"]').textContent === '3');
+    document.querySelector('.rail-item[data-filter="enabled"]').click();
+    ok('toggle.enabledFilterList', ids('#fullList .p-card') === 'shot,treehole' && ids('#compactList .c-card') === 'shot,treehole' && txt('#fullSummary') === '共 2 个');
+    document.querySelector('#fullList .p-card[data-id="treehole"] [data-action="row"]').click();
+    ok('open.toast', $('#toast').textContent === '打开「牛马树洞」' && !$('#toast').classList.contains('is-hidden'));
+    document.querySelector('#fullList .p-card[data-id="shot"] [data-action="row"]').click();
+    document.querySelector('.rail-item[data-filter="all"]').click();
+    document.querySelector('#fullList .p-card[data-id="meal"] .p-desc').click();
+    ok('card.disabledIgnored', $('#toast').textContent === '打开「截图」'
+      && $('#fullList .p-card[data-id="meal"]').classList.contains('is-off'));
+    document.querySelector('#compactList .c-card[data-id="meal"] .p-desc').click();
+    ok('card.compactDisabledIgnored', $('#toast').textContent === '打开「截图」'
+      && $('#compactList .c-card[data-id="meal"]').classList.contains('is-off'));
+    document.querySelector('#fullList .p-card[data-id="meal"] .open-btn').click();
+    ok('toggle.enableViaRow', !$('#fullList .p-card[data-id="meal"]').classList.contains('is-off')
+      && $('#fullList .p-card[data-id="meal"] .open-btn').textContent === '打开'
+      && !$('#fullList .p-card[data-id="meal"] .off-badge')
+      && document.querySelector('.ri-count[data-count="enabled"]').textContent === '3'
+      && !$('#compactList .c-card[data-id="meal"]').classList.contains('is-off'));
+
+    document.querySelector('.toolbar [data-action="rescan"]').click();
+    ok('action.rescanToast', $('#toast').textContent === '已重新扫描插件目录');
+    document.querySelector('.manage-btn').click();
+    ok('action.manageToast', $('#toast').textContent === '切换到完整插件页面');
+
+    // 溢出与结构
+    var listEl = $('#fullList');
+    ok('layout.fullNoOverflow', listEl.scrollWidth <= listEl.clientWidth + 1);
+    ok('layout.compactWidth', Math.abs($('#flyoutMock').getBoundingClientRect().width - 332) <= 2);
+    var wrapEl = $('#compactListWrap');
+    ok('layout.compactNoOverflow', wrapEl.scrollWidth <= wrapEl.clientWidth + 1);
+    ok('layout.toolbarVisible', $('.toolbar').getBoundingClientRect().height > 0 && $all('.toolbar .outline-btn').every(function(b){ return b.getBoundingClientRect().width > 40; }));
+    ok('text.noOldFooterHint', document.querySelector('.page').textContent.indexOf('更多插件，敬请期待') < 0);
+    ok('glyph.systemIcons', $all('.ms').length >= 8);
+
+    ok('final.stateSane', state.query === '' && state.filter === 'all' && state.menuId === null
+      && plugins.every(function(p){ return p.enabled; }) && $all('#fullList .p-card').length === 3);
+    } catch (err) {
+      selftestError = String(err && (err.message || err));
+    }
+
+    var fails = out.filter(function(l){ return l.indexOf('PASS ') !== 0; }).length;
+    if (selftestError) { fails++; out.push('FAIL selftest.exception: ' + selftestError); }
+    var pre = document.createElement('pre');
+    pre.id = 'selftest';
+    pre.textContent = out.join('\n');
+    document.querySelector('.page').appendChild(pre);
+    document.title = 'SELFTEST ' + fails + ' fails / ' + out.length;
+  }
+})();
+</script>
+</body>
+</html>

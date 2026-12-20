@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>任务进展 · 交互原型</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --text: #1B2430; --soft: #47546A; --muted: #66748A; --faint: #8A97A8;
+    --line: #E4EAF2; --line-soft: #EDF1F7; --surface: #F8FAFD;
+    --accent: #2F6FEB; --accent-soft: #EAF2FF; --accent-line: #D6E4FF;
+    --green: #15855F; --green-soft: #E6F6F0;
+    --amber: #B26B00; --amber-soft: #FFF4E2;
+    --red: #D64545;
+  }
+  body {
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    background: #E9EEF5; color: var(--text);
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh; padding: 26px 18px 90px; gap: 18px;
+  }
+  .window {
+    width: 1060px; max-width: 100%; height: 740px;
+    background: #fff; border: 1px solid #E2E8F0; border-radius: 18px;
+    box-shadow: 0 18px 50px rgba(15, 23, 42, .18);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  /* ===== 头部 ===== */
+  .win-head { padding: 16px 26px 0; }
+  .crumb { font-size: 11px; color: var(--faint); }
+  .head-row { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+  .title { font-size: 17px; font-weight: 600; }
+  .head-chips { display: flex; align-items: center; gap: 6px; }
+  .chip { border-radius: 13px; padding: 5px 12px; font-size: 11px; font-weight: 500; }
+  .chip.stage { background: var(--amber-soft); color: var(--amber); }
+  .chip.prio { background: var(--accent-soft); color: var(--accent); }
+  .chip.due { background: #FDECEC; color: var(--red); }
+  .chip.pct { background: var(--surface); color: var(--soft); border: 1px solid var(--line); }
+  .divider { height: 1px; background: var(--line-soft); margin: 12px 26px 0; }
+
+  /* ===== 主体 ===== */
+  .body { flex: 1; display: grid; grid-template-columns: 1fr 286px; min-height: 0; }
+  .left { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+  /* Tab */
+  .tabs { display: flex; gap: 2px; padding: 10px 22px 0; border-bottom: 1px solid var(--line-soft); }
+  .tab {
+    border: 0; background: transparent; cursor: pointer;
+    font-size: 12.5px; font-weight: 600; color: var(--muted);
+    padding: 9px 12px 11px; border-bottom: 2px solid transparent;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: inherit;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.on { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab .cnt {
+    min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px;
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .tab .ico { font-family: "Segoe MDL2 Assets", "Segoe Fluent Icons", sans-serif; font-size: 12px; }
+
+  .pages { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .page { display: none; padding: 18px 24px 26px; }
+  .page.on { display: block; }
+
+  /* 描述页（示意） */
+  .desc-toolbar { display: flex; gap: 2px; align-items: center; padding: 5px 6px; border: 1px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0; background: var(--surface); }
+  .tb { width: 27px; height: 27px; border: 0; background: transparent; border-radius: 7px; font-size: 12px; color: var(--soft); cursor: pointer; font-family: "Segoe MDL2 Assets", "Segoe Fluent Icons", sans-serif; }
+  .tb.wide { width: auto; padding: 0 8px; font-family: inherit; font-size: 11px; }
+  .vsep { width: 1px; height: 16px; background: var(--line); margin: 0 6px; }
+  .desc-box { border: 1px solid var(--line); border-radius: 0 0 10px 10px; padding: 16px 18px; font-size: 12.5px; line-height: 1.75; color: #3D4A5C; background: #fff; }
+  .desc-box b { color: var(--text); }
+  .desc-box .quote { margin: 10px 0; padding: 8px 12px; background: var(--surface); border-left: 3px solid var(--accent-line); border-radius: 0 8px 8px 0; color: var(--soft); }
+  .file-chips { display: flex; gap: 6px; margin-top: 14px; }
+  .file-chip { display: inline-flex; align-items: center; gap: 5px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; font-size: 11px; color: var(--soft); }
+
+  /* ===== 进展页 ===== */
+  .composer { position: sticky; top: 0; z-index: 2; background: #fff; padding-bottom: 4px; }
+  .composer-row { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%; flex: none;
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 11px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .composer-input {
+    flex: 1; height: 38px; border: 1px solid var(--line); border-radius: 10px;
+    background: #FAFBFD; padding: 0 12px; font-size: 12px; color: var(--text);
+    font-family: inherit; outline: none; transition: border-color .15s, background .15s;
+  }
+  .composer-input:focus { border-color: #A9C6FA; background: #fff; box-shadow: 0 0 0 3px rgba(47,111,235,.08); }
+  .btn-record {
+    height: 38px; min-width: 74px; padding: 0 16px; border: 0; border-radius: 10px;
+    background: var(--accent); color: #fff; font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn-record:disabled { opacity: .42; cursor: not-allowed; }
+  .composer-hint { font-size: 10px; color: var(--faint); margin: 7px 0 0 40px; }
+
+  /* 时间线 */
+  .timeline { margin-top: 16px; position: relative; }
+  .day { font-size: 10px; font-weight: 600; color: var(--faint); margin: 16px 0 10px 38px; letter-spacing: .02em; }
+  .day:first-child { margin-top: 4px; }
+  .entry { position: relative; display: flex; gap: 10px; padding-bottom: 16px; }
+  .entry::before {
+    content: ""; position: absolute; left: 14px; top: 28px; bottom: 0; width: 1px;
+    background: var(--line-soft);
+  }
+  .entry:last-child::before { display: none; }
+  .glyph {
+    width: 28px; height: 28px; border-radius: 50%; flex: none; z-index: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+  }
+  .glyph.blue { background: var(--accent-soft); color: var(--accent); }
+  .glyph.amber { background: var(--amber-soft); color: var(--amber); }
+  .glyph.green { background: var(--green-soft); color: var(--green); }
+  .glyph.grey { background: #F1F4F9; color: var(--faint); font-weight: 600; }
+  .entry-main { flex: 1; min-width: 0; padding-top: 1px; }
+
+  /* 用户进展：白底气泡，最显眼 */
+  .progress-bubble {
+    background: #fff; border: 1px solid var(--line); border-radius: 10px;
+    padding: 9px 12px; font-size: 12.5px; line-height: 1.65; color: #333F52;
+    box-shadow: 0 1px 2px rgba(15,23,42,.03);
+    word-break: break-word;
+  }
+  .entry-meta { font-size: 10px; color: var(--faint); margin: 5px 0 0 2px; }
+  .entry-meta b { font-weight: 500; color: var(--muted); }
+
+  /* 泳道变更 */
+  .change-line { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 12px; color: var(--soft); min-height: 26px; }
+  .change-line .lbl { font-size: 10.5px; color: var(--faint); margin-right: 1px; }
+  .state { background: #F2F5FA; border-radius: 6px; padding: 2px 8px; font-size: 11.5px; color: var(--soft); }
+  .state.to { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .arrow { color: var(--faint); font-size: 11px; padding: 0 2px; }
+  .change-note {
+    margin-top: 6px; background: var(--surface); border-radius: 8px; padding: 7px 10px;
+    font-size: 11.5px; color: var(--soft); line-height: 1.6;
+  }
+  .change-note::before { content: "“"; color: var(--faint); }
+  .change-note::after { content: "”"; color: var(--faint); }
+
+  /* 系统变更：紧凑灰行 */
+  .system-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+  .system-line .k { color: var(--faint); }
+  .system-line .v { color: var(--soft); }
+  .system-line .t { font-size: 10px; color: var(--faint); margin-left: 4px; }
+  .entry.system { padding-bottom: 12px; }
+  .entry.system .glyph { width: 28px; height: 28px; font-size: 11px; }
+
+  /* ===== 右侧信息栏 ===== */
+  .side { border-left: 1px solid var(--line-soft); padding: 16px 20px 22px; overflow-y: auto; scrollbar-width: thin; }
+  .sec { padding-bottom: 13px; margin-bottom: 13px; border-bottom: 1px solid var(--line-soft); }
+  .sec:last-child { border-bottom: 0; }
+  .sec-title { font-size: 10px; font-weight: 600; color: var(--faint); margin-bottom: 8px; }
+  .kv { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--soft); padding: 4px 0; }
+  .kv em { font-style: normal; color: var(--muted); }
+  .select { width: 100%; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 0 9px; font-size: 11.5px; color: #334155; font-family: inherit; outline: none; }
+  .change-panel { margin-top: 8px; display: none; }
+  .change-panel.show { display: block; }
+  .change-label { font-size: 10.5px; color: var(--muted); margin-bottom: 5px; display: block; }
+  .change-label b { color: var(--amber); font-weight: 600; }
+  .change-input { width: 100%; min-height: 62px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font-size: 11.5px; line-height: 1.55; color: var(--text); font-family: inherit; outline: none; background: #FAFBFD; }
+  .change-input:focus { border-color: #A9C6FA; background: #fff; }
+  .change-hint { font-size: 9.5px; color: var(--faint); margin-top: 4px; line-height: 1.5; }
+  .mini-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag { background: #EEF2F9; color: #3D5A80; font-size: 10.5px; border-radius: 6px; padding: 3px 7px; }
+
+  /* ===== 底栏 ===== */
+  .win-foot { border-top: 1px solid var(--line-soft); padding: 11px 26px; display: flex; align-items: center; justify-content: space-between; }
+  .foot-hint { font-size: 10px; color: var(--faint); }
+  .btn-close { height: 32px; min-width: 78px; border: 0; border-radius: 9px; background: var(--accent); color: #fff; font-size: 12px; cursor: pointer; }
+
+  /* ===== 换泳道弹窗 ===== */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, .30);
+    display: none; align-items: center; justify-content: center; z-index: 20; padding: 20px;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    width: 400px; max-width: 100%; background: #fff; border: 1px solid var(--line-soft);
+    border-radius: 16px; box-shadow: 0 24px 60px rgba(15,23,42,.28); padding: 20px 22px 18px;
+  }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; }
+  .modal-head h3 { font-size: 14.5px; font-weight: 600; }
+  .modal-sub { display: flex; align-items: center; gap: 5px; margin-top: 9px; font-size: 11.5px; color: var(--muted); }
+  .modal-x { border: 0; background: transparent; color: var(--faint); font-size: 13px; cursor: pointer; width: 26px; height: 26px; border-radius: 7px; }
+  .modal-x:hover { background: var(--surface); }
+  .modal-label { display: block; font-size: 11px; color: var(--muted); margin: 15px 0 6px; }
+  .modal-label b { color: var(--amber); font-weight: 600; }
+  .modal textarea {
+    width: 100%; min-height: 82px; resize: vertical; border: 1px solid var(--line);
+    border-radius: 10px; padding: 9px 11px; font-size: 12px; line-height: 1.6;
+    font-family: inherit; color: var(--text); outline: none; background: #FAFBFD;
+  }
+  .modal textarea:focus { border-color: #A9C6FA; background: #fff; }
+  .modal-error { font-size: 10.5px; color: var(--red); margin-top: 6px; display: none; }
+  .modal-error.show { display: block; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .btn-ghost { height: 34px; padding: 0 15px; border: 1px solid var(--line); background: #fff; border-radius: 9px; font-size: 12px; color: var(--soft); cursor: pointer; font-family: inherit; }
+  .btn-ghost:hover { background: var(--surface); }
+  .btn-move { height: 34px; padding: 0 16px; border: 0; border-radius: 9px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .btn-move:disabled { opacity: .42; cursor: not-allowed; }
+
+  /* ===== 演示控制 ===== */
+  .demo {
+    position: fixed; right: 20px; bottom: 18px; z-index: 30;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(15,23,42,.16); padding: 11px 14px;
+    font-size: 11.5px; color: var(--soft); display: flex; flex-direction: column; gap: 9px;
+  }
+  .demo h4 { font-size: 10px; color: var(--faint); font-weight: 600; letter-spacing: .04em; }
+  .demo label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+  .demo button { height: 30px; border: 1px solid var(--line); background: #fff; border-radius: 8px; font-size: 11.5px; color: var(--accent); cursor: pointer; font-family: inherit; }
+  .demo button:hover { background: var(--accent-soft); }
+  .demo .tip { font-size: 9.5px; color: var(--faint); max-width: 190px; line-height: 1.5; }
+
+  /* 设置示意 */
+  .settings-mock { width: 1060px; max-width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; }
+  .settings-mock h4 { font-size: 10px; font-weight: 600; color: var(--faint); letter-spacing: .04em; margin-bottom: 12px; }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; max-width: 520px; }
+  .setting-row .txt { font-size: 11.5px; color: var(--text); }
+  .setting-row .sub { font-size: 9.5px; color: var(--faint); margin-top: 3px; line-height: 1.55; }
+  .switch { position: relative; width: 38px; height: 22px; flex: none; }
+  .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; cursor: pointer; margin: 0; }
+  .switch .track { position: absolute; inset: 0; border-radius: 11px; background: #D5DCE7; transition: background .15s; pointer-events: none; }
+  .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.25); transition: transform .15s; }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { transform: translateX(16px); }
+
+  /* 说明 */
+  .notes { width: 1060px; max-width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; font-size: 12px; color: var(--soft); line-height: 1.8; }
+  .notes h3 { font-size: 13px; color: var(--text); margin-bottom: 8px; }
+  .notes b { color: var(--text); }
+  .notes ul { padding-left: 18px; }
+  .notes li { margin: 2px 0; }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 980px) {
+    .window { height: auto; min-height: 720px; }
+    .body { grid-template-columns: 1fr; }
+    .side { display: none; }
+  }
+  @media (max-width: 720px) {
+    body { padding: 14px 10px 120px; }
+    .composer-row { flex-wrap: wrap; }
+    .btn-record { width: 100%; }
+    .composer-hint { margin-left: 0; }
+    .demo { left: 12px; right: 12px; bottom: 12px; flex-direction: row; align-items: center; flex-wrap: wrap; }
+    .demo .tip { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="window">
+    <div class="win-head">
+      <div class="crumb">看板 / 研发 / 写周报（本周）</div>
+      <div class="head-row">
+        <div class="title">写周报（本周）</div>
+        <div class="head-chips">
+          <span class="chip stage">待验收</span>
+          <span class="chip prio">● 普通</span>
+          <span class="chip due">逾期 21 天</span>
+          <span class="chip pct">36%</span>
+        </div>
+      </div>
+    </div>
+    <div class="divider"></div>
+
+    <div class="body">
+      <div class="left">
+        <div class="tabs">
+          <button class="tab" data-page="desc"><span class="ico">&#xE70F;</span>任务描述</button>
+          <button class="tab on" data-page="progress"><span class="ico">&#xE81C;</span>任务进展<span class="cnt" id="tabCount">6</span></button>
+        </div>
+
+        <div class="pages">
+          <!-- 任务描述（示意） -->
+          <div class="page" id="page-desc">
+            <div class="desc-toolbar">
+              <button class="tb">&#xE7A7;</button>
+              <button class="tb">&#xE8DD;</button>
+              <span class="vsep"></span>
+              <button class="tb">B</button>
+              <button class="tb" style="font-style:italic">I</button>
+              <button class="tb">U</button>
+              <span class="vsep"></span>
+              <button class="tb">&#xE8FD;</button>
+              <button class="tb wide">表格</button>
+              <button class="tb wide">图片</button>
+            </div>
+            <div class="desc-box">
+              <b>本周交付</b><br />
+              1. 周报模板与团队口径对齐；<br />
+              2. 交付清单补充风险项；<br />
+              3. 周五前把模板发给设计确认。
+              <div class="quote">模板口径以「项目进展 / 风险 / 下周计划」三段为准。</div>
+              <div class="file-chips">
+                <span class="file-chip">&#xE8A5; 周报模板.docx</span>
+                <span class="file-chip">&#xE8A5; 交付清单.xlsx</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 任务进展 -->
+          <div class="page on" id="page-progress">
+            <div class="composer" id="composer">
+              <div class="composer-row">
+                <span class="avatar">我</span>
+                <input class="composer-input" id="progressInput" placeholder="记录一条进展…（回车发送）" maxlength="1000" />
+                <button class="btn-record" id="recordBtn" disabled>记录</button>
+              </div>
+              <div class="composer-hint">Enter 发送 · 记录会出现在时间线最上方</div>
+            </div>
+
+            <div class="timeline" id="timeline">
+              <div class="day">今天</div>
+
+              <div class="entry progress">
+                <span class="glyph blue">我</span>
+                <div class="entry-main">
+                  <div class="progress-bubble">已跟设计确认周报模板，等他们回传截图。</div>
+                  <div class="entry-meta"><b>我</b> · 今天 10:24</div>
+                </div>
+              </div>
+
+              <div class="entry change">
+                <span class="glyph blue">→</span>
+                <div class="entry-main">
+                  <div class="change-line">
+                    <span class="lbl">泳道</span>
+                    <span class="state">进行中</span><span class="arrow">→</span><span class="state to">待验收</span>
+                  </div>
+                  <div class="change-note">已提交测试环境，等 QA 回归。</div>
+                  <div class="entry-meta"><b>我</b> · 今天 09:40</div>
+                </div>
+              </div>
+
+              <div class="entry progress">
+                <span class="glyph blue">我</span>
+                <div class="entry-main">
+                  <div class="progress-bubble">补充了本周交付清单，三个风险项已标红。</div>
+                  <div class="entry-meta"><b>我</b> · 今天 09:26</div>
+                </div>
+              </div>
+
+              <div class="entry system">
+                <span class="glyph grey">✎</span>
+                <div class="entry-main">
+                  <div class="system-line"><span class="k">进度</span><span class="v">25% → 36%</span><span class="t">今天 09:12</span></div>
+                </div>
+              </div>
+
+              <div class="day">12-11</div>
+
+              <div class="entry change">
+                <span class="glyph blue">→</span>
+                <div class="entry-main">
+                  <div class="change-line">
+                    <span class="lbl">泳道</span>
+                    <span class="state">待处理</span><span class="arrow">→</span><span class="state to">进行中</span>
+                  </div>
+                  <div class="entry-meta"><b>我</b> · 昨天 18:20</div>
+                </div>
+              </div>
+
+              <div class="entry system">
+                <span class="glyph grey">✎</span>
+                <div class="entry-main">
+                  <div class="system-line"><span class="k">结束</span><span class="v">12-20 → 12-18</span><span class="t">昨天 17:05</span></div>
+                </div>
+              </div>
+
+              <div class="entry system">
+                <span class="glyph grey">＋</span>
+                <div class="entry-main">
+                  <div class="system-line"><span class="v">创建任务</span><span class="t">12-01 09:12</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧信息 -->
+      <aside class="side">
+        <div class="sec">
+          <div class="sec-title">位置</div>
+          <div class="kv"><em>分组</em><span>研发</span></div>
+          <div class="kv" style="padding:8px 0 4px"><em>泳道</em></div>
+          <div>
+            <select class="select" id="stageSelect">
+              <option>待处理</option>
+              <option>进行中</option>
+              <option selected>待验收</option>
+              <option>已完成</option>
+              <option>阻塞</option>
+            </select>
+          </div>
+          <div class="change-panel" id="changePanel">
+            <label class="change-label" id="changeLabel">这次变更的进展（选填）</label>
+            <textarea class="change-input" id="changeInput" placeholder="为什么换泳道？会显示在这条变更下面"></textarea>
+            <div class="change-hint" id="changeHint">保存后写进任务进展，也可在时间线里直接补充</div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-title">时间</div>
+          <div class="kv"><em>开始</em><span>12-01</span></div>
+          <div class="kv"><em>结束</em><span style="color:var(--red)">12-18</span></div>
+        </div>
+        <div class="sec">
+          <div class="sec-title">人</div>
+          <div class="kv"><em>负责人</em><span>我</span></div>
+          <div class="mini-tags"><span class="tag">设计 · 小周</span><span class="tag">测试 · 阿良</span></div>
+        </div>
+        <div class="sec">
+          <div class="sec-title">标签</div>
+          <div class="mini-tags"><span class="tag">周报</span><span class="tag">团队协作</span></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="win-foot">
+      <span class="foot-hint">编辑即自动保存 · Esc 关闭</span>
+      <button class="btn-close">关闭</button>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h3>这张原型的规则</h3>
+    <ul>
+      <li><b>一条时间线：</b>原「评论」和「活动记录」合并为「任务进展」。你写的内容是白色气泡；系统变更（泳道 / 进度 / 负责人 / 日期 / 标签 / 创建）是灰色紧凑行，不再单独占一个页签。</li>
+      <li><b>直接添加：</b>顶部输入条随时可写，Enter 发送、按钮在空内容时禁用；发送后立刻出现在最上方（“刚刚”）。</li>
+      <li><b>换泳道/改进度时添加：</b>看板拖到新泳道、或拖动卡片进度条松手后，自动弹小窗记录一句进展；确认按钮是「保存」。「不保存/跳过」只跳过这条进展：换泳道仍然移动（要求原因的泳道必须填写，取消才不移动），改进度仍然更新进度。</li>
+      <li><b>可关闭：</b>设置 › 通用新增「变更时提醒记录进展」，关闭后拖拽不再弹窗；要求原因的泳道仍然弹（否则原因无处填写），详情里改泳道/进度则改为侧栏说明框，不弹窗打断编辑。</li>
+      <li><b>兼容：</b>不改表结构；进展说明存进对应变更记录的详情字段，旧评论继续按进展显示，便签“＋进展”今后也写进同一条时间线。</li>
+    </ul>
+  </div>
+
+  <!-- 变更弹窗：换泳道 / 改进度共用 -->
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalTitle">移动到「待验收」</h3>
+          <div class="modal-sub" id="modalSub"><span class="state">进行中</span><span class="arrow">→</span><span class="state to">待验收</span></div>
+        </div>
+        <button class="modal-x" id="modalClose">✕</button>
+      </div>
+      <label class="modal-label" id="modalLabel">这次变更的进展（选填）</label>
+      <textarea id="modalInput" placeholder="例如：已提交测试环境，等 QA 回归"></textarea>
+      <div class="modal-error" id="modalError">目标泳道要求填写原因</div>
+      <div class="change-hint" id="modalHint"></div>
+      <div class="modal-foot">
+        <button class="btn-ghost" id="modalCancel">不保存</button>
+        <button class="btn-move" id="modalConfirm">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="demo">
+    <h4>演示控制</h4>
+    <label><input type="checkbox" id="requireReason" /> 目标泳道要求原因</label>
+    <button id="openMove">演示：拖到「待验收」</button>
+    <button id="openProgress">演示：拖进度条到 50%</button>
+    <span class="tip">真实应用里，弹窗由拖拽落点或进度条松手触发；开关在设置 › 通用。</span>
+  </div>
+
+  <!-- 设置项示意 -->
+  <div class="settings-mock">
+    <h4>设置 › 通用</h4>
+    <div class="setting-row">
+      <div>
+        <div class="txt">变更时提醒记录进展</div>
+        <div class="sub">换泳道或拖进度条后弹出输入框，顺手写一句进展；关闭后不再弹，仍可在任务详情里补记。要求原因的泳道不受开关影响。</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="autoPrompt" checked />
+        <span class="track"></span>
+      </label>
+    </div>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  // ===== Tab 切换 =====
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+      tab.classList.add('on');
+      $('page-' + tab.dataset.page).classList.add('on');
+    });
+  });
+
+  // ===== 直接记录进展 =====
+  const input = $('progressInput');
+  const recordBtn = $('recordBtn');
+  const timeline = $('timeline');
+  let count = 6;
+
+  input.addEventListener('input', () => { recordBtn.disabled = input.value.trim().length === 0; });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addProgress(); }
+  });
+  recordBtn.addEventListener('click', addProgress);
+
+  function addProgress() {
+    const text = input.value.trim();
+    if (!text) return;
+    const entry = document.createElement('div');
+    entry.className = 'entry progress';
+    entry.innerHTML = '<span class="glyph blue">我</span>' +
+      '<div class="entry-main"><div class="progress-bubble"></div>' +
+      '<div class="entry-meta"><b>我</b> · 刚刚</div></div>';
+    entry.querySelector('.progress-bubble').textContent = text;
+    const firstDay = timeline.querySelector('.day');
+    firstDay.insertAdjacentElement('afterend', entry);
+    input.value = '';
+    recordBtn.disabled = true;
+    input.focus();
+    count += 1;
+    $('tabCount').textContent = count;
+  }
+
+  // ===== 详情内切换泳道 =====
+  const stageSelect = $('stageSelect');
+  const changePanel = $('changePanel');
+  const changeLabel = $('changeLabel');
+  const changeInput = $('changeInput');
+  const changeHint = $('changeHint');
+  stageSelect.addEventListener('change', () => {
+    const required = stageSelect.value === '阻塞';
+    changePanel.classList.add('show');
+    changeLabel.innerHTML = required ? '进入「阻塞」的原因（<b>必填</b>）' : '这次变更的进展（选填）';
+    changeHint.textContent = required
+      ? '这条泳道要求说明停留原因，会写进任务进展'
+      : '保存后写进任务进展，也可在时间线里直接补充';
+  });
+
+  // ===== 变更弹窗（换泳道 / 改进度共用） =====
+  const overlay = $('overlay');
+  const modalTitle = $('modalTitle');
+  const modalSub = $('modalSub');
+  const modalInput = $('modalInput');
+  const modalConfirm = $('modalConfirm');
+  const modalCancel = $('modalCancel');
+  const modalError = $('modalError');
+  const requireReason = $('requireReason');
+  const autoPrompt = $('autoPrompt');
+  const modalLabel = $('modalLabel');
+  const modalHint = $('modalHint');
+  let modalMode = 'move';
+
+  function syncModal() {
+    if (modalMode === 'move') {
+      const required = requireReason.checked;
+      modalLabel.innerHTML = required ? '进入「待验收」的原因（<b>必填</b>）' : '这次变更的进展（选填）';
+      modalCancel.textContent = required ? '取消' : '不保存';
+      modalHint.textContent = required
+        ? '需要说明原因才能进入；取消或 Esc 不会移动任务'
+        : '不保存只跳过这条进展，任务仍会移动';
+      modalConfirm.disabled = required && modalInput.value.trim().length === 0;
+    } else {
+      modalLabel.innerHTML = '这次进展（选填）';
+      modalCancel.textContent = '跳过';
+      modalHint.textContent = '跳过只更新进度，不写进展';
+      modalConfirm.disabled = false;
+    }
+    if (!modalConfirm.disabled) modalError.classList.remove('show');
+  }
+  requireReason.addEventListener('change', syncModal);
+  modalInput.addEventListener('input', syncModal);
+
+  function openModal(mode) {
+    modalMode = mode;
+    modalInput.value = '';
+    modalError.classList.remove('show');
+    if (mode === 'move') {
+      modalTitle.textContent = '移动到「待验收」';
+      modalSub.innerHTML = '<span class="state">进行中</span><span class="arrow">→</span><span class="state to">待验收</span>';
+      modalInput.placeholder = '例如：已提交测试环境，等 QA 回归';
+    } else {
+      modalTitle.textContent = '更新进度 36% → 50%';
+      modalSub.innerHTML = '<span class="state">36%</span><span class="arrow">→</span><span class="state to">50%</span>';
+      modalInput.placeholder = '例如：接口联调完成，等 QA 回归';
+    }
+    modalConfirm.textContent = '保存';
+    syncModal();
+    overlay.classList.add('show');
+    setTimeout(() => modalInput.focus(), 50);
+  }
+  function closeModal() { overlay.classList.remove('show'); }
+
+  function openMove() {
+    if (!autoPrompt.checked && !requireReason.checked) {
+      insertChange('泳道', '进行中', '待验收', '', '→');
+      return;
+    }
+    openModal('move');
+  }
+  function openProgress() {
+    if (!autoPrompt.checked) {
+      insertChange('进度', '36%', '50%', '', '↑');
+      return;
+    }
+    openModal('progress');
+  }
+
+  function insertChange(label, from, to, note, glyph) {
+    const entry = document.createElement('div');
+    entry.className = 'entry change';
+    entry.innerHTML = '<span class="glyph blue">' + glyph + '</span>' +
+      '<div class="entry-main"><div class="change-line"><span class="lbl">' + label + '</span>' +
+      '<span class="state"></span><span class="arrow">→</span><span class="state to"></span></div>' +
+      (note ? '<div class="change-note"></div>' : '') +
+      '<div class="entry-meta"><b>我</b> · 刚刚</div></div>';
+    entry.querySelector('.state').textContent = from;
+    entry.querySelector('.state.to').textContent = to;
+    if (note) entry.querySelector('.change-note').textContent = note;
+    const firstDay = timeline.querySelector('.day');
+    firstDay.insertAdjacentElement('afterend', entry);
+    count += 1;
+    $('tabCount').textContent = count;
+  }
+
+  // 不保存 / 跳过 / × / Esc：只跳过进展说明，变更本身照常生效；
+  // 唯有要求原因的泳道，取消才真正放弃移动
+  function modalDismiss() {
+    if (modalMode === 'move') {
+      if (!requireReason.checked) insertChange('泳道', '进行中', '待验收', '', '→');
+    } else {
+      insertChange('进度', '36%', '50%', '', '↑');
+    }
+    closeModal();
+  }
+
+  $('openMove').addEventListener('click', openMove);
+  $('openProgress').addEventListener('click', openProgress);
+  $('modalClose').addEventListener('click', modalDismiss);
+  modalCancel.addEventListener('click', modalDismiss);
+  overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) modalDismiss(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && overlay.classList.contains('show')) modalDismiss(); });
+
+  modalConfirm.addEventListener('click', () => {
+    const note = modalInput.value.trim();
+    if (modalMode === 'move') {
+      if (requireReason.checked && !note) { modalError.classList.add('show'); return; }
+      insertChange('泳道', '进行中', '待验收', note, '→');
+    } else {
+      insertChange('进度', '36%', '50%', note, '↑');
+    }
+    closeModal();
+  });
+
+  // 截图辅助：#demo-change / #demo-move / #demo-progress 直接摆出对应状态
+  if (location.hash === '#demo-change') {
+    stageSelect.value = '阻塞';
+    stageSelect.dispatchEvent(new Event('change'));
+  }
+  if (location.hash === '#demo-move') openMove();
+  if (location.hash === '#demo-progress') openProgress();
+</script>
+</body>
+</html>

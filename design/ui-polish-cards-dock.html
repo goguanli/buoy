@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>浮标 · 任务卡可读性与悬浮边条改进</title>
+<style>
+  :root{
+    --accent:#2F6FEB; --accent-hover:#2863D6; --accent-text:#2960D0;
+    --accent-soft:#EBF1FE; --accent-chip:#D8E5FD; --accent-line:#C7D8FA;
+    --canvas:#EEF2F8; --surface:#FFFFFF; --surface-alt:#F7F9FC;
+    --text:#101828; --soft:#3D4A5E; --muted:#5F6C82; --faint:#7D8A9E;
+    --divider:#E9EDF4; --hairline:#EEF1F6; --border:#E4EAF2; --chip:#EEF2F7; --hover:#F0F4F9;
+    --track:#E4E9F1; --danger:#DC4C56; --danger-soft:#FCEEEF; --danger-line:#F3C9CD;
+    --warning:#B26B00; --warning-soft:#FBF3E6; --warning-line:#F0DDBB;
+    --overdue:#C2620D; --success:#14855F;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Microsoft YaHei UI","Segoe UI",sans-serif;background:#DDE5F0;color:var(--text);padding:26px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+  .label{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.3px;margin-bottom:9px}
+  .note{font-size:10.5px;color:var(--muted);line-height:1.7;margin-top:9px;max-width:560px}
+  .card{background:var(--surface);border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(16,24,40,.08)}
+
+  /* ---------- 任务卡 ---------- */
+  .board{width:640px;background:var(--canvas);border-radius:16px;padding:14px 14px 18px}
+  .lanes{display:flex;gap:10px}
+  .lane{flex:1;min-width:0}
+  .lane-hd{display:flex;align-items:center;gap:6px;padding:0 6px 8px;font-size:12px;font-weight:600}
+  .lane-hd .dot{width:7px;height:7px;border-radius:50%}
+  .lane-hd .cnt{margin-left:auto;min-width:20px;height:18px;border-radius:9px;background:#fff;border:1px solid var(--border);font-size:10px;font-weight:600;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  .cell{background:#F8FAFD;border:1px solid #E9EEF6;border-radius:12px;padding:8px}
+  .tcard{border-radius:12px;padding:10px 11px;border:1.5px solid var(--border);background:#fff;display:flex;flex-direction:column;min-height:84px}
+  .tcard.urgent{background:#F4E7E8;border-color:#EEAEB2}
+  .tcard.mint{background:#DBF2F0;border-color:#93D8CD}
+  .tc-top{display:flex;align-items:flex-start;gap:6px}
+  .tc-title{flex:1;font-size:13px;font-weight:600;line-height:1.4;color:var(--text);word-break:break-all}
+  .pri{flex:0 0 auto;font-size:9.5px;font-weight:600;padding:2px 6px;border-radius:7px;line-height:1.3}
+  .pri.normal{background:#E7EFFD;color:#3B7BEA}
+  .pri.urgent{background:#FBE7E8;color:#D94550}
+  .tc-date{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:10.5px;color:var(--faint)}
+  .due{margin-left:auto;font-size:10px;font-weight:600;padding:2px 6px;border-radius:6px;background:#FBE5E6;color:#D94550}
+  .tc-owner{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:11.5px;color:var(--soft)}
+  .av{width:24px;height:24px;border-radius:50%;background:#7E8CA6;color:#fff;font-size:10.5px;font-weight:600;display:flex;align-items:center;justify-content:center}
+  .tc-prog{margin-top:auto;padding-top:9px;display:flex;align-items:center;gap:8px}
+  .tc-prog .bar{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.75);box-shadow:inset 0 0 0 1px rgba(16,24,40,.04);overflow:hidden}
+  .tc-prog .bar i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+  .tc-prog .pct{font-size:11px;font-weight:700;color:var(--accent-text)}
+
+  /* ---------- 悬浮边条 ---------- */
+  .desk{width:250px;height:440px;border-radius:20px;position:relative;overflow:hidden;
+    background:
+      radial-gradient(120px 90px at 82% 16%, rgba(255,214,102,.55), transparent 70%),
+      radial-gradient(140px 110px at 14% 84%, rgba(76,175,80,.42), transparent 70%),
+      linear-gradient(160deg,#5E7FA8,#3D5A7C 55%,#2E4763)}
+  .desk .tag{position:absolute;left:14px;top:12px;color:rgba(255,255,255,.78);font-size:10.5px}
+  .dock{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:48px;padding:8px 3px;
+    border-radius:17px;background:rgba(252,253,255,.96);border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 6px 14px rgba(10,22,44,.24), 0 1px 3px rgba(10,22,44,.14);
+    display:flex;flex-direction:column;align-items:center}
+  .brand{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+  .app-ico{width:28px;height:28px;border-radius:8px;background:linear-gradient(145deg,#4E8AF7,#2F6FEB);display:flex;align-items:center;justify-content:center}
+  .app-ico .ring{width:15px;height:15px;border-radius:50%;border:2.5px solid #fff}
+  .metrics{width:42px;margin-top:6px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--hairline);padding:2px 0}
+  .metric{height:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:9px;border:1px solid transparent}
+  .metric.hover{background:#fff;border-color:var(--border)}
+  .metric .k{font-size:10px;line-height:1.1;color:var(--muted)}
+  .metric .v{font-size:15px;font-weight:700;line-height:1.15;margin-top:2px}
+  .metric.total .v{color:var(--text)}
+  .metric.open .v{color:var(--accent-text)}
+  .metric.overdue .v{color:var(--overdue)}
+  .metric.urgent .v{color:var(--danger)}
+  .msep{height:1px;background:var(--divider);margin:0 8px}
+  .vsep{width:20px;height:1px;background:var(--divider);margin:7px 0 5px}
+  .tool{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--muted);border:1px solid transparent}
+  .tool.hover{background:var(--hover);border-color:var(--border);color:var(--text)}
+  .tool svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .fab{margin-top:6px;width:38px;height:38px;border-radius:12px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 10px rgba(47,111,235,.32)}
+  .fab svg{width:15px;height:15px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round}
+
+  /* ---------- 横向边条 ---------- */
+  .hwrap{width:100%}
+  .hdesk{width:100%;max-width:600px;height:76px;border-radius:18px;position:relative;overflow:hidden;
+    display:flex;align-items:center;padding:0 10px;
+    background:radial-gradient(200px 90px at 80% 20%, rgba(255,214,102,.5), transparent 70%),linear-gradient(160deg,#5E7FA8,#3D5A7C)}
+  .hdock{width:520px;max-width:100%;height:48px;border-radius:15px;background:rgba(252,253,255,.96);border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 6px 14px rgba(10,22,44,.24), 0 1px 3px rgba(10,22,44,.14);
+    display:flex;align-items:center;padding:0 10px;gap:8px}
+  .hbrand{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-right:2px}
+  .hbrand .app-ico{width:26px;height:26px;border-radius:7px}
+  .hbrand .app-ico .ring{width:13px;height:13px;border-width:2.2px}
+  .hlabels{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+  .pill{height:28px;border-radius:10px;padding:0 10px;display:flex;align-items:center;gap:5px;border:1px solid var(--border);background:var(--chip);color:var(--muted);white-space:nowrap;flex:0 0 auto}
+  .pill .n{font-size:15px;font-weight:700;line-height:1}
+  .pill.total .n{color:var(--text)}
+  .pill.open{background:var(--accent-soft);border-color:var(--accent-line)}
+  .pill.open .n{color:var(--accent-text)}
+  .pill.overdue{background:var(--warning-soft);border-color:var(--warning-line)}
+  .pill.overdue .n{color:var(--overdue)}
+  .pill.urgent{background:var(--danger-soft);border-color:var(--danger-line)}
+  .pill.urgent .n{color:var(--danger)}
+  .vline{width:1px;height:20px;background:var(--track);margin:0 2px 0 0}
+  .hdock .fab{margin:0;width:32px;height:32px;border-radius:10px;box-shadow:0 4px 8px rgba(47,111,235,.3)}
+  .hdock .tool{width:32px;height:32px;border-radius:10px}
+  .hintbox{font-size:10.5px;color:var(--muted);line-height:1.75;margin-top:10px;max-width:600px}
+  .hintbox b{color:var(--soft);font-weight:600}
+
+  @media (max-width:1080px){
+    body{padding:16px;gap:16px}
+    .board{width:100%;max-width:640px}
+  }
+</style>
+</head>
+<body>
+  <!-- 任务卡 -->
+  <section>
+    <div class="label">1 · 任务卡：标题恢复深墨色，优先级、日期、负责人层级清晰</div>
+    <div class="card">
+      <div class="board">
+        <div class="lanes">
+          <div class="lane">
+            <div class="lane-hd"><span class="dot" style="background:#8A94A6"></span>待办<span class="cnt">1</span></div>
+            <div class="cell">
+              <div class="tcard">
+                <div class="tc-top">
+                  <div class="tc-title">整理本周会议纪要</div>
+                  <span class="pri normal">普通</span>
+                </div>
+                <div class="tc-prog">
+                  <div class="bar"><i style="width:0%"></i></div>
+                  <span class="pct">0%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="lane">
+            <div class="lane-hd"><span class="dot" style="background:#2F6FEB"></span>进行中<span class="cnt">1</span></div>
+            <div class="cell">
+              <div class="tcard urgent">
+                <div class="tc-top">
+                  <div class="tc-title">固元宫硅谷哦给修改<br>哦给修改六一个</div>
+                  <span class="pri urgent">紧急</span>
+                </div>
+                <div class="tc-prog">
+                  <div class="bar"><i style="width:40%"></i></div>
+                  <span class="pct">40%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="lane">
+            <div class="lane-hd"><span class="dot" style="background:#E8A23A"></span>待验收<span class="cnt">1</span></div>
+            <div class="cell">
+              <div class="tcard mint">
+                <div class="tc-top">
+                  <div class="tc-title">写周报（本周）</div>
+                  <span class="pri normal">普通</span>
+                </div>
+                <div class="tc-date"><span>11-12 → 11-21</span><span class="due">逾期 26 天</span></div>
+                <div class="tc-owner"><span class="av">陈</span><span>陈某</span></div>
+                <div class="tc-prog">
+                  <div class="bar"><i style="width:36%"></i></div>
+                  <span class="pct">36%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="note">改法：标题显式使用主文字色 #101828（修复此前内联样式吞掉全局文字色、继承到白字的问题）；已完成任务改为浅灰；其余信息不动。</div>
+  </section>
+
+  <!-- 竖向边条 -->
+  <section>
+    <div class="label">2 · 竖向悬浮边条：标签统一中性灰，仅数字着色，工具按钮统一</div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+      <div class="desk">
+        <div class="tag">默认</div>
+        <div class="dock">
+          <div class="brand"><div class="app-ico"><div class="ring"></div></div></div>
+          <div class="metrics">
+            <div class="metric total"><span class="k">任务</span><span class="v">3</span></div>
+            <div class="msep"></div>
+            <div class="metric open"><span class="k">未完成</span><span class="v">3</span></div>
+            <div class="msep"></div>
+            <div class="metric overdue"><span class="k">逾期</span><span class="v">1</span></div>
+            <div class="msep"></div>
+            <div class="metric urgent"><span class="k">紧急</span><span class="v">1</span></div>
+          </div>
+          <div class="vsep"></div>
+          <div class="tool"><svg viewBox="0 0 16 16"><path d="M9.4 2.2l4.2 4.2-1.6.5-2.3 2.3.2 2.3-1 .9-2.3-2.3-3.1 3.1M5.6 8.1L3.3 5.8l.9-1 2.3.2 2.3-2.3.5-1.6"/></svg></div>
+          <div class="tool"><svg viewBox="0 0 16 16"><path d="M6.1 2.2v2.6h3.4V2.2c1.2 0 1.7.8 1.7 1.7 0 .9.3 1.6 1.2 1.6.9 0 1.6.4 1.6 1.6 0 1.2-.7 1.6-1.6 1.6-.9 0-1.2.7-1.2 1.6 0 1.2-.6 1.9-1.8 1.9H8.1v1.9c0 1.1-.7 1.8-1.7 1.8-1 0-1.7-.7-1.7-1.8v-1.9H3.4C2.3 12.2 1.8 11.5 1.8 10c0-1.4.6-2.1 1.8-2.1h1.8V5.1c0-1.6.2-2.9.7-2.9z"/></svg></div>
+          <div class="fab"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></div>
+        </div>
+      </div>
+      <div class="desk">
+        <div class="tag">悬停指标 / 工具</div>
+        <div class="dock">
+          <div class="brand"><div class="app-ico"><div class="ring"></div></div></div>
+          <div class="metrics">
+            <div class="metric total"><span class="k">任务</span><span class="v">3</span></div>
+            <div class="msep"></div>
+            <div class="metric open hover"><span class="k">未完成</span><span class="v">3</span></div>
+            <div class="msep"></div>
+            <div class="metric overdue"><span class="k">逾期</span><span class="v">1</span></div>
+            <div class="msep"></div>
+            <div class="metric urgent"><span class="k">紧急</span><span class="v">1</span></div>
+          </div>
+          <div class="vsep"></div>
+          <div class="tool hover"><svg viewBox="0 0 16 16"><path d="M9.4 2.2l4.2 4.2-1.6.5-2.3 2.3.2 2.3-1 .9-2.3-2.3-3.1 3.1M5.6 8.1L3.3 5.8l.9-1 2.3.2 2.3-2.3.5-1.6"/></svg></div>
+          <div class="tool"><svg viewBox="0 0 16 16"><path d="M6.1 2.2v2.6h3.4V2.2c1.2 0 1.7.8 1.7 1.7 0 .9.3 1.6 1.2 1.6.9 0 1.6.4 1.6 1.6 0 1.2-.7 1.6-1.6 1.6-.9 0-1.2.7-1.2 1.6 0 1.2-.6 1.9-1.8 1.9H8.1v1.9c0 1.1-.7 1.8-1.7 1.8-1 0-1.7-.7-1.7-1.8v-1.9H3.4C2.3 12.2 1.8 11.5 1.8 10c0-1.4.6-2.1 1.8-2.1h1.8V5.1c0-1.6.2-2.9.7-2.9z"/></svg></div>
+          <div class="fab"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></div>
+        </div>
+      </div>
+    </div>
+    <div class="note">改法：标签 10px 统一中性灰，数字 15px 加粗按语义着色；行高 38、指标卡加宽到 42；图钉与插件统一 32px 幽灵按钮、同灰色、同浅灰悬停；新建按钮加淡主题色投影；阴影收紧避免被窗口边缘裁切。</div>
+  </section>
+
+  <!-- 横向边条 -->
+  <section class="hwrap">
+    <div class="label">3 · 横向悬浮边条：与竖向同一套语言（品牌入口 + 中性标签 + 彩色数字）</div>
+    <div class="hdesk">
+      <div class="hdock">
+        <div class="hbrand"><div class="app-ico"><div class="ring"></div></div></div>
+        <div class="hlabels">
+          <div class="pill total"><span>全部任务</span><span class="n">3</span></div>
+          <div class="pill open"><span>未完成</span><span class="n">3</span></div>
+          <div class="pill overdue"><span>逾期</span><span class="n">1</span></div>
+          <div class="pill urgent"><span>紧急</span><span class="n">1</span></div>
+        </div>
+        <div class="vline"></div>
+        <div class="tool"><svg viewBox="0 0 16 16"><path d="M9.4 2.2l4.2 4.2-1.6.5-2.3 2.3.2 2.3-1 .9-2.3-2.3-3.1 3.1M5.6 8.1L3.3 5.8l.9-1 2.3.2 2.3-2.3.5-1.6"/></svg></div>
+        <div class="tool"><svg viewBox="0 0 16 16"><path d="M6.1 2.2v2.6h3.4V2.2c1.2 0 1.7.8 1.7 1.7 0 .9.3 1.6 1.2 1.6.9 0 1.6.4 1.6 1.6 0 1.2-.7 1.6-1.6 1.6-.9 0-1.2.7-1.2 1.6 0 1.2-.6 1.9-1.8 1.9H8.1v1.9c0 1.1-.7 1.8-1.7 1.8-1 0-1.7-.7-1.7-1.8v-1.9H3.4C2.3 12.2 1.8 11.5 1.8 10c0-1.4.6-2.1 1.8-2.1h1.8V5.1c0-1.6.2-2.9.7-2.9z"/></svg></div>
+        <div class="fab"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></div>
+      </div>
+    </div>
+    <div class="hintbox"><b>改法：</b>主页入口改用与竖向一致的应用图标；统计胶囊改为中性灰标签 + 彩色数字（底色仍保留淡语义色区分）；图钉 / 插件统一同款幽灵按钮；加号按钮与卡片投影对齐竖向边条。</div>
+  </section>
+</body>
+</html>

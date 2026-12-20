@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Buoy · 拖动泳道表头排序</title>
+<style>
+  :root {
+    --accent: #2F6FEB;
+    --text: #1B2430;
+    --soft: #3D4A5C;
+    --muted: #64748B;
+    --hint: #94A3B8;
+    --line: #E4E9F1;
+    --line-soft: #EDF1F7;
+    --fill: #F0F4FA;
+    --hover: #E9F0FB;
+    --surface: #FFFFFF;
+    --danger: #D11F1F;
+    --warn: #B9740B;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(900px 420px at 8% -6%, #DCE7FA 0%, transparent 60%),
+      radial-gradient(700px 380px at 100% 0%, #E7F1E4 0%, transparent 55%),
+      #EDF2F9;
+    padding: 26px;
+  }
+  .board {
+    max-width: 1220px;
+    margin: 0 auto;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 18px 46px rgba(27, 36, 48, 0.08);
+    padding: 18px 20px 22px;
+  }
+  .topline { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .topline h1 { font-size: 17px; margin: 0; letter-spacing: 0.2px; }
+  .topline .sub { font-size: 12px; color: var(--muted); }
+  .spacer { flex: 1; }
+  .pill {
+    font-size: 12px; color: var(--soft); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px;
+  }
+  .tip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted); margin: 0 0 12px 2px;
+  }
+  .tip .dot { width: 6px; height: 6px; border-radius: 3px; background: var(--accent); }
+  .tip kbd {
+    font-family: inherit; font-size: 11px; color: var(--soft);
+    background: var(--fill); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px;
+  }
+
+  .matrix { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 10px; }
+  .group-head {
+    display: flex; align-items: flex-end; padding: 0 8px 8px;
+    font-size: 10px; color: var(--hint);
+  }
+  .headers {
+    position: relative;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
+  }
+  .header {
+    position: relative;
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 10px; min-width: 0;
+    background: var(--fill); border: 1px solid transparent; border-radius: 8px;
+    cursor: grab; user-select: none;
+    transition: background .12s ease, border-color .12s ease, opacity .12s ease,
+                transform .13s cubic-bezier(.2, .8, .3, 1), box-shadow .13s ease;
+  }
+  .header:hover { background: var(--hover); border-color: var(--line); }
+  .header.locked { cursor: default; }
+  .header .name {
+    font-size: 12px; font-weight: 600; color: var(--soft);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .header .count {
+    margin-left: auto; flex: none;
+    font-size: 9.5px; font-weight: 600; color: var(--muted);
+    background: var(--surface); border-radius: 8px; padding: 1px 7px;
+  }
+  /* 拿起后原位隐藏，由跟随鼠标的副本表达“正在拖” */
+  .header.dragging {
+    visibility: hidden; cursor: grabbing;
+  }
+  .header.flash { animation: flash .5s ease; }
+  @keyframes flash {
+    0% { background: #DCE9FF; border-color: var(--accent); transform: scale(1.06); }
+    60% { background: #E8F0FE; border-color: rgba(47, 111, 235, .35); }
+    100% { background: var(--fill); border-color: transparent; transform: scale(1); }
+  }
+  .lock {
+    flex: none; width: 13px; height: 13px; border-radius: 4px;
+    background: var(--surface); color: var(--hint);
+    font-size: 9px; line-height: 13px; text-align: center;
+    border: 1px solid var(--line);
+  }
+
+  /* 跟随鼠标的浮起副本 */
+  .drag-ghost {
+    position: fixed; z-index: 60; pointer-events: none;
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 10px; min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--accent); border-radius: 8px;
+    box-shadow: 0 12px 28px rgba(47, 111, 235, .30), 0 3px 8px rgba(27, 36, 48, .14);
+    transform: rotate(-1.2deg) scale(1.04);
+    opacity: 0; transition: opacity .1s ease;
+  }
+  .drag-ghost.live { opacity: .98; }
+  .drag-ghost .name { font-size: 12px; font-weight: 600; color: var(--text); }
+  .drag-ghost .count {
+    margin-left: auto; flex: none; font-size: 9.5px; font-weight: 600;
+    color: var(--accent); background: #E8F0FE; border-radius: 8px; padding: 1px 7px;
+  }
+
+  /* 插入位置：发光竖条 + 气泡 */
+  .drop-caret {
+    position: fixed; z-index: 50; width: 6px; border-radius: 3px;
+    background: linear-gradient(180deg, #6EA0FF 0%, #2F6FEB 100%);
+    box-shadow: 0 0 0 1px rgba(47, 111, 235, .28), 0 0 12px rgba(47, 111, 235, .55);
+    opacity: 0; pointer-events: none;
+    transition: left .13s cubic-bezier(.2, .8, .3, 1), top .13s ease,
+                height .13s ease, opacity .1s ease;
+  }
+  .drop-caret.show { opacity: 1; animation: caretPulse 1.1s ease-in-out infinite; }
+  @keyframes caretPulse {
+    0%, 100% { box-shadow: 0 0 0 1px rgba(47, 111, 235, .28), 0 0 10px rgba(47, 111, 235, .45); }
+    50% { box-shadow: 0 0 0 3px rgba(47, 111, 235, .16), 0 0 22px rgba(47, 111, 235, .85); }
+  }
+  .drop-label {
+    position: fixed; z-index: 55; transform: translateX(-50%);
+    background: var(--accent); color: #fff; white-space: nowrap;
+    font-size: 10.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+    box-shadow: 0 6px 16px rgba(47, 111, 235, .38);
+    opacity: 0; pointer-events: none;
+    transition: left .13s cubic-bezier(.2, .8, .3, 1), top .13s ease, opacity .1s ease;
+  }
+  .drop-label.show { opacity: 1; }
+
+  .rows { margin-top: 10px; display: grid; gap: 10px; }
+  .row { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 10px; }
+  .group-name {
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    padding: 10px 12px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .group-name b { font-size: 12px; color: var(--soft); }
+  .group-name span { font-size: 10.5px; color: var(--hint); }
+  .cells { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .cell {
+    min-height: 128px; border: 1px dashed var(--line);
+    border-radius: 10px; background: rgba(255,255,255,.55); padding: 8px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .cell.has-card { border-style: solid; border-color: var(--line-soft); background: #FBFCFE; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 9px;
+    padding: 10px; box-shadow: 0 4px 12px rgba(27,36,48,.05);
+  }
+  .card .t { font-size: 12px; font-weight: 600; color: var(--soft); line-height: 1.35; }
+  .card .meta { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 10px; color: var(--muted); }
+  .tag { border-radius: 6px; padding: 1px 6px; font-size: 9.5px; }
+  .tag.blue { color: #2F6FEB; background: #E8F0FE; }
+  .tag.red { color: var(--danger); background: #FDECEC; }
+  .tag.warn { color: var(--warn); background: #FCF3E2; }
+  .bar { height: 4px; border-radius: 2px; background: var(--line-soft); margin-top: 9px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(12px);
+    background: #1B2430; color: #fff; font-size: 12px; padding: 8px 14px;
+    border-radius: 999px; opacity: 0; pointer-events: none; transition: all .18s ease;
+  }
+  .toast.show { opacity: .92; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 980px) {
+    body { padding: 14px; }
+    .board { padding: 14px; }
+    .matrix, .row { grid-template-columns: 84px minmax(0, 1fr); }
+    .headers, .cells { gap: 6px; }
+    .header { padding: 5px 7px; gap: 5px; }
+    .header .name { font-size: 11px; }
+    .header .count { padding: 1px 5px; }
+    .header .lock { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="board">
+    <div class="topline">
+      <h1>主页</h1>
+      <span class="sub">1 个分组 · 5 条泳道 · 数据保存在本机</span>
+      <span class="spacer"></span>
+      <span class="pill">管理泳道</span>
+    </div>
+
+    <div class="tip">
+      <span class="dot"></span>
+      拖动泳道表头，跟随鼠标预览落点，松手立即生效 <kbd>待办</kbd> 与 <kbd>已完成</kbd> 固定在两端
+    </div>
+
+    <div class="matrix">
+      <div class="group-head">分组</div>
+      <div class="headers" id="headers">
+        <div class="header locked" data-id="todo" data-locked="1">
+          <span class="lock" title="固定泳道">▣</span>
+          <span class="name">待办</span><span class="count">1</span>
+        </div>
+        <div class="header" data-id="check">
+          <span class="name">待验收</span><span class="count">1</span>
+        </div>
+        <div class="header" data-id="doing">
+          <span class="name">进行中</span><span class="count">1</span>
+        </div>
+        <div class="header" data-id="block">
+          <span class="name">阻塞</span><span class="count">0</span>
+        </div>
+        <div class="header locked" data-id="done" data-locked="1">
+          <span class="lock" title="固定泳道">▣</span>
+          <span class="name">已完成</span><span class="count">0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="rows">
+      <div class="row">
+        <div class="group-name"><b>默认分组</b><span>3 项任务 · 36%</span></div>
+        <div class="cells" id="cells">
+          <div class="cell has-card">
+            <div class="card">
+              <div class="t">该底部添加测试</div>
+              <div class="meta"><span class="tag blue">普通</span></div>
+            </div>
+          </div>
+          <div class="cell has-card">
+            <div class="card">
+              <div class="t">写周报（本周）</div>
+              <div class="meta"><span class="tag blue">普通</span><span class="tag warn">逾期 22 天</span></div>
+              <div class="bar"><i style="width:36%"></i></div>
+            </div>
+          </div>
+          <div class="cell has-card">
+            <div class="card">
+              <div class="t">回厦门住谷湖给修改哦给修改六个</div>
+              <div class="meta"><span class="tag red">紧急</span></div>
+              <div class="bar"><i style="width:40%"></i></div>
+            </div>
+          </div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="drop-caret" id="caret"></div>
+  <div class="drop-label" id="dropLabel">松手插到这里</div>
+  <div class="toast" id="toast"></div>
+
+<script>
+  const headers = document.getElementById('headers');
+  const caret = document.getElementById('caret');
+  const dropLabel = document.getElementById('dropLabel');
+  const toast = document.getElementById('toast');
+
+  const list = () => [...headers.querySelectorAll('.header')];
+  const GAP = 8;
+
+  let drag = null; // { el, index, rects, slot, ghost, grabX, grabY }
+
+  function clearLayer() {
+    caret.classList.remove('show');
+    dropLabel.classList.remove('show');
+    list().forEach((el) => { el.style.transform = ''; });
+  }
+
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => toast.classList.remove('show'), 1600);
+  }
+
+  function slotFromX(x) {
+    const { rects } = drag;
+    let slot = rects.length;
+    for (let i = 0; i < rects.length; i += 1) {
+      const r = rects[i].rect;
+      if (x < r.left + r.width / 2) { slot = i; break; }
+    }
+    // 待办 / 已完成固定在两端：只能插在中间
+    return Math.min(Math.max(slot, 1), rects.length - 1);
+  }
+
+  /** 打开/移动落点预览：表头让位 + 发光插入条 + 气泡 */
+  function updatePreview(slot) {
+    if (!drag) return;
+    drag.slot = slot;
+    const { index, rects } = drag;
+    const noop = slot === index || slot === index + 1;
+    if (noop) { clearLayer(); return; }
+
+    const gap = rects[index].rect.width + GAP;
+    rects.forEach((item, j) => {
+      let dx = 0;
+      if (slot < index && j >= slot && j < index) dx = gap;
+      if (slot > index + 1 && j > index && j < slot) dx = -gap;
+      item.el.style.transform = dx === 0 ? '' : `translateX(${dx}px)`;
+    });
+
+    const top = rects[0].rect.top - 3;
+    const height = rects[0].rect.height + 6;
+    const centerX = slot < index
+      ? rects[slot].rect.left + gap / 2
+      : rects[slot - 1].rect.right - gap / 2;
+
+    caret.style.left = `${centerX - 3}px`;
+    caret.style.top = `${top}px`;
+    caret.style.height = `${height}px`;
+    caret.classList.add('show');
+
+    dropLabel.style.left = `${centerX}px`;
+    dropLabel.style.top = `${rects[0].rect.bottom + 7}px`;
+    dropLabel.classList.add('show');
+  }
+
+  function moveGhost(x, y) {
+    if (!drag) return;
+    drag.ghost.style.left = `${x - drag.grabX}px`;
+    drag.ghost.style.top = `${y - drag.grabY}px`;
+  }
+
+  function beginDrag(el, x, y) {
+    if (el.dataset.locked) return;
+    const rects = list().map((node) => ({ el: node, rect: node.getBoundingClientRect() }));
+    const index = rects.findIndex((item) => item.el === el);
+    const rect = rects[index].rect;
+
+    const ghost = el.cloneNode(true);
+    ghost.classList.add('drag-ghost');
+    ghost.classList.remove('dragging', 'flash');
+    ghost.style.width = `${rect.width}px`;
+    ghost.style.height = `${rect.height}px`;
+    document.body.appendChild(ghost);
+    requestAnimationFrame(() => ghost.classList.add('live'));
+
+    drag = { el, index, rects, slot: index, ghost, grabX: x - rect.left, grabY: y - rect.top };
+    el.classList.add('dragging');
+    moveGhost(x, y);
+    updatePreview(index);
+  }
+
+  function endDrag(commit) {
+    if (!drag) return;
+    const { el, index, slot, ghost, rects } = drag;
+    ghost.remove();
+    el.classList.remove('dragging');
+    drag = null;
+    clearLayer();
+    if (!commit || slot === index || slot === index + 1) return;
+
+    const final = rects.map((item) => item.el).filter((node) => node !== el);
+    const insertAt = slot > index ? slot - 1 : slot;
+    final.splice(insertAt, 0, el);
+    final.forEach((node) => headers.appendChild(node));
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 520);
+    showToast('泳道顺序：' + final.map((node) => node.querySelector('.name').textContent).join(' → '));
+  }
+
+  list().forEach((el) => {
+    el.addEventListener('pointerdown', (e) => {
+      if (el.dataset.locked) return;
+      el.setPointerCapture(e.pointerId);
+      beginDrag(el, e.clientX, e.clientY);
+    });
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    moveGhost(e.clientX, e.clientY);
+    updatePreview(slotFromX(e.clientX));
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (!drag) return;
+    updatePreview(slotFromX(e.clientX));
+    endDrag(true);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') endDrag(false);
+  });
+
+  // 便于截图检查：?from=doing&to=block&side=before 直接呈现拖动中的落点预览
+  const params = new URLSearchParams(location.search);
+  if (params.get('from') && params.get('to')) {
+    const from = headers.querySelector(`[data-id="${params.get('from')}"]`);
+    const to = headers.querySelector(`[data-id="${params.get('to')}"]`);
+    if (from && to) {
+      const f = from.getBoundingClientRect();
+      const t = to.getBoundingClientRect();
+      const after = params.get('side') === 'after';
+      beginDrag(from, f.left + f.width / 2, f.top + f.height / 2);
+      const slot = list().indexOf(to) + (after ? 1 : 0);
+      updatePreview(slot);
+      const caretX = parseFloat(caret.style.left) + 3;
+      moveGhost(caretX, f.top + f.height / 2);
+    }
+  }
+</script>
+</body>
+</html>

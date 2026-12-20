@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>浮标 Buoy · 边条四边吸附设计稿</title>
+<style>
+  :root {
+    --bg: #070b12;
+    --surface: #0f1622;
+    --line: rgba(255,255,255,.09);
+    --line-strong: rgba(255,255,255,.14);
+    --text: #e9eff9;
+    --text-2: #c3cddf;
+    --muted: #8593a9;
+    --accent: #4c8dff;
+    --accent-2: #7fb0ff;
+    --amber: #f5a524;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    background:
+      radial-gradient(1000px 520px at 12% -8%, #16243c 0%, rgba(22,36,60,0) 62%),
+      radial-gradient(900px 480px at 100% 8%, #102238 0%, rgba(16,34,56,0) 58%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  .spec { max-width: 1120px; margin: 0 auto; padding: 48px 32px 96px; }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 999px;
+    background: rgba(76,141,255,.1); border: 1px solid rgba(76,141,255,.3);
+    color: var(--accent-2); font-size: 11px; letter-spacing: .8px;
+  }
+  .kicker::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  h1 { margin: 16px 0 8px; font-size: 30px; letter-spacing: -.4px; }
+  .sub { margin: 0 0 32px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+  h2 { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .4px; margin: 34px 0 14px; }
+
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .card {
+    background: rgba(15,22,34,.76); border: 1px solid var(--line);
+    border-radius: 16px; padding: 18px;
+  }
+  .card-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+  .card-head b { font-size: 14px; }
+  .card-head span { font-size: 11px; color: var(--muted); }
+  .tag { margin-left: auto; font-size: 10px; padding: 3px 8px; border-radius: 999px; }
+  .tag.v { color: #7fb0ff; background: rgba(76,141,255,.12); border: 1px solid rgba(76,141,255,.3); }
+  .tag.h { color: #6fe0bb; background: rgba(51,214,159,.1); border: 1px solid rgba(51,214,159,.28); }
+
+  /* 屏幕示意 */
+  .screen {
+    position: relative; aspect-ratio: 16 / 9; border-radius: 10px;
+    background: #0a1019; border: 1px solid var(--line-strong);
+    overflow: hidden;
+  }
+  .screen::after {
+    content: ""; position: absolute; inset: 6%;
+    border: 1px dashed rgba(255,255,255,.055); border-radius: 6px;
+  }
+  .bar { position: absolute; background: #1d2735; border: 1px solid rgba(255,255,255,.16); border-radius: 4px; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+  .bar.vertical { width: 26px; height: 62%; top: 19%; }
+  .bar.horizontal { height: 26px; width: 46%; left: 27%; }
+  .bar.right { right: 4px; border-radius: 4px 0 0 4px; }
+  .bar.left { left: 4px; border-radius: 0 4px 4px 0; }
+  .bar.top { top: 4px; border-radius: 0 0 4px 4px; }
+  .bar.bottom { bottom: 4px; border-radius: 4px 4px 0 0; }
+  .bar i { position: absolute; display: block; background: rgba(255,255,255,.35); border-radius: 1px; }
+  .bar.vertical i { width: 10px; height: 2px; left: 8px; }
+  .bar.vertical i:nth-child(1) { top: 14%; }
+  .bar.vertical i:nth-child(2) { top: 22%; }
+  .bar.vertical i:nth-child(3) { top: 42%; }
+  .bar.vertical i:nth-child(4) { top: 52%; }
+  .bar.horizontal i { height: 8px; width: 2px; top: 9px; }
+  .bar.horizontal i:nth-child(1) { left: 14%; }
+  .bar.horizontal i:nth-child(2) { left: 44%; }
+  .bar.horizontal i:nth-child(3) { left: 56%; }
+  .bar.horizontal i:nth-child(4) { left: 72%; }
+  .flyout {
+    position: absolute; background: rgba(76,141,255,.12);
+    border: 1px solid rgba(76,141,255,.38); border-radius: 5px;
+  }
+  .flyout.vertical { width: 34%; height: 66%; top: 17%; }
+  .flyout.horizontal { width: 44%; height: 38%; left: 28%; }
+  .flyout.right { right: 32px; }
+  .flyout.left { left: 32px; }
+  .flyout.top { top: 32px; }
+  .flyout.bottom { bottom: 32px; }
+  .collapse { position: absolute; font-size: 9px; color: var(--muted); }
+  .edge-note { position: absolute; font-size: 9px; color: rgba(127,176,255,.65); }
+
+  .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .rule { background: rgba(15,22,34,.76); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .rule h3 { margin: 0 0 8px; font-size: 12px; color: var(--text-2); }
+  .rule p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.9; }
+  .rule code { color: var(--accent-2); font-size: 11px; }
+
+  .drag-demo { position: relative; height: 74px; border-radius: 10px; border: 1px dashed rgba(76,141,255,.35); background: rgba(76,141,255,.05); margin-top: 12px; }
+  .drag-demo .dot { position: absolute; left: 16%; top: 50%; width: 30px; height: 30px; margin-top: -15px; border-radius: 8px; background: #1d2735; border: 1px solid rgba(255,255,255,.2); }
+  .drag-demo .arrow { position: absolute; left: 24%; right: 16%; top: 50%; height: 1px; background: linear-gradient(90deg, rgba(76,141,255,.1), rgba(76,141,255,.7)); }
+  .drag-demo .arrow::after { content: ""; position: absolute; right: -1px; top: -4px; border: 4px solid transparent; border-left-color: rgba(76,141,255,.8); }
+  .drag-demo .target { position: absolute; right: 8%; top: 0; bottom: 0; width: 8px; border-radius: 4px; background: rgba(76,141,255,.55); box-shadow: 0 0 14px rgba(76,141,255,.35); }
+  .drag-demo .label { position: absolute; left: 16%; bottom: 4px; font-size: 9px; color: var(--muted); }
+  .drag-demo .label2 { position: absolute; right: 5%; top: 4px; font-size: 9px; color: var(--accent-2); }
+</style>
+</head>
+<body>
+<div class="spec">
+  <span class="kicker">BUOY · EDGE SNAP</span>
+  <h1>边条拖拽与四边吸附设计稿</h1>
+  <p class="sub">边条支持鼠标拖拽；松手时按窗口中心就近吸附到屏幕四边。贴左右为竖向，贴上下为横向，位置持久化，重启后保持。展开面板始终朝屏幕内侧弹出。</p>
+
+  <h2>四种吸附状态</h2>
+  <div class="grid">
+    <div class="card">
+      <div class="card-head"><b>贴右侧</b><span>默认</span><span class="tag v">竖向</span></div>
+      <div class="screen">
+        <div class="flyout vertical right"></div>
+        <div class="bar vertical right"><i></i><i></i><i></i><i></i></div>
+        <span class="edge-note" style="right:36px; top:12%;">面板向左展开</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><b>贴左侧</b><span>拖到左边缘</span><span class="tag v">竖向</span></div>
+      <div class="screen">
+        <div class="bar vertical left"><i></i><i></i><i></i><i></i></div>
+        <div class="flyout vertical left"></div>
+        <span class="edge-note" style="left:36px; top:12%;">面板向右展开</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><b>贴顶部</b><span>旧「横向」</span><span class="tag h">横向</span></div>
+      <div class="screen">
+        <div class="bar horizontal top"><i></i><i></i><i></i><i></i></div>
+        <div class="flyout horizontal top"></div>
+        <span class="edge-note" style="left:30%; top:30%;">面板向下展开</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><b>贴底部</b><span>拖到底边缘</span><span class="tag h">横向</span></div>
+      <div class="screen">
+        <div class="flyout horizontal bottom"></div>
+        <div class="bar horizontal bottom"><i></i><i></i><i></i><i></i></div>
+        <span class="edge-note" style="left:30%; bottom:30%;">面板向上展开</span>
+      </div>
+    </div>
+  </div>
+
+  <h2>拖拽交互</h2>
+  <div class="rules">
+    <div class="rule">
+      <h3>拖动阈值</h3>
+      <p>按住边条移动超过系统拖拽阈值（约 4px）才进入拖拽，原有点击展开不受影响；拖拽结束的那次松手不会误触发展开。</p>
+    </div>
+    <div class="rule">
+      <h3>就近吸附</h3>
+      <p>松手时比较窗口中心到四条边的距离，选择最近的一条；吸附后沿该边居中，宽度/高度切回对应方向。</p>
+    </div>
+    <div class="rule">
+      <h3>自动方向</h3>
+      <p>左/右 → 竖向；上/下 → 横向。设置页「边条位置」与拖拽结果联动，保存为 <code>bar.edge</code>。</p>
+    </div>
+  </div>
+  <div class="drag-demo">
+    <div class="dot"></div>
+    <div class="arrow"></div>
+    <div class="target"></div>
+    <span class="label">按住边条</span>
+    <span class="label2">松手吸附</span>
+  </div>
+</div>
+</body>
+</html>

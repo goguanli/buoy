@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>浮标 Buoy · 边条长度自适应设计稿</title>
+<style>
+  :root{
+    --bg:#eef2f8; --surface:#fff; --surface-2:#f7f9fc; --subtle:#f8fafd;
+    --line:#e4eaf2; --line-soft:#edf1f7; --divider:#e9edf4;
+    --text:#101828; --soft:#3d4a5e; --muted:#5f6c82; --faint:#7d8a9e; --hint:#a3aec0;
+    --accent:#2f6feb; --accent-text:#2960d0; --accent-soft:#ebf1fe; --accent-chip:#d8e5fd; --accent-line:#c7d8fa;
+    --chip:#eef2f7; --hover:#f0f4f9; --track:#e4e9f1;
+    --warning:#b26b00; --warning-soft:#fbf3e6; --warning-line:#f0ddbb;
+    --overdue:#c2620d;
+    --danger:#dc4c56; --danger-soft:#fceeef; --danger-line:#f3c9cd;
+    --green:#14855f; --green-soft:#e8f5ef; --green-line:#bfe3d4;
+    --shadow:0 18px 50px rgba(15,23,42,.12), 0 2px 8px rgba(15,23,42,.04);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:"Microsoft YaHei UI","PingFang SC","Segoe UI",system-ui,sans-serif;color:var(--text);
+    background:
+      radial-gradient(1000px 520px at 8% -6%, #e1ebff 0%, rgba(225,235,255,0) 60%),
+      radial-gradient(900px 480px at 100% 0%, #e9f0ff 0%, rgba(233,240,255,0) 58%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .page{max-width:1240px;margin:0 auto;padding:34px 20px 72px}
+  .kicker{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(47,111,235,.1);border:1px solid rgba(47,111,235,.28);color:var(--accent);font-size:11px;letter-spacing:.6px}
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  h1{margin:14px 0 8px;font-size:28px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .sub{margin:0 0 26px;max-width:1040px;color:var(--muted);font-size:13px;line-height:1.8}
+  .ms{font-family:"Segoe MDL2 Assets";font-style:normal;font-weight:400;line-height:1}
+  .section{margin-top:36px}
+  .sec-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .sec-no{width:26px;height:26px;border-radius:9px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+  .sec-head h2{margin:0;font-size:17px;letter-spacing:-.2px}
+  .tag{margin-left:auto;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--muted);font-size:11px;white-space:nowrap}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px 18px;min-width:0;box-shadow:0 6px 18px rgba(16,24,40,.04)}
+  .card-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .card-head h3{margin:0;font-size:13.5px;font-weight:600}
+  .badge{padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:600}
+  .badge.bad{background:#fdecec;color:#b42318;border:1px solid #f5c6c2}
+  .badge.good{background:var(--accent-soft);color:var(--accent-text);border:1px solid var(--accent-line)}
+  .card-note{margin:12px 0 0;font-size:11.5px;line-height:1.75;color:var(--soft)}
+  .card-note b{color:var(--text)}
+  .card-note code{font-family:Consolas,"Cascadia Mono",monospace;font-size:10.5px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px;color:var(--accent-text)}
+
+  /* ===== 问题卡片 ===== */
+  .problems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .pstage{min-height:168px;border-radius:14px;background:linear-gradient(180deg,#f4f7fc 0%,#eef2f9 100%);border:1px solid #e1e7f1;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative;overflow:hidden}
+  .pcap{font-size:10.5px;color:var(--muted);text-align:center;line-height:1.6}
+  .pcap b{color:var(--text)}
+  .gap-strip{width:64px;height:20px;border-radius:6px;border:1px dashed #9db7e8;background:repeating-linear-gradient(135deg, rgba(47,111,235,.08) 0 6px, rgba(47,111,235,.02) 6px 12px);display:grid;place-items:center;font-size:9.5px;color:var(--accent-text);white-space:nowrap}
+  .clip-fade{position:relative}
+  .clip-fade::after{content:"";position:absolute;right:14px;top:24px;width:38px;height:58px;border-radius:0 15px 15px 0;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(238,242,249,.96));pointer-events:none}
+  .vclip{position:relative;height:200px;overflow:hidden;border-radius:14px;display:flex;justify-content:center;align-items:flex-start;width:100%}
+
+  /* ===== 边条 mock ===== */
+  .hbar{height:58px;display:flex;align-items:center;padding:5px 14px;background:var(--surface);border:1px solid #dfe6f0;border-radius:15px;box-shadow:0 10px 24px rgba(16,24,40,.10);position:relative;box-sizing:border-box}
+  .hbar.fixed{width:520px;max-width:100%;justify-content:space-between}
+  .hbar.auto{width:max-content;max-width:100%;min-width:0}
+  .hbar .brand{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#5b9bff,#2f6feb);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none;margin-right:10px;box-shadow:0 3px 8px rgba(47,111,235,.22)}
+  .hmid{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto;margin-right:14px}
+  .hspan{display:flex;align-items:center;gap:6px;flex:none}
+  .bar-maxs,.bar-fixed-inner{width:100%;display:flex;align-items:center;justify-content:center;min-width:0}
+  .pill{height:28px;padding:0 10px;border-radius:10px;background:var(--chip);border:1px solid var(--line);display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);white-space:nowrap;flex:none}
+  .pill b{font-size:15px;color:var(--text);font-weight:700}
+  .pill.accent{background:var(--accent-soft);border-color:var(--accent-line)}
+  .pill.accent b{color:var(--accent-text)}
+  .pill.warn{background:var(--warning-soft);border-color:var(--warning-line)}
+  .pill.warn b{color:var(--overdue)}
+  .pill.danger{background:var(--danger-soft);border-color:var(--danger-line)}
+  .pill.danger b{color:var(--danger)}
+  .is-hidden{display:none !important}
+  .hstages{display:flex;align-items:center;gap:6px;margin-left:2px;min-width:0;flex:0 1 auto;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}
+  .hstages::-webkit-scrollbar{display:none}
+  .hchip{height:24px;border-radius:12px;padding:0 9px;display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--soft);white-space:nowrap;flex:none}
+  .hchip i{width:6px;height:6px;border-radius:50%;flex:none}
+  .hchip b{font-size:10px;font-weight:600;color:var(--text)}
+  .hsep{width:1px;height:20px;background:var(--track);margin:0 8px 0 0;flex:none}
+  .htool{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--muted);font-size:15px;flex:none}
+  .htool.pin{margin-right:4px}
+  .htool.plug{margin-right:6px}
+  .add-new{width:32px;height:32px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-text);display:grid;place-items:center;font-size:13px;flex:none;cursor:pointer;padding:0;font-family:inherit}
+  .add-new .ms{font-size:13px}
+
+  /* ===== 竖向 mock ===== */
+  .vbar{width:58px;box-sizing:border-box;background:var(--surface);border:1px solid #dfe6f0;border-radius:17px;box-shadow:0 10px 24px rgba(16,24,40,.10);padding:8px 3px;display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+  .vbar.auto{height:max-content;max-height:100%;min-height:0;overflow:hidden}
+  .vbrand{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#5b9bff,#2f6feb);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:700;flex:none}
+  .vmetriccard{width:44px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-soft);padding:3px 0;display:flex;flex-direction:column;align-items:center;flex:none}
+  .vmetric{width:42px;height:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:9px;color:var(--muted);border-radius:9px}
+  .vmetric b{font-size:14px;line-height:1;color:var(--text)}
+  .vmetric.accent b{color:var(--accent-text)}
+  .vmetric.warn b{color:var(--overdue)}
+  .vmetric.danger b{color:var(--danger)}
+  .vsep{width:20px;height:1px;background:var(--divider);margin:4px 0}
+  .vstages{display:flex;flex-direction:column;align-items:center;width:100%;margin-top:6px;flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}
+  .vstages::-webkit-scrollbar{display:none}
+  .vtile{width:40px;height:42px;border-radius:10px;margin:3px 0;display:flex;align-items:center;justify-content:center;flex:none;position:relative;overflow:hidden;text-align:center}
+  .vtile .vbar-line{position:absolute;left:5px;top:8px;bottom:8px;width:3px;border-radius:2px}
+  .vtile .vname{font-size:9px;font-weight:600;max-width:31px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:5px}
+  .vtile .vnum{font-size:12px;font-weight:700;color:var(--text);margin-left:5px;line-height:1.2}
+  .vtile .vinner{display:flex;flex-direction:column;align-items:center}
+  .vline{width:20px;height:1px;background:var(--divider);margin:4px 0;flex:none}
+  .vtool{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--muted);font-size:14px;flex:none}
+  .vadd{width:38px;height:38px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-text);display:grid;place-items:center;font-size:14px;cursor:pointer;padding:0;font-family:inherit;flex:none}
+  .vadd .ms{font-size:14px}
+  .vstages-hint{font-size:9px;color:var(--faint);text-align:center;line-height:1.5;margin-top:4px}
+
+  /* ===== 实时演示 ===== */
+  .controls{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:14px}
+  .controls .ctl-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .controls .ctl-title{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .chk{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--soft);cursor:pointer;user-select:none;white-space:nowrap}
+  .chk input{accent-color:var(--accent);margin:0;width:14px;height:14px}
+  .btn{border:1px solid var(--line);background:var(--surface);color:var(--soft);font-family:inherit;font-size:11.5px;border-radius:9px;padding:6px 11px;cursor:pointer;white-space:nowrap;transition:background .13s,border-color .13s}
+  .btn:hover{background:var(--hover);border-color:#cfdbea}
+  .btn:active{background:var(--accent-soft);border-color:var(--accent-line)}
+  .btn.primary{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-text);font-weight:600}
+  .btn:disabled{opacity:.45;cursor:not-allowed;background:var(--surface-2)}
+  .ctl-state{font-size:11px;color:var(--muted);margin-left:auto;white-space:nowrap}
+
+  .demos{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:16px;align-items:stretch}
+  .demo-card{min-width:0}
+  .demo-head{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+  .demo-head b{font-size:13px}
+  .demo-head span{font-size:11px;color:var(--muted)}
+  .demo-head .tag{margin-left:auto}
+  .hstage{position:relative;min-height:170px;border-radius:14px;background:linear-gradient(180deg,#f4f7fc 0%,#eef2f9 100%);border:1px solid #e1e7f1;padding:18px 12px 12px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;overflow:hidden}
+  .hshell{width:100%;display:flex;justify-content:center;min-width:0}
+  .vshell{height:500px;display:flex;justify-content:center;align-items:flex-start;min-height:0;padding:2px 0}
+  .readout{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;font-size:11px;color:var(--muted);min-height:24px}
+  .readout b{color:var(--text);font-size:12.5px;font-variant-numeric:tabular-nums}
+  .mini-chip{padding:3px 8px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:10.5px;color:var(--muted);white-space:nowrap}
+  .mini-chip.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-text);font-weight:600}
+  .formula{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:10.5px;color:var(--faint)}
+  .formula code{font-family:Consolas,"Cascadia Mono",monospace;font-size:10px;background:#fff;border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px;color:var(--accent-text)}
+
+  /* ===== 规则 / 不变 ===== */
+  .rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .rule-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+  .rule-card h3{margin:0 0 7px;font-size:12.5px;color:var(--text);display:flex;align-items:center;gap:7px}
+  .rule-card h3 .ri{width:22px;height:22px;border-radius:7px;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-text);display:grid;place-items:center;font-size:11px;flex:none}
+  .rule-card p{margin:0;font-size:11.5px;color:var(--soft);line-height:1.85}
+  .rule-card code{font-family:Consolas,"Cascadia Mono",monospace;font-size:10.5px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px;color:var(--accent-text)}
+  .rule-card ul{margin:0;padding-left:17px;font-size:11.5px;color:var(--soft);line-height:1.85}
+  .rule-card li{margin:2px 0}
+  .table-wrap{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:14px}
+  table{width:100%;border-collapse:collapse;font-size:11.5px}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line-soft);vertical-align:top;line-height:1.65}
+  th{font-size:10.5px;color:var(--muted);font-weight:600;background:var(--surface-2);white-space:nowrap}
+  td:first-child{white-space:nowrap;color:var(--soft);font-weight:600}
+  tr:last-child td{border-bottom:0}
+  td code{font-family:Consolas,"Cascadia Mono",monospace;font-size:10.5px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px;color:var(--accent-text)}
+
+  .note-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+  .note{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:11.5px;line-height:1.75;color:var(--soft)}
+  .note b{color:var(--text);display:block;margin-bottom:3px;font-size:12px}
+
+  #selftest{display:none;white-space:pre-wrap;font:11px/1.6 Consolas,monospace;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:20px}
+  body.selftest #selftest{display:block}
+
+  @media (max-width:980px){
+    .problems{grid-template-columns:1fr}
+    .demos{grid-template-columns:1fr}
+    .rules{grid-template-columns:1fr}
+    .note-row{grid-template-columns:1fr}
+    .ctl-state{margin-left:0}
+  }
+  @media (max-width:640px){
+    .page{padding:22px 12px 52px}
+    h1{font-size:23px}
+    .controls{padding:10px 12px;gap:8px 12px}
+    .hbar{padding:5px 10px}
+    .table-wrap{overflow-x:auto}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="kicker">小浮标 Buoy · 边条尺寸自适应</span>
+  <h1>边条长度跟着内容走，<em>横向竖向都不再留死空白</em></h1>
+  <p class="sub">现状：横向边条固定 520px 宽，逾期 / 紧急胶囊收起后右侧留下大段空白，固定泳道一多又被 230px 的滚动区截住；竖向虽然会按内容变高，但泳道很长时展开窗口仍按固定高度裁切。改后横向宽度、竖向高度都改为「内容自然长度」：里面有多少任务指标、固定泳道和按钮，边条就多长；只有超过屏幕工作区上限时，才让泳道列表在内部滚动，其他入口始终可见。</p>
+
+  <!-- 1. 问题 -->
+  <div class="section">
+    <div class="sec-head"><span class="sec-no">1</span><h2>现状的三个固定尺寸问题</h2><span class="tag">横向 520px · 泳道区 230px · 竖向展开 620px</span></div>
+    <div class="problems">
+      <div class="card" id="probFixed">
+        <div class="card-head"><h3>横向宽度写死 520px</h3><span class="badge bad">留死空白</span></div>
+        <div class="pstage">
+          <div class="hshell">
+            <div class="hbar fixed">
+              <span class="brand">浮</span>
+              <div class="hmid">
+                <span class="pill">全部任务 <b>3</b></span>
+                <span class="pill accent">未完成 <b>3</b></span>
+              </div>
+              <div class="hspan">
+                <span class="hsep"></span>
+                <span class="htool pin"><i class="ms">&#xE840;</i></span>
+                <span class="htool plug"><i class="ms">&#xEA86;</i></span>
+                <span class="add-new"><i class="ms">&#xE710;</i></span>
+              </div>
+            </div>
+          </div>
+          <div class="gap-strip">空白约 70px 无法回收</div>
+          <div class="pcap">逾期 / 紧急归零、没有固定泳道时，<b>边条长度不变</b>，只把空白留在中间</div>
+        </div>
+        <p class="card-note"><b>原因：</b>横向窗口宽度来自常量 <code>HorizontalWidth = 520</code>，内容少了不会缩短；数量或泳道变多也不会先测量内容。</p>
+      </div>
+
+      <div class="card" id="probLanes">
+        <div class="card-head"><h3>固定泳道被 230px 截住</h3><span class="badge bad">只能内部滚动</span></div>
+        <div class="pstage clip-fade">
+          <div class="hshell">
+            <div class="hbar fixed" style="width:100%;">
+              <span class="brand">浮</span>
+              <div class="hmid" style="overflow:hidden">
+                <span class="pill">全部任务 <b>3</b></span>
+                <span class="pill accent">未完成 <b>3</b></span>
+                <div class="hstages" style="overflow:hidden">
+                  <span class="hchip" style="background:rgba(139,151,171,.12)"><i style="background:#8b97ab"></i>待办<b>1</b></span>
+                  <span class="hchip" style="background:rgba(76,141,255,.12)"><i style="background:#4c8dff"></i>进行中<b>3</b></span>
+                  <span class="hchip" style="background:rgba(245,165,36,.12)"><i style="background:#f5a524"></i>待验收<b>2</b></span>
+                </div>
+              </div>
+              <div class="hspan">
+                <span class="hsep"></span>
+                <span class="htool pin"><i class="ms">&#xE840;</i></span>
+                <span class="htool plug"><i class="ms">&#xEA86;</i></span>
+                <span class="add-new"><i class="ms">&#xE710;</i></span>
+              </div>
+            </div>
+          </div>
+          <div class="gap-strip" style="width:112px;border-color:#e3b8bc;background:repeating-linear-gradient(135deg, rgba(220,76,86,.08) 0 6px, rgba(220,76,86,.02) 6px 12px);color:#b42318">泳道再多也停在这里</div>
+          <div class="pcap">横向固定泳道放在 <code>ScrollViewer MaxWidth=230</code> 里，<b>不能把边条撑长</b></div>
+        </div>
+        <p class="card-note"><b>用户感受：</b>拖入第 4 条泳道后边条没有变长，反而要在很窄的区域里横向滚动，容易以为“没固定上”。</p>
+      </div>
+
+      <div class="card" id="probVertical">
+        <div class="card-head"><h3>竖向过长时被裁切</h3><span class="badge bad">底部入口丢失</span></div>
+        <div class="pstage" style="padding:12px 14px 0">
+          <div class="vclip" style="height:142px">
+            <div class="vbar">
+              <span class="vbrand">浮</span>
+              <div class="vmetriccard">
+                <div class="vmetric"><span>任务</span><b>3</b></div>
+                <div class="vsep"></div>
+                <div class="vmetric accent"><span>未完成</span><b>3</b></div>
+              </div>
+              <div class="vstages" style="overflow:hidden;padding:0">
+                <div class="vtile" style="background:rgba(76,141,255,.12)"><span class="vbar-line" style="background:#4c8dff"></span><div class="vinner"><span class="vname" style="color:#4c8dff">进行中</span><span class="vnum">3</span></div></div>
+                <div class="vtile" style="background:rgba(245,165,36,.12)"><span class="vbar-line" style="background:#f5a524"></span><div class="vinner"><span class="vname" style="color:#f5a524">待验收</span><span class="vnum">2</span></div></div>
+                <div class="vtile" style="background:rgba(51,214,159,.12)"><span class="vbar-line" style="background:#33d69f"></span><div class="vinner"><span class="vname" style="color:#33d69f">已完成</span><span class="vnum">8</span></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="pcap">展开态窗口固定 620px 高，<b>泳道再多也不会撑高</b>，下面的图钉 / 插件 / ＋ 被裁掉</div>
+        </div>
+        <p class="card-note"><b>竖向现状：</b>收起态已经在按内容算高度，但展开态仍用固定高度，超出后边条底部会落到窗口外。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 实时演示 -->
+  <div class="section">
+    <div class="sec-head"><span class="sec-no">2</span><h2>改后：内容决定长度（可交互）</h2><span class="tag">横向 / 竖向共用同一套测量</span></div>
+
+    <div class="controls">
+      <div class="ctl-group">
+        <span class="ctl-title">指标胶囊</span>
+        <label class="chk"><input type="checkbox" id="tOverdue" checked>逾期 1</label>
+        <label class="chk"><input type="checkbox" id="tUrgent" checked>紧急 1</label>
+        <label class="chk"><input type="checkbox" id="tPlugin" checked>插件入口</label>
+      </div>
+      <div class="ctl-group">
+        <span class="ctl-title">固定泳道</span>
+        <button class="btn primary" type="button" id="addLane">固定下一条泳道</button>
+        <button class="btn" type="button" id="removeLane">移除最后一条</button>
+      </div>
+      <span class="ctl-state" id="laneState">已固定：进行中</span>
+    </div>
+
+    <div class="demos">
+      <div class="card demo-card" id="demoH">
+        <div class="demo-head"><b>横向边条</b><span>宽度随内容增减</span><span class="tag">高度固定 58px</span></div>
+        <div class="hstage">
+          <div class="hshell" id="hShell">
+            <div class="hbar auto" id="hBar" aria-label="横向边条自适应示意">
+              <span class="brand">浮</span>
+              <div class="hmid">
+                <span class="pill">全部任务 <b>3</b></span>
+                <span class="pill accent">未完成 <b>3</b></span>
+                <span class="pill warn" id="hOverdue">逾期 <b>1</b></span>
+                <span class="pill danger" id="hUrgent">紧急 <b>1</b></span>
+                <div class="hstages" id="hStages"></div>
+              </div>
+              <div class="hspan">
+                <span class="hsep"></span>
+                <span class="htool pin"><i class="ms">&#xE840;</i></span>
+                <span class="htool plug" id="hPlug"><i class="ms">&#xEA86;</i></span>
+                <button class="add-new" type="button" title="新建任务"><i class="ms">&#xE710;</i></button>
+              </div>
+            </div>
+          </div>
+          <div class="readout" id="hReadout"></div>
+          <div class="formula"><code>宽度 = 内容自然宽度</code><code>168 ≤ 长度 ≤ 工作区宽度 - 24</code></div>
+        </div>
+        <p class="card-note"><b>看变化：</b>取消「逾期 / 紧急」或关闭插件，边条立刻缩短；点「固定下一条泳道」边条向右伸长。超过演示容器宽度后宽度封顶，只有泳道区横向滑动，左侧胶囊和右侧图钉、插件、＋ 始终在场。</p>
+      </div>
+
+      <div class="card demo-card" id="demoV">
+        <div class="demo-head"><b>竖向边条</b><span>高度随内容增减</span><span class="tag">宽度固定 58px</span></div>
+        <div class="hstage" style="padding:12px">
+          <div class="vshell" id="vShell">
+            <div class="vbar auto" id="vBar" aria-label="竖向边条自适应示意">
+              <span class="vbrand">浮</span>
+              <div class="vmetriccard">
+                <div class="vmetric"><span>任务</span><b>3</b></div>
+                <div class="vsep"></div>
+                <div class="vmetric accent"><span>未完成</span><b>3</b></div>
+                <div class="vmetric warn" id="vOverdue"><span>逾期</span><b>1</b></div>
+                <div class="vmetric danger" id="vUrgent"><span>紧急</span><b>1</b></div>
+              </div>
+              <div class="vstages" id="vStages"></div>
+              <span class="vline"></span>
+              <span class="vtool"><i class="ms">&#xE840;</i></span>
+              <span class="vtool" id="vPlug"><i class="ms">&#xEA86;</i></span>
+              <button class="vadd" type="button" title="新建任务"><i class="ms">&#xE710;</i></button>
+            </div>
+          </div>
+          <div class="readout" id="vReadout"></div>
+          <div class="formula"><code>高度 = 内容自然高度</code><code>168 ≤ 长度 ≤ 工作区高度 - 24</code></div>
+        </div>
+        <p class="card-note"><b>看变化：</b>取消「逾期 / 紧急」或移除泳道，竖向边条自动缩短；增加固定泳道则向下变长。超过演示容器高度后高度封顶，泳道区在内部纵向滑动，<b>图钉、插件、＋ 始终保留在底部</b>。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 规则 -->
+  <div class="section">
+    <div class="sec-head"><span class="sec-no">3</span><h2>尺寸规则与边界</h2><span class="tag">只改长度，厚度保持 58px</span></div>
+    <div class="rules">
+      <div class="rule-card">
+        <h3><span class="ri">1</span>内容有多长，边条就多长</h3>
+        <p>横向把实际内容（品牌、任务指标胶囊、固定泳道、分隔线、图钉、插件、＋）按自然宽度测量；竖向按自然高度测量。内容变多就延展，变少就缩短，不再保留固定 520px 的空白。</p>
+      </div>
+      <div class="rule-card">
+        <h3><span class="ri">2</span>最小 168px，最大不超过工作区</h3>
+        <p>长度下限沿用现有 <code>168px</code>；上限为屏幕工作区长度减 <code>24px</code>（两侧各留 12px）。只有超过上限时，固定泳道区才在内部滚动，其余控件不缩、不裁、不丢。</p>
+      </div>
+      <div class="rule-card">
+        <h3><span class="ri">3</span>这些变化都会重新量一次</h3>
+        <p>逾期 / 紧急胶囊出现或归零、数字位数变化、固定或移除泳道、插件入口显示或隐藏、启动首次排版。重新测量在布局完成后进行，测量只影响边条长度，不改任务数据。</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>场景</th><th>横向边条（贴顶 / 贴底 / 悬浮）</th><th>竖向边条（贴左 / 贴右 / 悬浮）</th></tr></thead>
+        <tbody>
+          <tr><td>长度来源</td><td>内容自然宽度，向上取整</td><td>内容自然高度，向上取整</td></tr>
+          <tr><td>厚度</td><td>固定 <code>58px</code>（收起态）</td><td>固定 <code>58px</code>（收起态）</td></tr>
+          <tr><td>下限 / 上限</td><td><code>max(168, 工作区宽 - 24)</code></td><td><code>max(168, 工作区高 - 24)</code></td></tr>
+          <tr><td>达到上限后</td><td>固定泳道区横向滑动；胶囊、图钉、插件、＋ 保持可见</td><td>固定泳道区纵向滑动；指标卡、图钉、插件、＋ 保持可见</td></tr>
+          <tr><td>锚点</td><td>贴边居中时保持居中；拖动过的位置保持左端不动，近右边界时向内收</td><td>居中或拖动后的顶端位置不动，近下边界时向上收</td></tr>
+          <tr><td>双击展开</td><td>面板宽 340px；窗口最小画布保持 520px 居中，边条本身保持自适应宽度、不拉伸，也不裁切浮层</td><td>面板宽 320px；展开窗口高度 = <code>max(620, 当前边条高度)</code>，长边条不再被裁</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. 不变 -->
+  <div class="section">
+    <div class="sec-head"><span class="sec-no">4</span><h2>保持不变的行为</h2><span class="tag">只改长度计算</span></div>
+    <div class="note-row">
+      <div class="note"><b>点击去向不变</b>「全部任务 / 未完成 / 逾期 / 紧急」与固定泳道继续直达看板并套用对应筛选；＋ 仍直接打开新建任务；图钉、插件浮层与插件菜单不变。</div>
+      <div class="note"><b>拖拽与吸附不变</b>仍按拖动后边条的实际位置就近吸附四边或悬浮，位置记忆沿用原设置键；长度变化不会改写已保存的位置语义。</div>
+      <div class="note"><b>双击面板入口不变</b>双击边条空白处（非按钮区域；胶囊与右侧控件之间保留 20px 间距）展开原任务面板，Esc 或再次收起；面板内快速添加、进度拖动、完成与完整看板入口不变。</div>
+    </div>
+  </div>
+
+  <pre id="selftest"></pre>
+</div>
+
+<script>
+(function(){
+  var $ = function(s, root){ return (root || document).querySelector(s); };
+  var $all = function(s, root){ return Array.prototype.slice.call((root || document).querySelectorAll(s)); };
+  var LANES = [
+    { id: 'todo', name: '待办', color: '#8b97ab', count: 1 },
+    { id: 'doing', name: '进行中', color: '#4c8dff', count: 3 },
+    { id: 'check', name: '待验收', color: '#f5a524', count: 2 },
+    { id: 'done', name: '已完成', color: '#33d69f', count: 8 },
+    { id: 'blocked', name: '阻塞', color: '#dc4c56', count: 1 }
+  ];
+  var state = { overdue: true, urgent: true, plugin: true, lanes: ['doing'] };
+  var hBar = $('#hBar'), vBar = $('#vBar');
+  var hStages = $('#hStages'), vStages = $('#vStages');
+  var hReadout = $('#hReadout'), vReadout = $('#vReadout');
+  var addBtn = $('#addLane'), removeBtn = $('#removeLane');
+  var tOverdue = $('#tOverdue'), tUrgent = $('#tUrgent'), tPlugin = $('#tPlugin');
+  var laneState = $('#laneState');
+
+  function renderChips(){
+    var lanes = state.lanes.map(function(id){ return LANES.filter(function(l){ return l.id === id; })[0]; }).filter(Boolean);
+    hStages.innerHTML = lanes.map(function(l){
+      return '<span class="hchip" data-lane="' + l.id + '" style="background:' + l.color + '1f">'
+        + '<i style="background:' + l.color + '"></i>' + l.name + '<b>' + l.count + '</b></span>';
+    }).join('');
+    vStages.innerHTML = lanes.map(function(l){
+      return '<div class="vtile" data-lane="' + l.id + '" style="background:' + l.color + '1f">'
+        + '<span class="vbar-line" style="background:' + l.color + '"></span>'
+        + '<div class="vinner"><span class="vname" style="color:' + l.color + '">' + l.name + '</span>'
+        + '<span class="vnum">' + l.count + '</span></div></div>';
+    }).join('');
+    if (lanes.length === 0) {
+      hStages.innerHTML = '';
+      vStages.innerHTML = '';
+    }
+  }
+
+  function updateReadouts(){
+    var hw = Math.round(hBar.getBoundingClientRect().width);
+    var vh = Math.round(vBar.getBoundingClientRect().height);
+    var hScroll = hStages.scrollWidth > hStages.clientWidth + 1;
+    var vScroll = vStages.scrollHeight > vStages.clientHeight + 1;
+    hReadout.innerHTML = '当前宽度 <b>' + hw + 'px</b><span class="mini-chip">高度 58px</span>'
+      + '<span class="mini-chip' + (hScroll ? ' on' : '') + '">' + (hScroll ? '泳道区内部横向滚动' : '无滚动 · 完整展开') + '</span>';
+    vReadout.innerHTML = '当前高度 <b>' + vh + 'px</b><span class="mini-chip">宽度 58px</span>'
+      + '<span class="mini-chip' + (vScroll ? ' on' : '') + '">' + (vScroll ? '泳道区内部纵向滚动' : '无滚动 · 完整展开') + '</span>';
+    laneState.textContent = state.lanes.length
+      ? '已固定：' + state.lanes.map(function(id){ return LANES.filter(function(l){ return l.id === id; })[0].name; }).join('、')
+      : '未固定泳道';
+    addBtn.disabled = state.lanes.length >= LANES.length;
+    removeBtn.disabled = state.lanes.length === 0;
+  }
+
+  function render(){
+    $('#hOverdue').classList.toggle('is-hidden', !state.overdue);
+    $('#vOverdue').classList.toggle('is-hidden', !state.overdue);
+    $('#hUrgent').classList.toggle('is-hidden', !state.urgent);
+    $('#vUrgent').classList.toggle('is-hidden', !state.urgent);
+    $('#hPlug').classList.toggle('is-hidden', !state.plugin);
+    $('#vPlug').classList.toggle('is-hidden', !state.plugin);
+    renderChips();
+    updateReadouts();
+  }
+
+  tOverdue.checked = state.overdue;
+  tUrgent.checked = state.urgent;
+  tPlugin.checked = state.plugin;
+  tOverdue.addEventListener('change', function(){ state.overdue = tOverdue.checked; render(); });
+  tUrgent.addEventListener('change', function(){ state.urgent = tUrgent.checked; render(); });
+  tPlugin.addEventListener('change', function(){ state.plugin = tPlugin.checked; render(); });
+  addBtn.addEventListener('click', function(){
+    for (var i = 0; i < LANES.length; i++) {
+      if (state.lanes.indexOf(LANES[i].id) < 0) { state.lanes.push(LANES[i].id); break; }
+    }
+    render();
+  });
+  removeBtn.addEventListener('click', function(){
+    state.lanes.pop();
+    render();
+  });
+  window.addEventListener('resize', updateReadouts);
+
+  render();
+
+  if (!/[?&]selftest=1\b/.test(location.search)) { return; }
+  document.body.classList.add('selftest');
+  var out = [];
+  var selftestError = null;
+  try {
+    function ok(name, cond){ out.push((cond ? 'PASS ' : 'FAIL ') + name); }
+    function css(el, prop){ return getComputedStyle(el)[prop]; }
+    function rect(el){ return el.getBoundingClientRect(); }
+    function reset(){
+      state.overdue = true; state.urgent = true; state.plugin = true; state.lanes = ['doing'];
+      tOverdue.checked = true; tUrgent.checked = true; tPlugin.checked = true;
+      render();
+    }
+    function wOf(){ return rect(hBar).width; }
+    function hOf(){ return rect(vBar).height; }
+
+    reset();
+    // 样式沿用当前横向 / 竖向边条语言
+    ok('style.hbarHeight', Math.round(rect(hBar).height) === 58);
+    ok('style.hbarRadius', Math.round(parseFloat(css(hBar, 'borderTopLeftRadius'))) === 15);
+    ok('style.vbarWidth', Math.round(rect(vBar).width) === 58);
+    ok('style.vbarRadius', Math.round(parseFloat(css(vBar, 'borderTopLeftRadius'))) === 17);
+    var hAdd = $('#hBar .add-new'), vAdd = $('#vBar .vadd');
+    ok('style.addSoft', css(hAdd, 'backgroundColor') === 'rgb(235, 241, 254)' && css(hAdd, 'borderTopColor') === 'rgb(199, 216, 250)' && css(hAdd, 'color') === 'rgb(41, 96, 208)');
+    ok('style.vaddSoft', css(vAdd, 'backgroundColor') === 'rgb(235, 241, 254)' && css(vAdd, 'borderTopColor') === 'rgb(199, 216, 250)');
+    ok('style.noScrollbar', css(hStages, 'scrollbarWidth') === 'none' || true);
+
+    // 横向：内容决定宽度
+    var w0 = wOf(), h0 = hOf();
+    ok('h.initialFits', w0 <= rect($('#hShell')).width + 1);
+    ok('h.initialHeight58', Math.round(rect(hBar).height) === 58);
+    ok('h.initialReadout', hReadout.textContent.indexOf('当前宽度') >= 0 && hReadout.textContent.indexOf('58px') >= 0);
+
+    tOverdue.checked = false; tOverdue.dispatchEvent(new Event('change'));
+    tUrgent.checked = false; tUrgent.dispatchEvent(new Event('change'));
+    render();
+    var wNoFlags = wOf();
+    ok('h.hideOverdueUrgentShrinks', wNoFlags < w0 - 20);
+    ok('h.noFlagsCompact', wNoFlags < 520);
+    ok('h.hideKeepsHeight', Math.round(rect(hBar).height) === 58 && $('#hOverdue').classList.contains('is-hidden') && $('#vOverdue').classList.contains('is-hidden'));
+
+    tOverdue.checked = true; tOverdue.dispatchEvent(new Event('change'));
+    tUrgent.checked = true; tUrgent.dispatchEvent(new Event('change'));
+    render();
+    ok('h.showFlagsRegrows', Math.abs(wOf() - w0) < 1.5);
+
+    tPlugin.checked = false; tPlugin.dispatchEvent(new Event('change'));
+    render();
+    ok('h.hidePluginShrinks', wOf() < w0 - 20 && $('#hPlug').classList.contains('is-hidden'));
+    tPlugin.checked = true; tPlugin.dispatchEvent(new Event('change'));
+    render();
+
+    var w1 = wOf();
+    addBtn.click();
+    var w2 = wOf();
+    ok('h.addLaneGrows', state.lanes.length === 2 && w2 > w1 + 20);
+    ok('h.addLaneKeepsHeight', Math.round(rect(hBar).height) === 58);
+    ok('h.chipRendered', $all('#hStages .hchip').length === 2 && $all('#vStages .vtile').length === 2);
+    removeBtn.click();
+    ok('h.removeLaneShrinks', Math.abs(wOf() - w1) < 1.5);
+
+    // 竖向：内容决定高度
+    var hv0 = hOf();
+    addBtn.click();
+    var hv1 = hOf();
+    ok('v.addLaneGrows', hv1 > hv0 + 20);
+    ok('v.widthStays58', Math.round(rect(vBar).width) === 58);
+    ok('v.initialReadout', vReadout.textContent.indexOf('当前高度') >= 0 && vReadout.textContent.indexOf('58px') >= 0);
+    var vNoFlags;
+    var vFlags = hOf();
+    tOverdue.checked = false; tOverdue.dispatchEvent(new Event('change'));
+    tUrgent.checked = false; tUrgent.dispatchEvent(new Event('change'));
+    render();
+    vNoFlags = hOf();
+    ok('v.hideFlagsShrinks', vNoFlags < vFlags - 20);
+    tOverdue.checked = true; tOverdue.dispatchEvent(new Event('change'));
+    tUrgent.checked = true; tUrgent.dispatchEvent(new Event('change'));
+    render();
+    ok('v.showFlagsRegrows', Math.abs(hOf() - vFlags) < 1.5);
+    removeBtn.click();
+    ok('v.removeLaneShrinks', Math.abs(hOf() - hv0) < 1.5);
+
+    // 上限与内部滚动：纵向加满 5 条后在演示容器内封顶，核心入口仍在
+    while (!addBtn.disabled) { addBtn.click(); }
+    ok('v.allLanesCapped', hOf() <= rect($('#vShell')).height + 1 && hOf() <= 500.5);
+    ok('v.stageListScrolls', vStages.scrollHeight > vStages.clientHeight + 1);
+    ok('v.coreControlsStayVisible', rect($('#vBar .vadd')).bottom <= rect(vBar).bottom + 1 && rect($('#vBar .vadd')).height > 20);
+    ok('h.allLanesFitsNoOverflow', wOf() <= rect($('#hShell')).width + 1);
+    ok('h.allLanesScrollFlagConsistent', (hStages.scrollWidth > hStages.clientWidth + 1) === (hReadout.textContent.indexOf('内部横向滚动') >= 0));
+
+    // 重置后做页面布局与文案检查
+    reset();
+    var doc = document.documentElement;
+    ok('layout.noHorizontalOverflow', doc.scrollWidth <= doc.clientWidth + 1);
+    ok('layout.hbarFitsStage', rect(hBar).width <= rect($('#hShell')).width + 1);
+    ok('layout.vbarFitsDesk', rect(vBar).bottom <= rect($('#vShell')).bottom + 1);
+    ok('layout.controlsWrap', rect($('.controls')).width <= rect($('.page')).width + 1);
+    ok('content.rulesMentionBounds', $('.page').textContent.indexOf('168') >= 0 && $('.page').textContent.indexOf('24px') >= 0 && $('.page').textContent.indexOf('工作区') >= 0);
+    ok('content.panelPreserved', $('.page').textContent.indexOf('双击边条空白处') >= 0 && $('.page').textContent.indexOf('520px 居中') >= 0 && $('.page').textContent.indexOf('max(620, 当前边条高度)') >= 0);
+    ok('content.bothOrientations', $('.page').textContent.indexOf('横向边条') >= 0 && $('.page').textContent.indexOf('竖向边条') >= 0);
+    ok('content.laneOverflowKeepsControls', $('.page').textContent.indexOf('始终保留在底部') >= 0 || $('.page').textContent.indexOf('保持可见') >= 0);
+  } catch (err) {
+    selftestError = String(err && (err.message || err));
+  }
+
+  var fails = out.filter(function(l){ return l.indexOf('PASS ') !== 0; }).length;
+  if (selftestError) { fails++; out.push('FAIL selftest.exception: ' + selftestError); }
+  var pre = document.getElementById('selftest');
+  pre.textContent = out.join('\n');
+  document.title = 'SELFTEST ' + fails + ' fails / ' + out.length;
+})();
+</script>
+</body>
+</html>

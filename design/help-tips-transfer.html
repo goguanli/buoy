@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>浮标 · 提示文案迁移到「?」帮助浮层</title>
+<style>
+  :root{
+    --ink:#101828; --soft:#3D4A5E; --muted:#5F6C82; --faint:#7D8A9E; --hint:#A3AEC0;
+    --line:#E4EAF2; --hair:#EEF1F6; --surface:#FFFFFF; --window:#F0F3F9; --subtle:#F7F9FC;
+    --chip:#EEF2F7; --hover:#F0F4F9; --track:#E4E9F1;
+    --accent:#2F6FEB; --accent-ink:#2960D0; --accent-soft:#EBF1FE; --accent-chip:#D8E5FD; --accent-line:#C7D8FA;
+    --danger:#DC4C56; --danger-soft:#FCEEEF; --danger-line:#F3C9CD;
+    --warn:#B26B00; --warn-soft:#FBF3E6; --warn-line:#F0DDBB;
+    --green:#14855F; --green-soft:#E8F5EF; --green-line:#BFE3D4;
+  }
+  *{box-sizing:border-box}
+  html,body{max-width:100%;overflow-x:hidden}
+  body{
+    margin:0;min-height:100vh;font-family:"Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);
+    background:
+      radial-gradient(1100px 560px at 14% 8%,#EAF1FC 0%,rgba(234,241,252,0) 62%),
+      radial-gradient(900px 520px at 88% 82%,#E8F5EF 0%,rgba(232,245,239,0) 58%),
+      linear-gradient(140deg,#F4F7FB 0%,#E9EFF8 46%,#E6EDF6 100%);
+    padding:32px 36px 90px;
+  }
+  header{max-width:1120px;margin:0 auto 22px}
+  header h1{margin:0;font-size:22px;letter-spacing:.02em;line-height:1.4}
+  header p{margin:8px 0 0;font-size:12.5px;color:var(--muted);line-height:1.75}
+  header b{color:var(--ink)}
+  .grid{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+  .card{min-width:0;background:rgba(255,255,255,.92);border:1px solid #DFE6F0;border-radius:16px;padding:18px 20px 20px;box-shadow:0 14px 34px rgba(31,45,66,.09)}
+  .card h2{margin:0 0 4px;font-size:14px;display:flex;align-items:center;gap:8px}
+  .num{width:21px;height:21px;border-radius:7px;background:var(--accent-soft);color:var(--accent-ink);font-size:11px;display:grid;place-items:center;font-weight:700;flex:none}
+  .card .sub{margin:0 0 14px 29px;font-size:11px;color:var(--muted);line-height:1.7}
+  .card .sub b{color:var(--ink)}
+  .fig-note{font-size:10.5px;color:var(--muted);line-height:1.7;margin-top:10px}
+  .tag-red{display:inline-block;font-size:9.5px;font-weight:700;color:#B23A3A;background:var(--danger-soft);border:1px solid var(--danger-line);border-radius:999px;padding:2px 8px;margin-right:6px;vertical-align:1px}
+  .tag-blue{display:inline-block;font-size:9.5px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:999px;padding:2px 8px;margin-right:6px;vertical-align:1px}
+  .tag-green{display:inline-block;font-size:9.5px;font-weight:700;color:var(--green);background:var(--green-soft);border:1px solid var(--green-line);border-radius:999px;padding:2px 8px;margin-right:6px;vertical-align:1px}
+
+  /* 1. 前后对照 */
+  .compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .cmp{min-width:0;background:var(--window);border:1px solid #DCE4F0;border-radius:14px;padding:12px}
+  .cmp-cap{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);margin-bottom:8px;flex-wrap:wrap}
+  .mini-board{background:#fff;border:1px solid var(--line);border-radius:11px;padding:8px;display:flex;flex-direction:column;gap:7px;min-width:0}
+  .mini-tb{display:flex;align-items:center;gap:4px;min-width:0}
+  .mini-fld{height:18px;border-radius:5px;background:var(--surface);border:1px solid var(--line);flex:none}
+  .mini-fld.s1{width:48px;background:var(--subtle)}
+  .mini-fld.s2{width:24px}
+  .mini-fld.s3{width:21px}
+  .mini-sp{flex:1}
+  .mini-help{width:18px;height:18px;border-radius:5px;background:var(--surface);border:1px solid var(--border,var(--line));display:grid;place-items:center;font-size:9px;font-weight:700;color:var(--faint);flex:none}
+  .mini-help.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+  .mini-urgent{height:18px;border-radius:6px;background:var(--danger-soft);border:1px solid var(--danger-line)}
+  .mini-lanes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;min-width:0}
+  .mini-col{min-width:0;background:var(--subtle);border:1px solid var(--hair);border-radius:6px;padding:3px;display:flex;flex-direction:column;gap:3px}
+  .mini-col b{height:12px;border-radius:4px;background:var(--chip);display:block}
+  .mini-col i{display:block;background:#fff;border:1px solid var(--line);border-radius:4px;min-height:20px}
+  .mini-col i.dash{border-style:dashed;background:transparent;min-height:14px}
+  .mini-col i.fill{flex:1;min-height:26px;border-style:dashed;background:rgba(255,255,255,.55)}
+  .mini-ticker{height:18px;border-radius:6px;background:var(--subtle);border:1px solid var(--hair);display:flex;align-items:center;gap:3px;padding:0 5px}
+  .mini-ticker span{flex:1;height:5px;border-radius:3px;background:var(--track)}
+  .mini-ticker em{width:9px;height:3px;border-radius:2px;background:var(--accent);display:block}
+  .mini-ticker em.off{width:3px;height:3px;background:var(--track)}
+  .mini-tooltip{position:relative;border:1px solid var(--line);border-radius:9px;background:#fff;padding:7px 8px 4px;box-shadow:0 8px 18px rgba(31,45,66,.12)}
+  .mini-tooltip b{display:block;font-size:9.5px;margin-bottom:5px}
+  .mini-tooltip span{display:block;height:5px;border-radius:3px;background:var(--subtle);margin:0 0 5px 8px;position:relative}
+  .mini-tooltip span::before{content:"";position:absolute;left:-8px;top:1px;width:3px;height:3px;border-radius:50%;background:var(--accent)}
+  .mini-gain{font-size:10px;color:var(--green);background:var(--green-soft);border:1px solid var(--green-line);border-radius:8px;padding:4px 8px;margin-top:7px;line-height:1.55}
+  .mini-loss{font-size:10px;color:#B23A3A;background:var(--danger-soft);border:1px solid var(--danger-line);border-radius:8px;padding:4px 8px;margin-top:7px;line-height:1.55}
+
+  /* 2. 交互演示 */
+  .demo-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px 0}
+  .dbtn{height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--soft);font-family:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+  .dbtn:hover{background:var(--hover);color:var(--ink);border-color:#D5DEEB}
+  .dbtn.primary-ghost{color:var(--accent-ink);background:var(--accent-soft);border-color:var(--accent-line)}
+  .demo-readout{font-size:10.5px;color:var(--muted);line-height:1.6;margin-left:4px;flex:1 1 240px;min-width:0}
+  .demo-readout b{color:var(--accent-ink)}
+  .app-frame{min-width:0;background:var(--window);border:1px solid #DCE4F0;border-radius:18px;padding:14px 18px 16px;box-shadow:0 16px 38px rgba(31,45,66,.10)}
+  .shell-title{font-size:14px;font-weight:600;margin:0 0 10px 2px;color:var(--ink)}
+  .board-content{position:relative;min-width:0}
+  .tb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .tb-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
+  .fld{height:36px;border-radius:10px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:11px;color:var(--soft);white-space:nowrap;flex:none}
+  .fld.search{width:198px;color:var(--hint);background:var(--subtle);justify-content:flex-start}
+  .fld.search svg{width:12px;height:12px;flex:none;color:var(--faint)}
+  .fld.select{padding-right:8px}
+  .fld.select .caret{margin-left:auto;font-size:9px;color:var(--faint);padding-left:6px}
+  .fld.w1{width:104px}.fld.w3{width:92px}
+  .tb-actions{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}
+  .btn-ghost{height:36px;border:none;background:transparent;border-radius:10px;padding:0 10px;font-family:inherit;font-size:11.5px;color:var(--soft);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn-ghost:hover{background:var(--hover);color:var(--ink)}
+  .btn-ghost .count{font-size:10px;background:var(--chip);color:var(--muted);border-radius:7px;padding:1px 6px}
+  .btn-ghost .bic{font-size:11px;color:var(--faint)}
+  .btn-add-stage{height:36px;border-radius:10px;padding:0 12px;border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent-ink);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:3px}
+  .btn-add-stage:hover{background:var(--accent-chip);border-color:#AFC8F7}
+  .help-wrap{position:relative;flex:none}
+  .btn-help{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--faint);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;display:grid;place-items:center;line-height:1}
+  .btn-help:hover,.btn-help.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+
+  .help-panel{position:absolute;right:0;top:calc(100% + 6px);width:404px;max-width:calc(100vw - 32px);padding:14px 14px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 14px 32px rgba(31,45,66,.16);z-index:30;display:none}
+  .help-panel.show{display:block}
+  .help-title{font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.3}
+  .help-divider{height:1px;background:var(--hair);margin:8px 0}
+  .help-tips{list-style:none;margin:0;padding:0}
+  .help-tips li{display:flex;align-items:flex-start;gap:6px;margin:0 0 5px;font-size:11.5px;line-height:18px;color:var(--soft);min-width:0}
+  .help-tips li:last-child{margin-bottom:0}
+  .help-tips li .dot{width:5px;height:5px;border-radius:50%;background:var(--accent);flex:none;margin-top:6px}
+  .help-tips li .txt{min-width:0;overflow-wrap:anywhere}
+
+  .urgent{height:36px;border-radius:12px;border:1px solid var(--danger-line);background:var(--danger-soft);display:flex;align-items:center;gap:8px;padding:0 10px;margin-bottom:10px;min-width:0}
+  .urgent-label{display:inline-flex;align-items:center;gap:6px;color:var(--danger);font-size:10.5px;font-weight:700;flex:none}
+  .urgent-label i{width:16px;height:16px;border-radius:50%;background:var(--danger);color:#fff;font-style:normal;font-size:10px;font-weight:700;display:grid;place-items:center}
+  .urgent-chip{height:24px;border-radius:8px;background:rgba(255,255,255,.82);border:1px solid var(--danger-line);padding:0 8px;display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;color:var(--soft);min-width:0;overflow:hidden}
+  .urgent-chip .ut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+  .urgent-hint{margin-left:auto;font-size:9px;color:var(--muted);white-space:nowrap;flex:none}
+  .lane-band{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;border-radius:14px;background:#EDF4FF;border:1px solid #D9E7FB;padding:8px;min-width:0}
+  .lane-col{min-width:0;background:rgba(255,255,255,.86);border:1px solid #E0E8F2;border-radius:11px;padding:6px;display:flex;flex-direction:column;gap:6px;height:352px}
+  .lane-head{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--soft);padding:2px 2px 0}
+  .lane-head i{width:7px;height:7px;border-radius:50%;background:#9AA6B8;flex:none}
+  .lane-head b{margin-left:auto;font-size:9.5px;font-weight:600;color:var(--faint);background:var(--subtle);border-radius:7px;padding:0 5px}
+  .lane-card{border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px;font-size:10.5px;font-weight:600;line-height:1.5;color:var(--soft);min-width:0;overflow:hidden}
+  .lane-card.urgent-card{background:#FCEEEF;border-color:var(--danger-line);color:#5B2B2F}
+  .lane-card.mint{background:var(--green-soft);border-color:var(--green-line);color:#1F4D3E}
+  .lane-card small{display:block;font-weight:500;font-size:9px;opacity:.8;margin-top:3px}
+  .lane-bar{height:4px;border-radius:3px;background:var(--track);margin-top:6px;overflow:hidden}
+  .lane-bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+  .lane-drop{margin-top:auto;border:1.2px dashed #D7DEE9;border-radius:8px;min-height:20px;display:grid;place-items:center;font-size:9px;color:var(--hint)}
+  .lane-top-drop{height:76px;border:1.2px dashed #D7DEE9;border-radius:9px;display:grid;place-items:center;font-size:9px;color:var(--hint);flex:none}
+  .lane-fill{flex:1;min-height:8px}
+  .board-foot-note{margin-top:10px;font-size:10px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+  /* 3. 口径表 */
+  .spec{width:100%;border-collapse:collapse;font-size:11px;line-height:1.65}
+  .spec th,.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--hair);vertical-align:top}
+  .spec th{color:var(--muted);font-weight:600;font-size:10.5px;background:var(--subtle)}
+  .spec td:first-child{width:120px;color:var(--ink);font-weight:600;white-space:nowrap}
+  .spec tr:last-child td{border-bottom:none}
+  .spec code{font-family:Consolas,"Courier New",monospace;font-size:10.5px;background:var(--subtle);border:1px solid var(--hair);border-radius:4px;padding:0 4px}
+  .selftest{margin-top:12px;font-size:10.5px;color:var(--muted);line-height:1.6;white-space:pre-wrap;word-break:break-word}
+
+  @media (max-width:900px){
+    .compare{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (max-width:760px){
+    body{padding:18px 14px 60px}
+    .card{padding:14px 12px 16px;border-radius:14px}
+    .app-frame{padding:12px}
+    .fld.search{width:150px}
+    .fld.w1{width:92px}.fld.w3{width:84px}
+    .help-panel{width:min(404px,calc(100vw - 36px))}
+    .lane-band{min-width:520px}
+    .lane-scroll{overflow-x:auto;padding-bottom:2px}
+    .spec td:first-child{width:96px;white-space:normal}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>底部提示条迁移到右上角「?」帮助浮层</h1>
+  <p>底部文字轮换条占用整行高度，还只能一次看一条；<b>把整组提示文案原样迁到右上角「?」图标</b>，点击展开可一次读完，底部 46px 还给泳道区域。文案仍来自 <b>远程配置 / 缓存 / 内置默认</b>（<code>update/content.json</code> 的 <code>ticker</code> 字段保持兼容不改名）。</p>
+</header>
+
+<main class="grid">
+  <!-- 1. 前后对照 -->
+  <section class="card">
+    <h2><span class="num">1</span>改动前后：底部少一条，泳道上多一截</h2>
+    <p class="sub">旧版底部提示条高 36px + 上边距 10px；迁移后看板网格删掉第 5 行，泳道滚动区直接吃掉这 <b>46px</b>，提示文案不再轮换，全部收进「?」。</p>
+    <div class="compare">
+      <div class="cmp">
+        <div class="cmp-cap"><span class="tag-red">改动前</span>底部长条轮换，一次只看 1 条</div>
+        <div class="mini-board">
+          <div class="mini-tb"><span class="mini-fld s1"></span><span class="mini-fld s2"></span><span class="mini-fld s2"></span><span class="mini-fld s3"></span><span class="mini-fld s3"></span><span class="mini-sp"></span><span class="mini-help" id="miniHelpBefore">?</span></div>
+          <div class="mini-urgent"></div>
+          <div class="mini-lanes">
+            <div class="mini-col"><b></b><i></i><i class="fill"></i></div>
+            <div class="mini-col"><b></b><i></i><i class="fill"></i></div>
+            <div class="mini-col"><b></b><i></i><i class="fill"></i></div>
+            <div class="mini-col"><b></b><i class="dash"></i><i class="fill"></i></div>
+            <div class="mini-col"><b></b><i class="dash"></i><i class="fill"></i></div>
+          </div>
+          <div class="mini-ticker" id="miniTickerBefore"><span></span><em></em><em class="off"></em><em class="off"></em><em class="off"></em></div>
+        </div>
+        <div class="mini-loss">底部常驻 46px 被占用；11 条提示每 8 秒轮换，想回看只能等或点圆点；「?」里是另一套静态手势说明，两处内容重复。</div>
+      </div>
+      <div class="cmp">
+        <div class="cmp-cap"><span class="tag-green">改动后</span>底部留白收起，提示收进「?」浮层</div>
+        <div class="mini-board">
+          <div class="mini-tb"><span class="mini-fld s1"></span><span class="mini-fld s2"></span><span class="mini-fld s2"></span><span class="mini-fld s3"></span><span class="mini-fld s3"></span><span class="mini-sp"></span><span class="mini-help active" id="miniHelpAfter">?</span></div>
+          <div class="mini-urgent"></div>
+          <div class="mini-lanes">
+            <div class="mini-col"><b></b><i></i><i class="fill"></i></div>
+            <div class="mini-col"><b></b><i></i><i class="fill"></i></div>
+            <div class="mini-col"><b></b><i></i><i class="fill"></i></div>
+            <div class="mini-col"><b></b><i class="dash"></i><i class="fill"></i></div>
+            <div class="mini-col"><b></b><i class="dash"></i><i class="fill"></i></div>
+          </div>
+          <div class="mini-tooltip" aria-hidden="true"><b>操作提示</b><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="mini-gain">底部整行删除，泳道区下沿自然贴到看板底部（+46px）；点击「?」展开 404px 浮层，11 条提示一次看全，不再定时轮换。</div>
+      </div>
+    </div>
+    <div class="fig-note"><span class="tag-blue">内容范围</span>「?」浮层直接展示原滚动条的全部提示文案（默认 11 条，远程最多 20 条），不再保留另一套静态手势说明；原静态条目已被这些提示覆盖，避免重复。空列表仍回退内置默认。</div>
+  </section>
+
+  <!-- 2. 交互演示 -->
+  <section class="card" id="secBoard">
+    <h2><span class="num">2</span>新版看板：点击「?」展开操作提示</h2>
+    <p class="sub">点击右上角「?」切换操作提示浮层（再点「?」、点空白处或按 Esc 收起）。浮层宽 404px、右边缘与按钮对齐、位于按钮下方 6px；底部不再有提示条。下方按钮可模拟远程配置替换文案，验证同一数据源。</p>
+    <div class="demo-bar">
+      <button class="dbtn" type="button" id="demoToggle">隐藏 / 显示帮助浮层</button>
+      <button class="dbtn" type="button" id="demoRemote">切换为远程 3 条示例</button>
+      <button class="dbtn" type="button" id="demoReset">恢复默认 11 条</button>
+      <span class="demo-readout" id="demoReadout">当前：11 条提示 · 内容来自远程配置/缓存/内置默认</span>
+    </div>
+
+    <div class="app-frame" id="appFrame">
+      <div class="shell-title">任务看板</div>
+      <div class="board-content" id="boardContent">
+        <div class="tb">
+          <div class="tb-filters" aria-hidden="true">
+            <div class="fld search">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4.4"/><path d="M10.4 10.4L14 14"/></svg>
+              筛选任务…
+            </div>
+            <div class="fld select w1">全部优先级<span class="caret">▾</span></div>
+            <div class="fld select w1">全部负责人<span class="caret">▾</span></div>
+            <div class="fld select w3">全部泳道<span class="caret">▾</span></div>
+            <div class="fld select w3">全部时间<span class="caret">▾</span></div>
+          </div>
+          <div class="tb-actions">
+            <button class="btn-ghost" type="button" title="把「已完成」泳道里的任务移入归档">
+              <span class="bic">▤</span>归档已完成<span class="count">0</span>
+            </button>
+            <button class="btn-add-stage" type="button" title="添加泳道（最多 8 条）">＋ 添加泳道</button>
+            <span class="help-wrap">
+              <button class="btn-help" type="button" id="helpBtn" aria-haspopup="true" aria-expanded="true" aria-controls="helpPanel" title="操作提示">?</button>
+              <div class="help-panel show" id="helpPanel" role="tooltip" aria-label="操作提示">
+                <div class="help-title">操作提示</div>
+                <div class="help-divider"></div>
+                <ul class="help-tips" id="helpTips"></ul>
+              </div>
+            </span>
+          </div>
+        </div>
+
+        <div class="urgent" aria-hidden="true">
+          <span class="urgent-label"><i>!</i>紧急</span>
+          <span class="urgent-chip"><span class="ut">固元膏硅谷哦给修改哦给修改六一个</span></span>
+          <span class="urgent-hint">点击直达详情</span>
+        </div>
+
+        <div class="lane-scroll">
+          <div class="lane-band" id="laneBand">
+            <div class="lane-col">
+              <div class="lane-head"><i></i>待办<b>1</b></div>
+              <div class="lane-card">泳道底部添加测试</div>
+              <div class="lane-drop">＋ 添加任务</div>
+            </div>
+            <div class="lane-col">
+              <div class="lane-head"><i style="background:#4C8DFF"></i>进行中<b>1</b></div>
+              <div class="lane-card urgent-card">固元膏硅谷哦给修改哦给修改六一个<small style="color:#B23A3A">紧急</small><div class="lane-bar"><i style="width:47%"></i></div></div>
+              <div class="lane-drop">＋ 添加任务</div>
+            </div>
+            <div class="lane-col">
+              <div class="lane-head"><i style="background:#F5A524"></i>待验收<b>1</b></div>
+              <div class="lane-card mint">写周报（本周）<small style="color:#1F4D3E">11-12 → 11-21 · 逾期 29 天</small><div class="lane-bar"><i style="width:36%"></i></div></div>
+              <div class="lane-drop">＋ 添加任务</div>
+            </div>
+            <div class="lane-col">
+              <div class="lane-head"><i style="background:#FF7A5C"></i>阻塞<b>0</b></div>
+              <div class="lane-top-drop">＋ 拖任务到这里</div>
+              <div class="lane-fill"></div>
+              <div class="lane-drop">＋ 添加任务</div>
+            </div>
+            <div class="lane-col">
+              <div class="lane-head"><i style="background:#33D69F"></i>已完成<b>0</b></div>
+              <div class="lane-top-drop">＋ 拖任务到这里</div>
+              <div class="lane-fill"></div>
+              <div class="lane-drop">＋ 添加任务</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="board-foot-note"><span>泳道区已延伸到看板底部，没有底部提示条</span><span id="boardHeightNote">看板内容高度：<b>—</b></span></div>
+    </div>
+    <div class="fig-note"><span class="tag-blue">交互</span>点击「?」展开/收起，点空白处或按 Esc 收起；打开时「?」按钮呈主题色高亮。不使用计时器、轮换圆点或切换动画。帮助浮层与「添加泳道」等浮层一样为主题化卡片；文案过长时自动换行，不截断省略。</div>
+  </section>
+
+  <!-- 3. 口径 -->
+  <section class="card">
+    <h2><span class="num">3</span>实现口径与兼容</h2>
+    <table class="spec">
+      <thead><tr><th>项</th><th>约定</th></tr></thead>
+      <tbody>
+        <tr><td>内容来源</td><td>沿用 <code>RemoteContent.Ticker</code>（<code>update/content.json</code> 的 <code>ticker</code> 数组，最多 20 条、每条 160 字）；远程刷新后「?」列表同步更新，空列表回退内置默认 11 条。字段名不改，旧缓存/配置继续可用。</td></tr>
+        <tr><td>展示位置</td><td>看板工具栏右上角「?」按钮；浮层标题「操作提示」，下方逐条列出全部提示（小圆点 + 自动换行）。</td></tr>
+        <tr><td>浮层规格</td><td>宽 404px、内边距 14/12、右边缘与「?」按钮右缘对齐、位于按钮下方 6px；背景 <code>Surface</code>、描边 <code>BorderSoft</code>、圆角 14 与阴影沿用看板管理浮层样式。</td></tr>
+        <tr><td>打开方式</td><td>点击「?」切换展开/收起；点空白处或按 Esc 收起；打开时按钮呈主题色高亮。不再使用 8 秒轮换计时器与圆点，也不依赖悬停 Tooltip。</td></tr>
+        <tr><td>删除范围</td><td>移除看板底部提示条（<code>BoardTicker</code>、文字、圆点、动画、计时器及相关字段）；看板主体网格由 5 行改 4 行，浮层宿主跨 4 行，泳道区自然增高 46px。</td></tr>
+        <tr><td>文案去重</td><td>「?」原静态 8 行手势说明不再保留（改名、换色、更多设置、添加泳道、拖拽、排序、拖到边条、打开详情均已被 11 条提示覆盖）。</td></tr>
+        <tr><td>同步更新</td><td><code>docs/installer.md</code> 中 <code>ticker</code> 字段说明改为「右上角「?」帮助浮层提示文案」；测试用例补充「点击 ? 一次看全 11 条提示、底部无提示条」。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">4</span>自检</h2>
+    <div class="selftest" id="selftest">运行中…</div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var DEFAULT_TIPS = [
+    '在泳道底部点「＋ 添加任务」，填写主题即可创建任务',
+    '点击任务卡片打开详情，可添加子任务、附件、负责人和截止时间',
+    '拖动任务卡片可切换泳道；拖到桌面空白处，可生成桌面便签',
+    '悬停任务卡片点 ✓ 可快速完成；已完成的任务可悬停归档',
+    '自己添加的泳道可双击表头改名，也可左右拖动表头调整顺序',
+    '自己添加的泳道点色点可换颜色，点「⋯」可设置进入需填原因或删除',
+    '点右上角「＋ 添加泳道」新建泳道（最多 8 条）；拖表头到边缘小浮标可固定成胶囊',
+    '按 Alt + Space 随时呼出主界面；截图插件默认单击鼠标滚轮，框选后点 ✓ 复制到剪贴板',
+    '筛选栏可按优先级、负责人、泳道和到期时间筛选，搜索支持多个关键词',
+    '点侧栏「今日总进度」进入统计，可按月查看完成日历与任务汇总',
+    '任务、进度与记录都保存在本机，离线也能正常使用'
+  ];
+  var REMOTE_TIPS = ['远程提示：插件目录已上线', '远程提示：新增外观主题', '远程提示：离线仍可使用'];
+  var tips = DEFAULT_TIPS.slice();
+  var remotePreview = false;
+  function $(id){ return document.getElementById(id); }
+  function rect(el){ return el.getBoundingClientRect(); }
+  function renderTips(){
+    var list = $('helpTips');
+    list.innerHTML = '';
+    tips.forEach(function(t){
+      var li = document.createElement('li');
+      var dot = document.createElement('span'); dot.className = 'dot';
+      var txt = document.createElement('span'); txt.className = 'txt'; txt.textContent = t;
+      li.appendChild(dot); li.appendChild(txt);
+      list.appendChild(li);
+    });
+    $('demoReadout').textContent = '当前：' + tips.length + ' 条提示 · ' + (remotePreview ? '远程配置示例' : '内容来自远程配置/缓存/内置默认');
+    $('boardHeightNote').innerHTML = '看板内容高度：<b>' + Math.round(rect($('appFrame')).height) + 'px</b>';
+  }
+  function setTips(list, remote){
+    remotePreview = !!remote;
+    tips = list.slice();
+    renderTips();
+  }
+  function setOpen(open){
+    var panel = $('helpPanel'); var btn = $('helpBtn');
+    panel.classList.toggle('show', open);
+    btn.classList.toggle('active', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) { $('boardHeightNote').innerHTML = '看板内容高度：<b>' + Math.round(rect($('appFrame')).height) + 'px</b>'; }
+  }
+  $('helpBtn').addEventListener('click', function(){ setOpen(!$('helpPanel').classList.contains('show')); });
+  $('helpBtn').addEventListener('mouseenter', function(){ setOpen(true); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { setOpen(false); } });
+  $('demoToggle').addEventListener('click', function(){ setOpen(!$('helpPanel').classList.contains('show')); });
+  $('demoRemote').addEventListener('click', function(){ setTips(REMOTE_TIPS, true); });
+  $('demoReset').addEventListener('click', function(){ setTips(DEFAULT_TIPS, false); });
+
+  renderTips();
+  setOpen(true);
+
+  // ===== 自检 =====
+  var results = [];
+  function ok(name, cond){ results.push({ name: name, ok: !!cond }); }
+  var fails = results.filter(function(r){ return !r.ok; });
+
+  // 基础内容与结构
+  ok('layout.noPageOverflow', document.documentElement.scrollWidth <= window.innerWidth + 1);
+  ok('mock.noTickerInFrame', !$('appFrame').querySelector('.mini-ticker') && !$('appFrame').querySelector('.ticker'));
+  ok('mock.tickerAbsentInBoard', $('boardContent').querySelectorAll('.mini-ticker,.ticker,[id*="Ticker"]').length === 0);
+  ok('panel.openByDefault', $('helpPanel').classList.contains('show'));
+  ok('tips.defaultCount11', document.querySelectorAll('#helpTips li').length === 11);
+  ok('tips.title', document.querySelector('#helpPanel .help-title').textContent === '操作提示');
+  var allDots = Array.prototype.every.call(document.querySelectorAll('#helpTips li'), function(li){ return !!li.querySelector('.dot'); });
+  ok('tips.everyItemHasBullet', allDots);
+  var noEmpty = Array.prototype.every.call(document.querySelectorAll('#helpTips .txt'), function(el){ return el.textContent.trim().length > 4; });
+  ok('tips.noEmptyText', noEmpty);
+  var firstText = document.querySelector('#helpTips .txt').textContent;
+  ok('tips.firstTextIsAddTask', firstText.indexOf('添加任务') >= 0);
+  ok('tips.noStaticGestureDuplication', document.querySelector('#helpPanel').textContent.indexOf('双击泳道表头名称可改名') < 0);
+
+  // 浮层几何：与 ? 按钮右边对齐、按钮下方 6px、不超出看板
+  var btnR = rect($('helpBtn')), panelR = rect($('helpPanel')), frameR = rect($('appFrame'));
+  ok('panel.width404', Math.round(panelR.width) === 404);
+  ok('panel.rightAlignedToButton', Math.abs(panelR.right - btnR.right) <= 1);
+  ok('panel.topBelowButton6', Math.abs(panelR.top - btnR.bottom - 6) <= 1);
+  ok('panel.insideFrameHorizontally', panelR.left >= frameR.left - 1 && panelR.right <= frameR.right + 1);
+  ok('panel.insideViewport', panelR.left >= 0 && panelR.right <= window.innerWidth + 1);
+  ok('panel.noHorizontalOverflow', $('helpPanel').scrollWidth <= $('helpPanel').clientWidth + 1);
+  ok('panel.listNoHorizontalOverflow', $('helpTips').scrollWidth <= $('helpTips').clientWidth + 1);
+  var everyTipFits = Array.prototype.every.call(document.querySelectorAll('#helpTips .txt'), function(el){
+    return el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= panelR.right - 8;
+  });
+  ok('tips.everyTextFitsPanel', everyTipFits);
+  var lastTipR = rect(document.querySelector('#helpTips li:last-child'));
+  ok('panel.fullyVisibleWithAllTips', lastTipR.bottom <= panelR.bottom + 1 && panelR.bottom <= window.innerHeight);
+  ok('tips.allWrappedVisible', Array.prototype.every.call(document.querySelectorAll('#helpTips .txt'), function(el){ return el.scrollHeight <= el.clientHeight + 2; }));
+
+  // 按钮在工具栏最右；看板底部没有提示条占位
+  var actionsR = rect(document.querySelector('.tb-actions'));
+  ok('button.isLastInActions', Math.abs(btnR.right - actionsR.right) <= 1);
+  ok('board.contentIsFlexNoTickerRow', $('boardContent').children.length === 3);
+  var noteText = $('boardHeightNote').textContent;
+  ok('board.footNoteShowsHeight', /看板内容高度：\d+px/.test(noteText));
+  ok('mini.beforeHasTicker', !!$('miniTickerBefore'));
+  ok('mini.afterHelpActive', $('miniHelpAfter').classList.contains('active'));
+
+  // 远程配置 -> 列表同步；空/恢复
+  setTips(REMOTE_TIPS);
+  ok('remote.updatesTipCount', document.querySelectorAll('#helpTips li').length === 3);
+  ok('remote.updatesFirstText', document.querySelector('#helpTips .txt').textContent.indexOf('远程提示') === 0);
+  ok('remote.readoutUpdates', $('demoReadout').textContent.indexOf('3 条提示') >= 0);
+  setTips(DEFAULT_TIPS);
+  ok('remote.restoreCount', document.querySelectorAll('#helpTips li').length === 11);
+  ok('remote.restoreFirstText', document.querySelector('#helpTips .txt').textContent === DEFAULT_TIPS[0]);
+
+  // 开关浮层：按钮切换 / Esc
+  $('helpBtn').click();
+  ok('ui.toggleClosesPanel', !$('helpPanel').classList.contains('show'));
+  ok('ui.toggleAriaFalse', $('helpBtn').getAttribute('aria-expanded') === 'false');
+  ok('ui.togglePanelHidden', getComputedStyle($('helpPanel')).display === 'none');
+  $('helpBtn').click();
+  ok('ui.toggleOpensPanel', $('helpPanel').classList.contains('show'));
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  ok('ui.escClosesPanel', !$('helpPanel').classList.contains('show'));
+  $('demoToggle').click();
+  ok('ui.demoToggleOpensPanel', $('helpPanel').classList.contains('show'));
+  ok('panel.geometryStillValidAfterReopen', Math.abs(rect($('helpPanel')).right - rect($('helpBtn')).right) <= 1);
+
+  var passed = results.filter(function(r){ return r.ok; }).length;
+  fails = results.filter(function(r){ return !r.ok; });
+  var box = document.getElementById('selftest');
+  box.textContent = (fails.length ? 'FAIL: ' + fails.map(function(f){ return f.name; }).join(', ') : '全部通过') + ' · ' + passed + ' / ' + results.length + ' 项 · viewport ' + window.innerWidth + 'px';
+  document.title = 'SELFTEST ' + fails.length + ' fails / ' + results.length + (fails.length ? ' :: ' + fails.map(function(f){ return f.name; }).join(',') : '');
+})();
+</script>
+</body>
+</html>

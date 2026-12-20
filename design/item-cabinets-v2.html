@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>浮标 Buoy · 文件柜物品柜设计稿 v2</title>
+<style>
+  :root {
+    --bg: #eef2f8;
+    --surface: #ffffff;
+    --surface-2: #f3f6fa;
+    --line: #e2e8f0;
+    --line-soft: #e8edf3;
+    --text: #1b2430;
+    --text-2: #3d4a5c;
+    --muted: #66748a;
+    --faint: #8a96a8;
+    --hint: #9aa5b5;
+    --accent: #3b7bea;
+    --accent-2: #2f6fe4;
+    --accent-soft: #e7effd;
+    --danger: #d94550;
+    --ok: #15855f;
+    --shadow: 0 22px 50px rgba(23,43,77,.18), 0 3px 10px rgba(23,43,77,.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    background:
+      radial-gradient(900px 420px at 8% -10%, #ffffff 0%, rgba(255,255,255,0) 60%),
+      radial-gradient(800px 460px at 100% 0%, #e3ecfb 0%, rgba(227,236,251,0) 58%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 36px 28px 72px; }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(59,123,234,.09); border: 1px solid rgba(59,123,234,.26);
+    color: var(--accent-2); font-size: 11px; letter-spacing: .6px;
+  }
+  .kicker::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px rgba(59,123,234,.6); }
+  h1 { margin: 14px 0 8px; font-size: 30px; letter-spacing: -.5px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .sub { margin: 0; max-width: 920px; color: var(--muted); font-size: 13px; line-height: 1.85; }
+  .decision { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+  .dec {
+    flex: 1 1 250px; border: 1px solid var(--line); border-radius: 13px; padding: 13px 15px;
+    background: rgba(255,255,255,.85); box-shadow: 0 1px 3px rgba(23,43,77,.04);
+  }
+  .dec em { display:block; font-style:normal; font-size: 10px; letter-spacing:.5px; color: var(--accent-2); margin-bottom: 6px; }
+  .dec b { font-size: 12.5px; }
+  .dec p { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+
+  .stage-block { margin-top: 34px; }
+  .block-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+  .block-head h2 { margin: 0; font-size: 16px; }
+  .block-head span { font-size: 11px; color: var(--faint); }
+
+  .stage {
+    position: relative; border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+    padding: 34px 20px 40px;
+    background:
+      radial-gradient(620px 300px at 14% 0%, rgba(59,123,234,.10), rgba(59,123,234,0) 62%),
+      linear-gradient(160deg, #fbfdff, #eef2f8 74%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.6);
+  }
+
+  /* ---------- window mock ---------- */
+  .win {
+    position: relative; margin: 0 auto; width: 1060px; height: 812px;
+    background: #f7f9fc; border: 1px solid var(--line); border-radius: 20px;
+    box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .win-head { display: flex; align-items: center; gap: 12px; padding: 16px 22px 0; }
+  .logo { width: 38px; height: 38px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-2);
+          display:flex; align-items:center; justify-content:center; font-weight:700; font-size:16px; }
+  .win-title b { display:block; font-size: 15.5px; }
+  .win-title span { display:block; font-size: 10px; color: var(--muted); margin-top: 3px; }
+  .win-stats { margin-left: auto; display:flex; gap: 16px; font-size: 10.5px; color: var(--muted); }
+  .win-stats b { color: var(--text); font-weight: 600; }
+  .win-stats .warn b { color: #b87400; }
+  .win-stats .ok b { color: var(--ok); }
+  .win-actions { display:flex; gap: 6px; margin-left: 8px; }
+  .win-btn { height: 27px; padding: 0 11px; border-radius: 8px; border: 0; background: transparent;
+             color: var(--muted); font-size: 10.5px; font-family: inherit; cursor: default; }
+
+  .taskbar { display: flex; gap: 10px; padding: 14px 22px 0; }
+  .taskbar .fake-input { flex: 1; height: 36px; border-radius: 8px; border: 1px solid var(--line);
+                         background: var(--surface-2); color: var(--hint); font-size: 11.5px;
+                         display: flex; align-items: center; padding: 0 13px; }
+  .taskbar .mini { width: 78px; height: 36px; border-radius: 8px; border: 1px solid var(--line);
+                   background: var(--surface-2); color: var(--muted); font-size: 11px;
+                   display:flex; align-items:center; justify-content:space-between; padding: 0 10px; }
+  .taskbar .add-task { height: 36px; padding: 0 16px; border-radius: 8px; background: var(--accent); color: #fff;
+                       font-size: 11.5px; display:flex; align-items:center; }
+
+  .tabs { display: flex; gap: 4px; padding: 14px 22px 0; border-bottom: 0; }
+  .tab { height: 30px; padding: 0 13px; border-radius: 8px; display: flex; align-items: center; gap: 6px;
+         font-size: 12px; color: var(--muted); }
+  .tab.active { background: var(--accent-soft); color: var(--accent-2); }
+  .tab .badge { min-width: 18px; height: 15px; padding: 0 5px; border-radius: 8px; background: #f0f4f9;
+                color: var(--muted); font-size: 9.5px; display:flex; align-items:center; justify-content:center; }
+  .tab.active .badge { background: #dbe8fc; color: var(--accent-2); }
+
+  .page { flex: 1; padding: 14px 22px 20px; display: flex; gap: 14px; min-height: 0; }
+
+  /* ---------- left rail ---------- */
+  .rail {
+    width: 208px; flex: 0 0 208px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 13px; padding: 10px; display: flex; flex-direction: column; min-height: 0;
+  }
+  .rail-all, .cab {
+    width: 100%; border: 0; background: transparent; border-radius: 9px; font-family: inherit;
+    display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 9px; cursor: pointer;
+    color: var(--text-2); font-size: 12px; text-align: left;
+  }
+  .rail-all:hover, .cab:hover { background: #f3f6fb; }
+  .rail-all.active, .cab.active { background: var(--accent-soft); color: var(--accent-2); }
+  .rail-all .ico { width: 20px; height: 20px; border-radius: 7px; background: #eef3fb; color: var(--accent-2);
+                   font-size: 11px; display:flex; align-items:center; justify-content:center; }
+  .rail-all.active .ico { background: #d8e6fc; }
+  .rail-all .nm { flex: 1; font-weight: 600; }
+  .rail-all .cnt, .cab .cnt { font-size: 9.5px; color: var(--muted); background: #f0f4f9;
+                              min-width: 18px; height: 16px; padding: 0 5px; border-radius: 8px;
+                              display:flex; align-items:center; justify-content:center; }
+  .rail-all.active .cnt, .cab.active .cnt { background: #d8e6fc; color: var(--accent-2); }
+  .rail-sec { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 9px 6px;
+              font-size: 10px; color: var(--faint); letter-spacing: .3px; }
+  .cab-list { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+  .cab-list::-webkit-scrollbar { width: 6px; }
+  .cab-list::-webkit-scrollbar-thumb { background: #dbe3ee; border-radius: 3px; }
+  .cab .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; }
+  .cab.active .dot { box-shadow: 0 0 0 3px rgba(59,123,234,.14); }
+  .cab .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cab .pen { width: 18px; height: 18px; border: 0; border-radius: 6px; background: transparent;
+              color: var(--muted); font-size: 10px; padding: 0; cursor: pointer; opacity: 0; }
+  .cab:hover .pen { opacity: 1; }
+  .cab .pen:hover { background: #e6edf8; color: var(--accent-2); }
+  .rail-add {
+    margin-top: 8px; height: 36px; border-radius: 9px; border: 1px dashed #cfdaea; background: transparent;
+    color: var(--accent-2); font-family: inherit; font-size: 11.5px; cursor: pointer; flex: 0 0 36px;
+  }
+  .rail-add:hover { background: #f4f8ff; border-color: var(--accent); }
+
+  /* ---------- right pane ---------- */
+  .pane { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+  .pane-head { display: flex; align-items: center; gap: 10px; }
+  .pane-ico { width: 26px; height: 26px; border-radius: 9px; display:flex; align-items:center; justify-content:center;
+              font-size: 12px; background: var(--accent-soft); color: var(--accent-2); }
+  .pane-title { font-size: 17px; font-weight: 600; }
+  .pane-count { font-size: 9.5px; color: var(--muted); background: #eef2f8; border-radius: 8px; padding: 2px 7px; }
+  .pane-ops { margin-left: auto; display: flex; gap: 4px; }
+  .ghost { height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent;
+           color: var(--muted); font-family: inherit; font-size: 10.5px; cursor: pointer; }
+  .ghost:hover { background: #eef3fb; color: var(--text); }
+  .ghost.danger:hover { background: rgba(217,69,80,.08); color: var(--danger); }
+
+  .quick { display: flex; gap: 10px; margin-top: 12px; }
+  .field { position: relative; }
+  .field input { width: 100%; height: 38px; padding: 0 13px; border-radius: 8px; border: 1px solid var(--line);
+                 background: var(--surface); color: var(--text); font-size: 12px; font-family: inherit; outline: none; }
+  .field input::placeholder { color: var(--hint); }
+  .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,123,234,.12); }
+  .field.name { flex: 1; }
+  .field.spot { width: 214px; }
+  .field.qty { width: 92px; }
+  .btn-primary { height: 38px; padding: 0 20px; border: 0; border-radius: 8px; background: var(--accent); color: #fff;
+                 font-size: 12px; font-family: inherit; cursor: pointer; }
+  .btn-primary:hover { background: var(--accent-2); }
+  .quick-error { height: 15px; margin: 4px 0 0; color: var(--danger); font-size: 10.5px; }
+  .all-hint { margin-top: 12px; height: 36px; border-radius: 9px; background: #f2f6fc; border: 1px dashed #d8e2f1;
+              color: var(--muted); font-size: 11px; display: flex; align-items: center; padding: 0 13px; }
+
+  .find { display: flex; align-items: center; gap: 12px; margin: 8px 0 10px; }
+  .find .meta { font-size: 10.5px; color: var(--muted); }
+  .find .meta b { color: var(--text-2); font-weight: 600; }
+  .find .field.search { margin-left: auto; width: 240px; }
+  .find .field.search input { height: 32px; background: var(--surface); }
+
+  .list-wrap { flex: 1; overflow: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 10px; }
+  .list-wrap::-webkit-scrollbar { width: 8px; }
+  .list-wrap::-webkit-scrollbar-thumb { background: #dbe3ee; border-radius: 4px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px 14px; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 9px 6px; margin: 0 -6px;
+          border-bottom: 1px solid var(--line-soft); border-radius: 7px; }
+  .item:last-child { border-bottom: 0; }
+  .item:hover { background: #f6f9fe; }
+  .item .main { flex: 1; min-width: 0; }
+  .item .name-row { display: flex; align-items: center; gap: 7px; }
+  .item .name { font-size: 12px; font-weight: 600; }
+  .item .qty { font-size: 9.5px; color: var(--accent-2); background: var(--accent-soft); border-radius: 6px; padding: 1px 6px; }
+  .item .spot { font-size: 9.5px; color: #5d6b80; background: #f1f4f9; border-radius: 6px; padding: 1px 6px; }
+  .item .note { margin-top: 3px; font-size: 10.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .stamp { width: 76px; text-align: right; font-size: 9.5px; color: var(--hint); }
+  .item .ops { display: flex; gap: 2px; }
+  .item .ops button { height: 24px; padding: 0 8px; border: 0; background: transparent; border-radius: 6px;
+                      color: var(--muted); font-size: 10.5px; font-family: inherit; cursor: pointer; }
+  .item .ops button:hover { background: #eef3fb; color: var(--text); }
+  .item .ops button.del:hover { background: rgba(217,69,80,.08); color: var(--danger); }
+
+  .group { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 4px; }
+  .group-head { display: flex; align-items: center; gap: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--line-soft); }
+  .group-head .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .group-head .loc { border: 0; background: transparent; padding: 0; font-family: inherit; font-size: 12px;
+                     font-weight: 600; color: var(--text-2); cursor: pointer; }
+  .group-head .loc:hover { color: var(--accent-2); }
+  .group-head .count { margin-left: auto; font-size: 9.5px; color: var(--muted); background: #f0f4f9;
+                       border-radius: 8px; padding: 1px 7px; }
+
+  .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+           color: var(--hint); font-size: 12px; }
+  .empty .art { width: 54px; height: 54px; border-radius: 16px; background: #eef3fb; color: var(--accent-2);
+                display:flex; align-items:center; justify-content:center; font-size: 22px; }
+  .empty b { color: var(--muted); font-weight: 600; }
+  .empty span { font-size: 11px; }
+  .empty .btn-primary { margin-top: 6px; height: 34px; font-size: 11.5px; padding: 0 16px; }
+
+  /* dialog */
+  .mask { position: absolute; inset: 0; background: rgba(27,36,48,.18); display: none; align-items: center; justify-content: center; z-index: 5; }
+  .mask.show { display: flex; }
+  .dialog { width: 430px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+            box-shadow: var(--shadow); padding: 20px 22px; }
+  .dialog h3 { margin: 0; font-size: 15px; }
+  .dialog .sub2 { margin: 4px 0 0; font-size: 10.5px; color: var(--muted); }
+  .form { display: grid; gap: 10px; margin-top: 14px; }
+  .form label { display: grid; gap: 5px; font-size: 10.5px; color: var(--muted); }
+  .form input, .form textarea, .form select { width: 100%; border: 1px solid var(--line); border-radius: 8px;
+                                background: var(--surface-2); padding: 8px 11px; font-size: 12px; font-family: inherit;
+                                color: var(--text); outline: none; resize: none; }
+  .form input:focus, .form textarea:focus, .form select:focus { border-color: var(--accent); background: var(--surface); }
+  .dialog .row2 { display: grid; grid-template-columns: 1fr 120px; gap: 10px; }
+  .colors { display: flex; gap: 8px; margin-top: 2px; }
+  .swatch { width: 24px; height: 24px; border-radius: 50%; border: 0; cursor: pointer; position: relative; }
+  .swatch.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent); }
+  .dialog .error { min-height: 15px; margin: 6px 0 0; color: var(--danger); font-size: 10.5px; }
+  .dialog .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .btn-ghost { height: 34px; padding: 0 15px; border: 0; border-radius: 8px; background: transparent; color: var(--muted);
+               font-size: 11.5px; font-family: inherit; cursor: pointer; }
+  .btn-ghost:hover { background: #f0f4f9; color: var(--text); }
+  .btn-danger { height: 34px; padding: 0 15px; border: 0; border-radius: 8px; background: var(--danger); color: #fff;
+                font-size: 11.5px; font-family: inherit; cursor: pointer; }
+  .confirm p { margin: 12px 0 0; font-size: 12px; color: var(--text-2); line-height: 1.7; }
+  .confirm p b { color: var(--text); }
+
+  .toast { position: absolute; left: 50%; top: 40px; transform: translateX(-50%) translateY(-6px);
+           background: rgba(27,36,48,.9); color: #fff; font-size: 11px; padding: 7px 14px; border-radius: 9px;
+           opacity: 0; transition: .18s; pointer-events: none; z-index: 6; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .notes { margin-top: 26px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .note-card { border: 1px solid var(--line); background: rgba(255,255,255,.85); border-radius: 12px; padding: 13px 15px; }
+  .note-card b { font-size: 12px; }
+  .note-card ul { margin: 8px 0 0; padding-left: 16px; color: var(--muted); font-size: 11.5px; line-height: 1.85; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="kicker">BUOY · ITEM CABINETS V2</span>
+  <h1>先建<em>文件柜</em>，再把东西放进去</h1>
+  <p class="sub">物品不再一条条平铺，而是归属到具体文件柜。左侧选柜、右侧增删改查；不记得放哪时，切到「全部物品」搜索。</p>
+
+  <div class="decision">
+    <div class="dec">
+      <em>结构</em>
+      <b>文件柜是容器，物品必须归柜</b>
+      <p>一个柜子收纳同一处的物品；柜内位置（第 2 层 / 红盒）选填，不再强制手写位置。</p>
+    </div>
+    <div class="dec">
+      <em>导航</em>
+      <b>左栏选柜，右栏管物</b>
+      <p>左栏常驻全部物品与各柜件数；先选柜再添加，避免新增时还要想"位置填什么"。</p>
+    </div>
+    <div class="dec">
+      <em>查找</em>
+      <b>全部视图保留跨柜搜索</b>
+      <p>按柜分组展示，点组头直接进柜；编辑物品时可切换所属文件柜完成移柜。</p>
+    </div>
+  </div>
+
+  <div class="stage-block">
+    <div class="block-head"><h2>物品柜页面</h2><span>左侧文件柜 → 柜内增删改查 → 全部视图跨柜搜索</span></div>
+
+    <div class="stage">
+      <div class="win">
+        <div class="win-head">
+          <div class="logo">浮</div>
+          <div class="win-title">
+            <b>浮标 · 工作看板</b>
+            <span>1 个分组 · 3 条泳道 · 数据保存在本机</span>
+          </div>
+          <div class="win-stats">
+            <span>任务 <b>1</b></span>
+            <span class="warn">未完成 <b>1</b></span>
+            <span class="ok">已完成 <b>0</b></span>
+            <span>紧急 <b>0</b></span>
+          </div>
+          <div class="win-actions">
+            <button class="win-btn">泳道设置</button>
+            <button class="win-btn">—</button>
+            <button class="win-btn">✕</button>
+          </div>
+        </div>
+
+        <div class="taskbar">
+          <div class="fake-input">输入任务标题，回车添加到「待办」</div>
+          <div class="mini">普通 <span>▾</span></div>
+          <div class="add-task">添加任务</div>
+        </div>
+
+        <div class="tabs">
+          <div class="tab">看板</div>
+          <div class="tab">备忘 <span class="badge">2</span></div>
+          <div class="tab active">物品柜 <span class="badge" id="tabCount">4</span></div>
+          <div class="tab">统计</div>
+          <div class="tab">记录</div>
+          <div class="tab">设置</div>
+        </div>
+
+        <div class="page">
+          <div class="rail">
+            <button class="rail-all active" id="allRow">
+              <span class="ico">▤</span>
+              <span class="nm">全部物品</span>
+              <span class="cnt" id="allCount">4</span>
+            </button>
+            <div class="rail-sec"><span>文件柜</span><span id="cabCount">3</span></div>
+            <div class="cab-list" id="cabList"></div>
+            <button class="rail-add" id="newCabBtn">＋ 新建文件柜</button>
+          </div>
+
+          <div class="pane" id="pane"></div>
+        </div>
+      </div>
+
+      <!-- cabinet dialog -->
+      <div class="mask" id="cabMask">
+        <div class="dialog">
+          <h3 id="cabDialogTitle">新建文件柜</h3>
+          <p class="sub2" id="cabDialogSub">用一个柜子收纳同一处的物品，之后随时可以改名或换颜色。</p>
+          <div class="form">
+            <label>名称<input id="cabName" maxlength="30" placeholder="比如：工作台、样品柜、文件柜"></label>
+            <label>颜色<span class="colors" id="cabColors"></span></label>
+          </div>
+          <p class="error" id="cabError"></p>
+          <div class="foot">
+            <button class="btn-ghost" id="cabCancel">取消</button>
+            <button class="btn-primary" id="cabSave">保存</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- item dialog -->
+      <div class="mask" id="itemMask">
+        <div class="dialog">
+          <h3 id="itemDialogTitle">编辑物品</h3>
+          <p class="sub2">修改后立即保存到本机。</p>
+          <div class="form">
+            <div class="row2">
+              <label>名称<input id="itName" maxlength="60"></label>
+              <label>数量<input id="itQty" maxlength="20" placeholder="选填"></label>
+            </div>
+            <label>所属文件柜<select id="itCab"></select></label>
+            <label>柜内位置<input id="itSpot" maxlength="60" placeholder="选填：第 2 层 · 左侧 / 红盒 / 抽屉 B"></label>
+            <label>备注<textarea id="itNote" rows="2" maxlength="200" placeholder="选填：外观、借用情况、配件…"></textarea></label>
+          </div>
+          <p class="error" id="itError"></p>
+          <div class="foot">
+            <button class="btn-ghost" id="itCancel">取消</button>
+            <button class="btn-primary" id="itSave">保存</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- delete confirm -->
+      <div class="mask" id="delMask">
+        <div class="dialog confirm">
+          <h3 id="delTitle">删除物品</h3>
+          <p id="delText"></p>
+          <div class="foot" style="margin-top:16px">
+            <button class="btn-ghost" id="delCancel">取消</button>
+            <button class="btn-danger" id="delConfirm">删除</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note-card">
+      <b>文件柜与物品</b>
+      <ul>
+        <li>新建柜自动选下一个颜色，可随时改名换色。</li>
+        <li>柜内位置、数量、备注都选填，只有物品名必填。</li>
+        <li>编辑物品可改所属柜，件数自动迁移。</li>
+        <li>删柜需确认，柜内物品一并删除。</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <b>查找与空态</b>
+      <ul>
+        <li>全部视图按柜分组，点柜名直接进柜。</li>
+        <li>搜索匹配名称、柜内位置、数量、备注、柜名。</li>
+        <li>没有文件柜时只显示"新建文件柜"引导。</li>
+        <li>柜内无物品 / 搜索无结果分别给不同提示。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  const PALETTE = ['#4C8DFF', '#7FB0FF', '#B07CFF', '#F5A524', '#FF7A5C', '#33D69F', '#FF5D6C', '#7F8EA6'];
+
+  const state = {
+    cabinets: [
+      { id: 1, name: '工作台', color: '#4C8DFF' },
+      { id: 2, name: '样品柜', color: '#B07CFF' },
+      { id: 3, name: '文件柜', color: '#F5A524' }
+    ],
+    items: [
+      { id: 1, cabinetId: 1, name: '游标卡尺', spot: '第 2 层 · 左侧', qty: '1 把', note: '红色盒子，带深度尺', time: '11-22 11:20' },
+      { id: 2, cabinetId: 1, name: 'M3 螺丝', spot: '零件盒 · 蓝', qty: '约 200 颗', note: '含平垫与弹垫', time: '11-21 15:33' },
+      { id: 3, cabinetId: 2, name: '样件夹具 B', spot: '第 1 层', qty: '1 套', note: '', time: '11-22 10:48' },
+      { id: 4, cabinetId: 3, name: '打样合同（盖章）', spot: '第 1 格', qty: '1 份', note: '', time: '11-20 09:12' }
+    ],
+    selected: 0,           // 0 = all
+    query: '',
+    editingCabinet: null,
+    editingItem: null,
+    deleting: null,        // { type: 'item'|'cabinet', id }
+    cabColor: PALETTE[0]
+  };
+
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+  function nowStamp() {
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  function cabinet(id) { return state.cabinets.find(c => c.id === id); }
+  function countIn(id) { return state.items.filter(i => i.cabinetId === id).length; }
+  function nextColor() {
+    const used = new Set(state.cabinets.map(c => c.color));
+    return PALETTE.find(c => !used.has(c)) || PALETTE[state.cabinets.length % PALETTE.length];
+  }
+  function toast(text) {
+    const el = $('toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  function renderRail() {
+    $('allCount').textContent = state.items.length;
+    $('cabCount').textContent = state.cabinets.length;
+    $('tabCount').textContent = state.items.length;
+    $('allRow').classList.toggle('active', state.selected === 0);
+
+    $('cabList').innerHTML = state.cabinets.map(cab => `
+      <div class="cab ${state.selected === cab.id ? 'active' : ''}" data-cab="${cab.id}" role="button" title="${esc(cab.name)}">
+        <span class="dot" style="background:${cab.color}"></span>
+        <span class="nm">${esc(cab.name)}</span>
+        <span class="cnt">${countIn(cab.id)}</span>
+        <button class="pen" data-edit="${cab.id}" title="编辑文件柜">✎</button>
+      </div>`).join('');
+
+    $('cabList').querySelectorAll('.cab').forEach(row => {
+      row.addEventListener('click', e => {
+        if (e.target.closest('.pen')) return;
+        state.selected = Number(row.dataset.cab);
+        state.query = $('searchInput')?.value || '';
+        render();
+      });
+      row.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        openCabinetDialog(Number(row.dataset.cab));
+      });
+    });
+    $('cabList').querySelectorAll('.pen').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        openCabinetDialog(Number(btn.dataset.edit));
+      });
+    });
+  }
+
+  function itemRow(item) {
+    return `
+      <div class="item" data-item="${item.id}">
+        <div class="main">
+          <div class="name-row">
+            <span class="name">${esc(item.name)}</span>
+            ${item.qty ? `<span class="qty">${esc(item.qty)}</span>` : ''}
+            ${item.spot ? `<span class="spot">${esc(item.spot)}</span>` : ''}
+          </div>
+          ${item.note ? `<div class="note">${esc(item.note)}</div>` : ''}
+        </div>
+        <div class="stamp">${item.time}</div>
+        <div class="ops">
+          <button class="edit">编辑</button>
+          <button class="del">删除</button>
+        </div>
+      </div>`;
+  }
+
+  function bindRows(scope) {
+    scope.querySelectorAll('.item').forEach(row => {
+      const id = Number(row.dataset.item);
+      row.querySelector('.edit').onclick = () => openItemDialog(id);
+      row.querySelector('.del').onclick = () => {
+        state.deleting = { type: 'item', id };
+        const item = state.items.find(i => i.id === id);
+        $('delTitle').textContent = '删除物品';
+        $('delText').innerHTML = `删除物品「<b>${esc(item.name)}</b>」？登记信息会一并移除。`;
+        $('delMask').classList.add('show');
+      };
+    });
+  }
+
+  function renderPane() {
+    const pane = $('pane');
+    if (state.cabinets.length === 0) {
+      pane.innerHTML = `
+        <div class="empty" style="flex:1">
+          <div class="art">▤</div>
+          <b>还没有文件柜</b>
+          <span>先建一个文件柜，比如：工作台、样品柜、文件柜</span>
+          <button class="btn-primary" id="emptyNewCab">＋ 新建文件柜</button>
+        </div>`;
+      $('emptyNewCab').onclick = () => openCabinetDialog(null);
+      return;
+    }
+
+    const isAll = state.selected === 0;
+    const selected = isAll ? null : cabinet(state.selected);
+    const q = state.query.trim().toLowerCase();
+    const matches = item => {
+      const cab = cabinet(item.cabinetId);
+      return [item.name, item.spot || '', item.qty || '', item.note || '', cab?.name || '']
+        .join('\n').toLowerCase().includes(q);
+    };
+    const pool = isAll ? state.items.slice() : state.items.filter(i => i.cabinetId === state.selected);
+    const list = q ? pool.filter(matches) : pool;
+    const spotCount = new Set(list.map(i => i.spot).filter(Boolean)).size;
+
+    const head = `
+      <div class="pane-head">
+        <span class="pane-ico" style="${isAll ? '' : `background:${selected.color}1F;color:${selected.color}`}">${isAll ? '▤' : '▥'}</span>
+        <span class="pane-title">${isAll ? '全部物品' : esc(selected.name)}</span>
+        <span class="pane-count">${q ? '命中 ' : ''}${list.length} 件</span>
+        ${isAll ? '' : `<div class="pane-ops">
+          <button class="ghost" id="editCabBtn">编辑</button>
+          <button class="ghost danger" id="delCabBtn">删除文件柜</button>
+        </div>`}
+      </div>`;
+
+    const quick = isAll
+      ? `<div class="all-hint">选择左侧文件柜后，可在柜内添加物品；这里用于跨柜查找。</div>`
+      : `<div class="quick">
+           <div class="field name"><input id="quickName" maxlength="60" placeholder="添加物品，比如：游标卡尺"></div>
+           <div class="field spot"><input id="quickSpot" maxlength="60" placeholder="柜内位置，选填：第 2 层 · 左侧"></div>
+           <div class="field qty"><input id="quickQty" maxlength="20" placeholder="数量"></div>
+           <button class="btn-primary" id="quickAdd">添加</button>
+         </div>
+         <div class="quick-error" id="quickError"></div>`;
+
+    const find = `
+      <div class="find">
+        <div class="meta">${isAll
+          ? `${q ? '命中' : '共'} <b>${list.length}</b> 件 · <b>${new Set(list.map(i => i.cabinetId)).size}</b> 个文件柜`
+          : `${q ? '命中' : '共'} <b>${list.length}</b> 件 · 柜内位置 <b>${spotCount}</b> 处`}</div>
+        <div class="field search"><input id="searchInput" maxlength="40" placeholder="搜索物品…" value="${esc(state.query)}"></div>
+      </div>`;
+
+    let body = '';
+    if (list.length === 0) {
+      const emptyTitle = pool.length === 0 ? (isAll ? '还没有登记物品' : '这个文件柜还是空的') : '没有匹配的物品';
+      const emptyHint = pool.length === 0
+        ? (isAll ? '选择一个文件柜，把物品放进去。' : '在上方输入物品名称，回车就能添加。')
+        : '换个关键词，或清空搜索。';
+      body = `<div class="empty"><div class="art">▤</div><b>${emptyTitle}</b><span>${emptyHint}</span></div>`;
+    } else if (isAll) {
+      const groups = state.cabinets
+        .map(cab => ({ cab, items: list.filter(i => i.cabinetId === cab.id) }))
+        .filter(g => g.items.length > 0);
+      body = `<div class="list-wrap" id="listWrap">${groups.map(g => `
+        <div class="group">
+          <div class="group-head">
+            <span class="dot" style="background:${g.cab.color}"></span>
+            <button class="loc" data-goto="${g.cab.id}">${esc(g.cab.name)}</button>
+            <span class="count">${g.items.length} 件</span>
+          </div>
+          ${g.items.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN')).map(i => itemRow(i)).join('')}
+        </div>`).join('')}</div>`;
+    } else {
+      body = `<div class="list-wrap" id="listWrap"><div class="card">${list
+        .slice().sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'))
+        .map(i => itemRow(i)).join('')}</div></div>`;
+    }
+
+    pane.innerHTML = head + quick + find + body;
+
+    if (!isAll) {
+      $('quickAdd').onclick = quickAdd;
+      ['quickName', 'quickSpot', 'quickQty'].forEach(id => {
+        $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); quickAdd(); } });
+      });
+      $('editCabBtn').onclick = () => openCabinetDialog(selected.id);
+      $('delCabBtn').onclick = () => {
+        state.deleting = { type: 'cabinet', id: selected.id };
+        $('delTitle').textContent = '删除文件柜';
+        $('delText').innerHTML = `删除文件柜「<b>${esc(selected.name)}</b>」？柜内 <b>${countIn(selected.id)}</b> 件物品会一并删除，此操作不可撤销。`;
+        $('delMask').classList.add('show');
+      };
+    }
+
+    const search = $('searchInput');
+    search.oninput = e => { state.query = e.target.value; renderRenderKeepFocus(); };
+    const wrap = $('listWrap');
+    if (wrap) {
+      bindRows(wrap);
+      wrap.querySelectorAll('[data-goto]').forEach(btn => {
+        btn.onclick = () => { state.selected = Number(btn.dataset.goto); state.query = $('searchInput').value; render(); };
+      });
+    }
+  }
+
+  function renderRenderKeepFocus() {
+    const value = state.query;
+    render();
+    const input = $('searchInput');
+    if (input) {
+      input.value = value;
+      input.focus();
+      input.setSelectionRange(value.length, value.length);
+    }
+  }
+
+  function render() {
+    renderRail();
+    renderPane();
+  }
+
+  function quickAdd() {
+    if (state.selected === 0) return;
+    const name = $('quickName').value.trim();
+    if (!name) {
+      showQuickError('请填写物品名称');
+      $('quickName').focus();
+      return;
+    }
+    state.items.push({
+      id: Date.now(),
+      cabinetId: state.selected,
+      name,
+      spot: $('quickSpot').value.trim(),
+      qty: $('quickQty').value.trim(),
+      note: '',
+      time: nowStamp()
+    });
+    render();
+    toast('已添加到文件柜');
+    $('quickName')?.focus();
+  }
+
+  function showQuickError(text) {
+    const el = $('quickError');
+    if (!el) return;
+    el.textContent = text;
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => { el.textContent = ''; }, 2000);
+  }
+
+  function openCabinetDialog(id) {
+    state.editingCabinet = id ? cabinet(id) : null;
+    $('cabDialogTitle').textContent = id ? '编辑文件柜' : '新建文件柜';
+    $('cabDialogSub').textContent = id ? '改名或换颜色后，柜内物品不受影响。' : '用一个柜子收纳同一处的物品，之后随时可以改名或换颜色。';
+    $('cabName').value = id ? state.editingCabinet.name : '';
+    state.cabColor = id ? state.editingCabinet.color : nextColor();
+    $('cabError').textContent = '';
+    drawColors();
+    $('cabMask').classList.add('show');
+    $('cabName').focus();
+    $('cabName').select();
+  }
+
+  function drawColors() {
+    $('cabColors').innerHTML = PALETTE.map(color =>
+      `<button class="swatch ${color === state.cabColor ? 'on' : ''}" data-color="${color}" style="background:${color}" title="${color}"></button>`
+    ).join('');
+    $('cabColors').querySelectorAll('.swatch').forEach(btn => {
+      btn.onclick = () => { state.cabColor = btn.dataset.color; drawColors(); };
+    });
+  }
+
+  function saveCabinet() {
+    const name = $('cabName').value.trim();
+    if (!name) {
+      $('cabError').textContent = '请填写文件柜名称';
+      $('cabName').focus();
+      return;
+    }
+    if (state.editingCabinet) {
+      state.editingCabinet.name = name;
+      state.editingCabinet.color = state.cabColor;
+      toast('文件柜已更新');
+    } else {
+      const id = Math.max(0, ...state.cabinets.map(c => c.id)) + 1;
+      state.cabinets.push({ id, name, color: state.cabColor });
+      state.selected = id;
+      state.query = '';
+      toast('已新建文件柜');
+    }
+    $('cabMask').classList.remove('show');
+    render();
+    setTimeout(() => $('quickName')?.focus(), 0);
+  }
+
+  function openItemDialog(id) {
+    const item = state.items.find(i => i.id === id);
+    if (!item) return;
+    state.editingItem = item;
+    $('itemDialogTitle').textContent = '编辑物品';
+    $('itName').value = item.name;
+    $('itQty').value = item.qty || '';
+    $('itSpot').value = item.spot || '';
+    $('itNote').value = item.note || '';
+    $('itCab').innerHTML = state.cabinets
+      .map(c => `<option value="${c.id}" ${c.id === item.cabinetId ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+    $('itError').textContent = '';
+    $('itemMask').classList.add('show');
+    $('itName').focus();
+    $('itName').select();
+  }
+
+  function saveItem() {
+    const name = $('itName').value.trim();
+    if (!name) {
+      $('itError').textContent = '请填写物品名称';
+      $('itName').focus();
+      return;
+    }
+    const item = state.editingItem;
+    item.name = name;
+    item.cabinetId = Number($('itCab').value);
+    item.spot = $('itSpot').value.trim();
+    item.qty = $('itQty').value.trim();
+    item.note = $('itNote').value.trim();
+    item.time = nowStamp();
+    $('itemMask').classList.remove('show');
+    render();
+    toast('已保存修改');
+  }
+
+  function confirmDelete() {
+    const target = state.deleting;
+    if (!target) return;
+    if (target.type === 'item') {
+      state.items = state.items.filter(i => i.id !== target.id);
+      toast('已删除物品');
+    } else {
+      state.items = state.items.filter(i => i.cabinetId !== target.id);
+      state.cabinets = state.cabinets.filter(c => c.id !== target.id);
+      state.selected = 0;
+      state.query = '';
+      toast('已删除文件柜');
+    }
+    state.deleting = null;
+    $('delMask').classList.remove('show');
+    render();
+  }
+
+  $('allRow').onclick = () => { state.selected = 0; state.query = $('searchInput')?.value || ''; render(); };
+  $('newCabBtn').onclick = () => openCabinetDialog(null);
+  $('cabSave').onclick = saveCabinet;
+  $('cabCancel').onclick = () => $('cabMask').classList.remove('show');
+  $('itSave').onclick = saveItem;
+  $('itCancel').onclick = () => $('itemMask').classList.remove('show');
+  $('delCancel').onclick = () => { state.deleting = null; $('delMask').classList.remove('show'); };
+  $('delConfirm').onclick = confirmDelete;
+  $('cabName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveCabinet(); } });
+  ['cabMask', 'itemMask', 'delMask'].forEach(id => {
+    $(id).addEventListener('click', e => {
+      if (e.target !== $(id)) return;
+      $(id).classList.remove('show');
+      if (id === 'delMask') state.deleting = null;
+    });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    ['cabMask', 'itemMask', 'delMask'].forEach(id => $(id).classList.remove('show'));
+    state.deleting = null;
+  });
+
+  render();
+</script>
+</body>
+</html>

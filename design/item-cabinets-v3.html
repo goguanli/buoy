@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>浮标 Buoy · 物品柜 v3 设计稿：照片 / 分类 / 嵌套柜</title>
+<style>
+  :root{
+    --bg:#eef2f8; --surface:#ffffff; --surface-2:#f3f6fa; --line:#e2e8f0; --line-soft:#e8edf3;
+    --text:#1b2430; --text-2:#3d4a5c; --muted:#66748a; --faint:#8a96a8; --hint:#9aa5b5;
+    --accent:#3b7bea; --accent-2:#2f6fe4; --accent-soft:#e7effd; --accent-chip:#dce8fb;
+    --danger:#d94550; --ok:#15855f; --warn:#b26b00;
+    --shadow:0 22px 50px rgba(23,43,77,.18),0 3px 10px rgba(23,43,77,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--text);
+    font-family:"Microsoft YaHei UI","PingFang SC","Segoe UI",system-ui,sans-serif;
+    background:radial-gradient(900px 420px at 8% -10%,#fff 0,rgba(255,255,255,0) 60%),
+      radial-gradient(800px 460px at 100% 0,#e3ecfb 0,rgba(227,236,251,0) 58%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1240px;margin:0 auto;padding:36px 28px 72px}
+  .kicker{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;
+    background:rgba(59,123,234,.09);border:1px solid rgba(59,123,234,.26);color:var(--accent-2);
+    font-size:11px;letter-spacing:.6px}
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(59,123,234,.6)}
+  h1{margin:14px 0 8px;font-size:30px;letter-spacing:-.5px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .sub{margin:0;max-width:960px;color:var(--muted);font-size:13px;line-height:1.85}
+  .decision{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+  .dec{flex:1 1 250px;border:1px solid var(--line);border-radius:13px;padding:13px 15px;
+    background:rgba(255,255,255,.85);box-shadow:0 1px 3px rgba(23,43,77,.04)}
+  .dec em{display:block;font-style:normal;font-size:10px;letter-spacing:.5px;color:var(--accent-2);margin-bottom:6px}
+  .dec b{font-size:12.5px}
+  .dec p{margin:6px 0 0;font-size:11.5px;color:var(--muted);line-height:1.7}
+
+  .stage-block{margin-top:34px}
+  .block-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+  .block-head h2{margin:0;font-size:16px}
+  .block-head span{font-size:11px;color:var(--faint)}
+  .stage{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;padding:30px 20px 38px;
+    background:radial-gradient(620px 300px at 14% 0,rgba(59,123,234,.10),rgba(59,123,234,0) 62%),
+      linear-gradient(160deg,#fbfdff,#eef2f8 74%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+
+  /* ---- window chrome ---- */
+  .win{position:relative;margin:0 auto;width:1060px;max-width:100%;background:#f7f9fc;border:1px solid var(--line);
+    border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+  .win-head{display:flex;align-items:center;gap:12px;padding:15px 22px 0}
+  .logo{width:38px;height:38px;border-radius:12px;background:var(--accent-soft);color:var(--accent-2);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
+  .win-title b{display:block;font-size:15px}
+  .win-title span{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+  .win-dots{margin-left:auto;display:flex;gap:16px;color:var(--muted);font-size:12px}
+  .tabs{display:flex;gap:22px;padding:13px 24px 0;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+  .tabs span{padding:0 1px 10px;border-bottom:2px solid transparent;display:inline-flex;align-items:center;gap:6px}
+  .tabs .on{color:var(--accent-2);border-color:var(--accent);font-weight:600}
+  .tabs i{font-style:normal;background:#e9eef6;color:var(--muted);border-radius:7px;padding:1px 6px;font-size:9.5px}
+  .body{display:grid;grid-template-columns:208px 1fr;gap:0 14px;padding:14px 20px 18px}
+
+  /* ---- left nav ---- */
+  .nav{background:#fff;border:1px solid var(--line-soft);border-radius:13px;padding:10px;display:flex;flex-direction:column;min-height:540px}
+  .nav-all{height:40px;border-radius:9px;display:flex;align-items:center;gap:9px;padding:0 9px;background:var(--accent-soft);color:var(--accent-2);font-size:12px;font-weight:600}
+  .nav-all .ico{width:20px;height:20px;border-radius:7px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:10px}
+  .nav-badge{margin-left:auto;background:var(--accent-chip);color:var(--accent-2);border-radius:8px;padding:1px 6px;font-size:9.5px}
+  .nav-sec{display:flex;justify-content:space-between;margin:12px 9px 6px;font-size:10px;color:var(--faint)}
+  .cab{min-height:40px;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 8px;font-size:12px;color:var(--text-2)}
+  .cab .chev{width:12px;color:var(--faint);font-size:10px;text-align:center;flex:0 0 12px}
+  .cab .dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+  .cab .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cab .ct{background:#eef2f7;border-radius:8px;padding:1px 6px;font-size:9.5px;color:var(--muted)}
+  .cab.sel{background:var(--accent-soft);color:var(--accent-2);font-weight:600}
+  .cab.sel .ct{background:var(--accent-chip);color:var(--accent-2)}
+  .cab.d1{padding-left:22px}
+  .cab.d2{padding-left:36px}
+  .nav-new{margin-top:auto;border:1px solid var(--line);border-radius:9px;height:36px;display:flex;align-items:center;
+    justify-content:center;color:var(--accent-2);font-size:11.5px}
+
+  /* ---- content ---- */
+  .content{min-width:0;padding-left:14px;display:flex;flex-direction:column;gap:10px}
+  .head{display:flex;align-items:center;gap:10px}
+  .head .hico{width:36px;height:36px;border-radius:11px;background:rgba(245,165,36,.14);color:#c07a00;display:flex;align-items:center;justify-content:center;font-size:15px}
+  .head h3{margin:0;font-size:17px;font-weight:650}
+  .head h3 small{font-size:12px;color:var(--hint);font-weight:400}
+  .chip{background:#eef2f7;color:var(--muted);border-radius:8px;padding:2px 8px;font-size:9.5px}
+  .btn-primary{margin-left:auto;background:var(--accent);color:#fff;border-radius:9px;padding:8px 14px;font-size:11.5px;font-weight:600;box-shadow:0 4px 12px rgba(59,123,234,.25)}
+
+  .subzone{border:1px solid var(--line-soft);background:#fff;border-radius:12px;padding:10px 12px}
+  .subzone .zhead{display:flex;align-items:baseline;gap:8px;font-size:10.5px;color:var(--faint);margin-bottom:8px}
+  .subzone .zhead b{color:var(--text-2);font-size:11px}
+  .tiles{display:flex;flex-wrap:wrap;gap:10px}
+  .tile{width:150px;min-height:64px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fbfcfe}
+  .tile.on{border-color:rgba(59,123,234,.45);background:#f4f8ff}
+  .tile .tname{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600}
+  .tile .tname .dot{width:8px;height:8px;border-radius:50%}
+  .tile .tmeta{margin-top:6px;font-size:10px;color:var(--muted)}
+  .tile.add{border-style:dashed;border-color:#c9d5e6;background:transparent;display:flex;align-items:center;justify-content:center;
+    color:var(--accent-2);font-size:11.5px;font-weight:600;min-height:64px;cursor:pointer}
+
+  .toolbar{display:flex;gap:8px;align-items:center}
+  .search{flex:1;height:32px;border:1px solid var(--line);border-radius:9px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 11px;color:var(--hint);font-size:11px}
+  .filter{height:32px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 11px;display:flex;align-items:center;gap:14px;font-size:10.5px;color:var(--text-2)}
+  .filter b{font-weight:500}
+  .viewtog{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;height:32px;background:#fff}
+  .viewtog span{width:34px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px}
+  .viewtog .on{background:var(--accent-soft);color:var(--accent-2)}
+
+  .list{background:#fff;border:1px solid var(--line-soft);border-radius:12px;overflow:hidden}
+  .thead,.row{display:grid;grid-template-columns:30px 1.6fr .7fr .55fr 1fr .6fr .8fr 62px;align-items:center;gap:0;padding:0 10px}
+  .thead{height:34px;font-size:10px;color:var(--faint);border-bottom:1px solid var(--line-soft)}
+  .row{height:56px;border-bottom:1px solid #eef2f7;font-size:11px}
+  .row:last-child{border-bottom:0}
+  .cb{width:14px;height:14px;border:1.5px solid #cdd7e4;border-radius:4px;background:#fff}
+  .item{display:flex;align-items:center;gap:10px;min-width:0}
+  .thumb{width:30px;height:30px;border-radius:9px;flex:0 0 30px;display:flex;align-items:center;justify-content:center;
+    font-size:12px;overflow:hidden;color:#fff}
+  .thumb.tool{background:linear-gradient(145deg,#adc4e8,#6f8fbd)}
+  .thumb.photo-a{background:linear-gradient(145deg,#f0b27a,#c96f3c)}
+  .thumb.photo-b{background:linear-gradient(145deg,#9fd8c4,#4f9d82)}
+  .thumb.photo-c{background:linear-gradient(145deg,#c4b5fd,#7c5cd6)}
+  .thumb.photo-d{background:linear-gradient(145deg,#f6cf7a,#d29a25)}
+  .thumb .glyph{opacity:.95}
+  .iname b{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .iname span{display:block;font-size:9.5px;color:var(--hint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pathchip{background:#eef2f7;color:var(--muted);border-radius:6px;padding:1px 6px;font-size:9px;margin-left:6px}
+  .cat{display:inline-flex;border-radius:7px;padding:2px 7px;font-size:9.5px;background:#e9f6f1;color:var(--ok)}
+  .cat.none{background:#eef1f5;color:#7f8ea6}
+  .cat.blue{background:#e8f0fd;color:#3b6fd4}
+  .muted{color:var(--muted);font-size:10.5px;text-align:center}
+  .status{display:inline-flex;border-radius:7px;padding:2px 7px;font-size:9.5px;background:#e9f6f1;color:var(--ok)}
+  .status.lack{background:#fdf1e3;color:var(--warn)}
+  .ops{display:flex;gap:4px;justify-content:flex-end;color:var(--muted);font-size:11px}
+  .ops span{width:24px;height:24px;border:1px solid var(--line);border-radius:7px;display:flex;align-items:center;justify-content:center;background:#fff}
+
+  .footer{display:flex;align-items:center;padding-top:8px;font-size:10.5px;color:var(--muted)}
+  .footer .pager{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .footer .pager .pg{border:1px solid var(--line);border-radius:7px;background:#fff;width:26px;height:26px;display:flex;align-items:center;justify-content:center}
+
+  /* ---- dialogs ---- */
+  .dialogs{display:flex;gap:28px;justify-content:center;flex-wrap:wrap}
+  .dlg{width:480px;max-width:100%;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:22px 24px 20px}
+  .dlg.dlg-cab{width:430px}
+  .dlg h4{margin:0;font-size:15px}
+  .dlg .sub2{font-size:11px;color:var(--muted);margin-top:4px}
+  .field{margin-top:14px}
+  .field label{display:block;font-size:10.5px;color:var(--muted);margin:0 0 5px 2px}
+  .input{height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;display:flex;align-items:center;padding:0 11px;font-size:12px;color:var(--text-2)}
+  .input .ph{color:var(--hint)}
+  .catrow{display:flex;gap:6px}
+  .catrow .input{flex:1}
+  .catbtn{width:38px;height:36px;border:1px solid var(--line);border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--muted);background:#fff}
+  .menu{position:relative;margin-top:6px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 14px 30px rgba(23,43,77,.14);overflow:hidden;width:230px}
+  .menu .mi{padding:8px 12px;font-size:11.5px;color:var(--text-2);border-bottom:1px solid #f0f3f8}
+  .menu .mi:last-child{border-bottom:0}
+  .menu .mi.on{background:var(--accent-soft);color:var(--accent-2);font-weight:600}
+  .menu .sec{padding:6px 12px 4px;font-size:9.5px;color:var(--hint);background:#fafbfd}
+  .photo-row{display:flex;gap:14px;align-items:center}
+  .photo-prev{width:88px;height:88px;border-radius:12px;background:linear-gradient(145deg,#f0b27a,#c96f3c);display:flex;align-items:center;justify-content:center;color:#fff;font-size:26px}
+  .ghost{border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:11px;color:var(--text-2);background:#fff;display:inline-flex;align-items:center;gap:6px}
+  .ghost.danger{color:var(--danger)}
+  .dlg-foot{display:flex;justify-content:flex-end;margin-top:16px}
+  .parentselect{display:flex;align-items:center;justify-content:space-between}
+
+  .legend{margin-top:12px;display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+  .legend b{color:var(--text-2)}
+
+  @media (max-width:1120px){
+    .body{grid-template-columns:190px 1fr;gap:0 10px}
+    .thead,.row{grid-template-columns:26px 1.5fr .65fr .5fr .9fr .55fr .7fr 56px}
+  }
+  @media (max-width:900px){
+    .body{grid-template-columns:1fr}
+    .nav{min-height:0;margin-bottom:10px}
+    .content{padding-left:0}
+    .thead,.row{grid-template-columns:24px 1.4fr .6fr .5fr .8fr 48px}
+    .thead .c5,.row .c5,.thead .c6,.row .c6{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="kicker">物品柜 v3 · 设计稿</span>
+  <h1>照片、常用分类与<em>可嵌套文件柜</em></h1>
+  <p class="sub">
+    一个文件柜既能直接放物品，也能继续建子文件柜；物品照片选填；分类不填也能在「全部物品」看到；
+    分类输入提供系统自带常用项。白色主题、中文文案，沿用现有物品柜页的视觉与交互习惯。
+  </p>
+
+  <div class="decision">
+    <div class="dec"><em>BUG 修复</em><b>新建后一定看得见</b><p>新增物品若被当前搜索/筛选挡住，会重置挡住它的那一项，并把页码定位到新物品；筛选下拉增加「未分类」。</p></div>
+    <div class="dec"><em>照片</em><b>非必填，选填即用</b><p>文件存 %APPDATA%\Buoy\item-photos，库里只存文件名；列表/卡片显示缩略图，无照片回落到分类图标。</p></div>
+    <div class="dec"><em>分类</em><b>内置建议，不写库</b><p>工具、耗材、备件等 13 个常用分类作为录入建议；仍可自由输入，已有物品分类不受影响。</p></div>
+    <div class="dec"><em>嵌套</em><b>柜中有柜</b><p>左栏树形缩进 + 展开箭头；柜内内容 = 直属物品 + 子柜卡片；路径显示为「工具柜 / 手工具」。</p></div>
+  </div>
+
+  <!-- ============ Stage 1: nested cabinet page ============ -->
+  <div class="stage-block">
+    <div class="block-head"><h2>① 物品柜主页：选中「工具柜 / 手工具」</h2><span>左栏树 + 子柜卡片 + 照片列表</span></div>
+    <div class="stage">
+      <div class="win">
+        <div class="win-head">
+          <div class="logo">浮</div>
+          <div class="win-title"><b>浮标 · 任务看板</b><span>1 个分组 · 5 条泳道 · 数据保存在本机</span></div>
+          <div class="win-dots"><span>—</span><span>▢</span><span>✕</span></div>
+        </div>
+        <div class="tabs">
+          <span>任务看板</span><span>人物卡 <i>4</i></span><span class="on">物品柜 <i>32</i></span>
+          <span>插件 <i>3</i></span><span>统计</span><span>归档 <i>1</i></span><span>记录</span><span>设置</span>
+        </div>
+        <div class="body">
+          <!-- nav -->
+          <div class="nav">
+            <div class="nav-all"><span class="ico">▤</span><span>全部物品</span><span class="nav-badge">32</span></div>
+            <div class="nav-sec"><span>我的文件柜</span><span>6</span></div>
+            <div class="cab"><span class="chev">▾</span><span class="dot" style="background:#4C8DFF"></span><span class="nm">工具柜</span><span class="ct">7</span></div>
+            <div class="cab d1 sel"><span class="chev"></span><span class="dot" style="background:#F5A524"></span><span class="nm">手工具</span><span class="ct">5</span></div>
+            <div class="cab d1"><span class="chev"></span><span class="dot" style="background:#B07CFF"></span><span class="nm">电动工具</span><span class="ct">2</span></div>
+            <div class="cab"><span class="chev">▸</span><span class="dot" style="background:#B07CFF"></span><span class="nm">电子配件</span><span class="ct">7</span></div>
+            <div class="cab"><span class="chev">▸</span><span class="dot" style="background:#33D69F"></span><span class="nm">办公用品</span><span class="ct">7</span></div>
+            <div class="cab"><span class="chev"></span><span class="dot" style="background:#FF7A5C"></span><span class="nm">清洁日用</span><span class="ct">5</span></div>
+            <div class="cab"><span class="chev"></span><span class="dot" style="background:#7F8EA6"></span><span class="nm">旅行装备</span><span class="ct">5</span></div>
+            <div class="nav-new">＋ 新建文件柜</div>
+          </div>
+
+          <!-- content -->
+          <div class="content">
+            <div class="head">
+              <div class="hico">🛠</div>
+              <div>
+                <h3>工具柜 <small>/</small> 手工具</h3>
+                <div style="display:flex;gap:8px;margin-top:5px;align-items:center">
+                  <span class="chip">共 5 件</span><span class="chip">2 个子文件柜</span>
+                </div>
+              </div>
+              <div class="btn-primary">＋ 新增物品</div>
+            </div>
+
+            <!-- sub cabinets -->
+            <div class="subzone">
+              <div class="zhead"><b>子文件柜</b><span>2 个 · 点击进入</span></div>
+              <div class="tiles">
+                <div class="tile on">
+                  <div class="tname"><span class="dot" style="background:#F5A524"></span>手工具</div>
+                  <div class="tmeta">5 件 · 0 个子柜</div>
+                </div>
+                <div class="tile">
+                  <div class="tname"><span class="dot" style="background:#B07CFF"></span>电动工具</div>
+                  <div class="tmeta">2 件 · 0 个子柜</div>
+                </div>
+                <div class="tile add">＋ 新建子文件柜</div>
+              </div>
+            </div>
+
+            <!-- toolbar -->
+            <div class="toolbar">
+              <div class="search">⌕ 搜索物品名称、分类或位置…</div>
+              <div class="filter"><span>分类</span><b>全部分类 ▾</b></div>
+              <div class="filter"><span>位置</span><b>全部位置 ▾</b></div>
+              <div class="filter"><span>状态</span><b>全部状态 ▾</b></div>
+              <div class="filter"><span>排序</span><b>最近更新 ▾</b></div>
+              <div class="viewtog"><span class="on">☰</span><span>▦</span></div>
+            </div>
+
+            <!-- list -->
+            <div class="list">
+              <div class="thead">
+                <span></span><span>物品</span><span>分类</span><span>数量</span><span>存放位置</span><span>状态</span><span>更新时间</span><span style="text-align:right">操作</span>
+              </div>
+              <div class="row">
+                <span class="cb"></span>
+                <div class="item"><div class="thumb photo-a">📐</div><div class="iname"><b>游标卡尺 150mm</b><span>金属盒内，待校准</span></div></div>
+                <span><span class="cat blue">量具</span></span>
+                <span class="muted">1 把</span><span class="muted">第 2 层 · 左</span>
+                <span><span class="status">正常</span></span><span class="muted">12-13 18:02</span>
+                <div class="ops"><span>✎</span><span style="color:#d94550">⌫</span></div>
+              </div>
+              <div class="row">
+                <span class="cb"></span>
+                <div class="item"><div class="thumb photo-b">🔧</div><div class="iname"><b>棘轮扳手套装</b><span>12 件套，蓝色收纳盒</span></div></div>
+                <span><span class="cat blue">扳手</span></span>
+                <span class="muted">1 套</span><span class="muted">红盒</span>
+                <span><span class="status">正常</span></span><span class="muted">12-13 17:41</span>
+                <div class="ops"><span>✎</span><span style="color:#d94550">⌫</span></div>
+              </div>
+              <div class="row">
+                <span class="cb"></span>
+                <div class="item"><div class="thumb tool">✂</div><div class="iname"><b>尖嘴钳</b><span>没有照片时回落为分类图标</span></div></div>
+                <span><span class="cat blue">钳类</span></span>
+                <span class="muted">2 把</span><span class="muted">第 1 层</span>
+                <span><span class="status">正常</span></span><span class="muted">12-12 10:15</span>
+                <div class="ops"><span>✎</span><span style="color:#d94550">⌫</span></div>
+              </div>
+              <div class="row">
+                <span class="cb"></span>
+                <div class="item"><div class="thumb photo-c">🔍</div><div class="iname"><b>放大镜</b><span>借给小林，周五归还</span></div></div>
+                <span><span class="cat none">未分类</span></span>
+                <span class="muted">1 个</span><span class="muted">抽屉 B</span>
+                <span><span class="status lack">缺货</span></span><span class="muted">12-11 16:30</span>
+                <div class="ops"><span>✎</span><span style="color:#d94550">⌫</span></div>
+              </div>
+              <div class="row">
+                <span class="cb"></span>
+                <div class="item"><div class="thumb photo-d">📏</div><div class="iname"><b>钢直尺 300mm</b><span></span></div></div>
+                <span><span class="cat blue">量具</span></span>
+                <span class="muted">1 把</span><span class="muted">第 2 层 · 右</span>
+                <span><span class="status">正常</span></span><span class="muted">12-10 09:22</span>
+                <div class="ops"><span>✎</span><span style="color:#d94550">⌫</span></div>
+              </div>
+            </div>
+
+            <div class="footer">
+              <span>共 5 项 · 已选 0 项</span>
+              <div class="pager"><span class="pg">‹</span><span>1 / 1</span><span class="pg">›</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><b>树形导航：</b>▾/▸ 只控制展开，不改变选中；子柜每级缩进 14px。</span>
+        <span><b>唯一入口：</b>「＋ 新建子文件柜」固定在子柜卡片末尾。</span>
+        <span><b>照片：</b>有照片显示缩略图，无照片回落分类图标；「未分类」可被筛选。</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Stage 2: all items ============ -->
+  <div class="stage-block">
+    <div class="block-head"><h2>② 全部物品：跨层级聚合</h2><span>柜名显示完整路径，新建后自动可见</span></div>
+    <div class="stage">
+      <div class="win" style="width:1060px">
+        <div class="body" style="padding-top:18px">
+          <div class="nav" style="min-height:330px">
+            <div class="nav-all"><span class="ico">▤</span><span>全部物品</span><span class="nav-badge">32</span></div>
+            <div class="nav-sec"><span>我的文件柜</span><span>6</span></div>
+            <div class="cab"><span class="chev">▾</span><span class="dot" style="background:#4C8DFF"></span><span class="nm">工具柜</span><span class="ct">7</span></div>
+            <div class="cab d1"><span class="chev"></span><span class="dot" style="background:#F5A524"></span><span class="nm">手工具</span><span class="ct">5</span></div>
+            <div class="cab d1"><span class="chev"></span><span class="dot" style="background:#B07CFF"></span><span class="nm">电动工具</span><span class="ct">2</span></div>
+            <div class="cab"><span class="chev">▸</span><span class="dot" style="background:#B07CFF"></span><span class="nm">电子配件</span><span class="ct">7</span></div>
+            <div class="nav-new">＋ 新建文件柜</div>
+          </div>
+          <div class="content">
+            <div class="head">
+              <div class="hico" style="background:rgba(59,123,234,.12);color:#3b6fd4">▤</div>
+              <div><h3>全部物品</h3><div style="margin-top:5px"><span class="chip">共 32 件</span></div></div>
+              <div class="btn-primary">＋ 新增物品</div>
+            </div>
+            <div class="list">
+              <div class="thead">
+                <span></span><span>物品</span><span>分类</span><span>数量</span><span>存放位置</span><span>状态</span><span>更新时间</span><span style="text-align:right">操作</span>
+              </div>
+              <div class="row">
+                <span class="cb"></span>
+                <div class="item"><div class="thumb photo-a">📐</div><div class="iname"><b>游标卡尺 150mm</b><span>工具柜 / 手工具</span></div></div>
+                <span><span class="cat blue">量具</span></span><span class="muted">1 把</span><span class="muted">第 2 层 · 左</span><span><span class="status">正常</span></span><span class="muted">12-13 18:02</span>
+                <div class="ops"><span>✎</span><span style="color:#d94550">⌫</span></div>
+              </div>
+              <div class="row">
+                <span class="cb"></span>
+                <div class="item"><div class="thumb photo-c">🔍</div><div class="iname"><b>放大镜</b><span>工具柜 / 手工具</span></div></div>
+                <span><span class="cat none">未分类</span></span><span class="muted">1 个</span><span class="muted">抽屉 B</span><span><span class="status lack">缺货</span></span><span class="muted">12-11 16:30</span>
+                <div class="ops"><span>✎</span><span style="color:#d94550">⌫</span></div>
+              </div>
+              <div class="row">
+                <span class="cb"></span>
+                <div class="item"><div class="thumb tool">⚡</div><div class="iname"><b>充电电钻</b><span>工具柜 / 电动工具</span></div></div>
+                <span><span class="cat blue">电动</span></span><span class="muted">1 台</span><span class="muted">箱 2</span><span><span class="status">正常</span></span><span class="muted">12-09 14:08</span>
+                <div class="ops"><span>✎</span><span style="color:#d94550">⌫</span></div>
+              </div>
+            </div>
+            <div class="footer"><span>共 32 项 · 已选 0 项</span><div class="pager"><span class="pg">‹</span><span>1 / 4</span><span class="pg">›</span></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="legend"><span><b>修复点：</b>新建物品若被筛选挡住，会重置挡住它的筛选并跳到新物品所在页；「未分类」也可被筛选。</span></div>
+    </div>
+  </div>
+
+  <!-- ============ Stage 3: dialogs ============ -->
+  <div class="stage-block">
+    <div class="block-head"><h2>③ 物品编辑窗 & 文件柜编辑窗</h2><span>照片选填、分类建议、上级文件柜</span></div>
+    <div class="stage">
+      <div class="dialogs">
+        <!-- item editor -->
+        <div class="dlg">
+          <h4>编辑物品</h4>
+          <div class="sub2">可切换所属文件柜，改动自动保存。</div>
+
+          <div class="field"><label>名称</label><div class="input">游标卡尺 150mm</div></div>
+
+          <div class="field"><label>所属文件柜</label><div class="input parentselect"><span>工具柜 / 手工具</span><span style="color:#8a96a8">▾</span></div></div>
+
+          <div class="field">
+            <label>分类</label>
+            <div class="catrow">
+              <div class="input"><span>量具</span></div>
+              <div class="catbtn">▾</div>
+            </div>
+            <div class="menu">
+              <div class="sec">常用分类</div>
+              <div class="mi on">工具</div><div class="mi">耗材</div><div class="mi">备件</div>
+              <div class="mi">电子配件</div><div class="mi">线材</div><div class="mi">办公用品</div>
+              <div class="sec">已在用</div>
+              <div class="mi">量具</div><div class="mi">扳手</div><div class="mi">钳类</div>
+            </div>
+          </div>
+
+          <div class="field"><label>照片（选填）</label>
+            <div class="photo-row">
+              <div class="photo-prev">📐</div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <span class="ghost">选择图片…</span>
+                <span class="ghost danger">移除照片</span>
+              </div>
+              <div style="font-size:10px;color:#9aa5b5;line-height:1.7">支持 PNG / JPG / BMP / GIF / WEBP<br>选择后立即保存</div>
+            </div>
+          </div>
+
+          <div class="field"><label>柜内位置</label><div class="input"><span class="ph">选填：第 2 层 · 左侧 / 红盒 / 抽屉 B</span></div></div>
+          <div class="field"><label>数量</label><div class="input">1 把</div></div>
+          <div class="field"><label>备注</label><div class="input" style="height:56px;align-items:flex-start;padding-top:9px"><span class="ph">金属盒内，待校准</span></div></div>
+
+          <div class="dlg-foot"><span class="ghost">关闭</span></div>
+        </div>
+
+        <!-- cabinet editor -->
+        <div class="dlg dlg-cab">
+          <h4>新建子文件柜</h4>
+          <div class="sub2">填个名字就创建，之后随时可以改名、换颜色或调整上级。</div>
+          <div class="field"><label>名称</label><div class="input">电动工具</div></div>
+          <div class="field"><label>上级文件柜</label><div class="input parentselect"><span>工具柜</span><span style="color:#8a96a8">▾</span></div></div>
+          <div class="field"><label>颜色</label>
+            <div style="display:flex;gap:9px;margin-top:2px">
+              <span style="width:24px;height:24px;border-radius:50%;background:#4C8DFF"></span>
+              <span style="width:24px;height:24px;border-radius:50%;background:#7FB0FF"></span>
+              <span style="width:24px;height:24px;border-radius:50%;background:#B07CFF;outline:2px solid #1b2430;outline-offset:2px"></span>
+              <span style="width:24px;height:24px;border-radius:50%;background:#F5A524"></span>
+              <span style="width:24px;height:24px;border-radius:50%;background:#FF7A5C"></span>
+              <span style="width:24px;height:24px;border-radius:50%;background:#33D69F"></span>
+              <span style="width:24px;height:24px;border-radius:50%;background:#FF5D6C"></span>
+              <span style="width:24px;height:24px;border-radius:50%;background:#7F8EA6"></span>
+            </div>
+          </div>
+          <div class="field"><label>删除提示（编辑已有柜时）</label>
+            <div style="border:1px solid #f2d6d9;background:#fdf6f7;border-radius:10px;padding:10px 12px;font-size:11px;color:#a63a44;line-height:1.7">
+              删除文件柜「工具柜」？其中 2 个子文件柜、共 7 件物品会一并删除，此操作不可撤销。
+            </div>
+          </div>
+          <div class="dlg-foot"><span class="ghost">关闭</span></div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><b>分类：</b>▾ 只做建议，输入框仍可自由填写；不写库。</span>
+        <span><b>照片：</b>选择后立即导入并保存；移除时同时删除文件。</span>
+        <span><b>上级：</b>候选排除自己与后代，避免循环。</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

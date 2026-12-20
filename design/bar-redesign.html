@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>浮标 Buoy · 边条重设计稿（数字筛选 + 新建按钮）</title>
+<style>
+  :root {
+    --bg: #070b12;
+    --surface: #0f1622;
+    --line: rgba(255,255,255,.09);
+    --line-strong: rgba(255,255,255,.14);
+    --text: #e9eff9;
+    --text-2: #c3cddf;
+    --muted: #8593a9;
+    --accent: #4c8dff;
+    --accent-2: #7fb0ff;
+    --amber: #f5a524;
+    --danger: #ff5d6c;
+    --overdue: #ff7a5c;
+    --ok: #33d69f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    background:
+      radial-gradient(1000px 520px at 12% -8%, #16243c 0%, rgba(22,36,60,0) 62%),
+      radial-gradient(900px 480px at 100% 8%, #102238 0%, rgba(16,34,56,0) 58%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  .spec { max-width: 1180px; margin: 0 auto; padding: 44px 32px 96px; }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 999px;
+    background: rgba(76,141,255,.1); border: 1px solid rgba(76,141,255,.3);
+    color: var(--accent-2); font-size: 11px; letter-spacing: .8px;
+  }
+  .kicker::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  h1 { margin: 16px 0 8px; font-size: 30px; letter-spacing: -.4px; }
+  .sub { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.75; max-width: 900px; }
+  .quiet-toggle {
+    display: inline-flex; align-items: center; gap: 8px; margin: 0 0 26px;
+    padding: 7px 12px; border-radius: 999px; cursor: pointer;
+    font-size: 11px; color: var(--text-2);
+    background: rgba(255,255,255,.04); border: 1px solid var(--line);
+    user-select: none;
+  }
+  .quiet-toggle input { accent-color: #4c8dff; margin: 0; }
+  h2 { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .4px; margin: 30px 0 14px; }
+
+  .demos { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; align-items: start; }
+  .demo-card { background: rgba(15,22,34,.72); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .demo-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+  .demo-head b { font-size: 13px; }
+  .demo-head span { font-size: 11px; color: var(--muted); }
+  .demo-head .tag { margin-left: auto; font-size: 10px; padding: 3px 8px; border-radius: 999px; color: var(--accent-2); background: rgba(76,141,255,.12); border: 1px solid rgba(76,141,255,.3); }
+
+  /* 桌面示意 */
+  .desk {
+    position: relative; height: 620px; border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--line-strong);
+    background:
+      radial-gradient(700px 340px at 18% 12%, rgba(58,96,150,.32), rgba(10,16,25,0) 66%),
+      linear-gradient(160deg, #0d1725, #070b12 72%);
+  }
+  .desk.is-h { height: 430px; }
+  .ghost-window {
+    position: absolute; left: 8%; top: 9%; width: 66%; height: 78%;
+    border-radius: 10px; border: 1px solid rgba(255,255,255,.07);
+    background: linear-gradient(180deg, rgba(22,31,46,.55), rgba(11,17,26,.55));
+    padding: 18px;
+  }
+  .ghost-line { height: 8px; border-radius: 4px; background: rgba(255,255,255,.06); margin-bottom: 10px; }
+  .ghost-line.w1 { width: 46%; }
+  .ghost-line.w2 { width: 72%; }
+  .ghost-line.w3 { width: 58%; }
+  .ghost-block { position: absolute; left: 18px; right: 18px; bottom: 18px; height: 38%; border-radius: 8px; background: rgba(76,141,255,.07); border: 1px solid rgba(76,141,255,.14); }
+  .state-tag {
+    position: absolute; left: 14px; bottom: 14px; z-index: 6;
+    font-size: 10px; color: var(--text-2); padding: 5px 10px; border-radius: 999px;
+    background: rgba(7,11,18,.7); border: 1px solid var(--line-strong); backdrop-filter: blur(8px);
+  }
+
+  /* ====== 竖向边条 ====== */
+  .bar {
+    position: absolute; z-index: 4; right: 0; top: 50%; transform: translateY(-50%);
+    width: 58px; height: 360px;
+    display: flex; flex-direction: column; align-items: stretch;
+    padding: 10px 0 12px;
+    border-radius: 20px 0 0 20px;
+    border: 1px solid rgba(255,255,255,.10); border-right: none;
+    background: linear-gradient(180deg, rgba(23,32,48,.97), rgba(12,18,28,.985));
+    box-shadow: -16px 20px 48px rgba(0,0,0,.5);
+    overflow: visible; cursor: default;
+    transition: background .18s ease, box-shadow .18s ease, width .18s ease;
+  }
+  .bar:hover { background: linear-gradient(180deg, rgba(27,38,57,.985), rgba(13,20,31,.99)); box-shadow: -20px 24px 56px rgba(0,0,0,.58); }
+  .bar::after {
+    content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px;
+    border-radius: 0 3px 3px 0; background: transparent;
+    transition: background .18s ease;
+  }
+  .bar:hover::after { background: linear-gradient(180deg, rgba(76,141,255,.55), rgba(76,141,255,.12)); }
+  .bar .fill {
+    position: absolute; left: 0; right: 0; bottom: 0; border-radius: inherit;
+    background: linear-gradient(180deg, rgba(76,141,255,.0), rgba(76,141,255,.16)); pointer-events: none;
+  }
+
+  .bar-brand { display: flex; flex-direction: column; align-items: center; gap: 5px; padding-bottom: 8px; flex: 0 0 auto; }
+  .bar-brand i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px rgba(76,141,255,.9); }
+  .bar-brand em { font-style: normal; font-size: 9px; color: var(--muted); letter-spacing: .6px; white-space: nowrap; }
+
+  .stat {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 9px 0 10px; margin: 0 5px; border-radius: 10px;
+    cursor: pointer; user-select: none; border: 1px solid transparent;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .stat + .stat { margin-top: 2px; }
+  .stat:hover { background: rgba(255,255,255,.055); border-color: rgba(255,255,255,.07); }
+  .stat .label { font-size: 8.5px; color: var(--muted); letter-spacing: .2px; white-space: nowrap; }
+  .stat .label.warn { color: var(--amber); }
+  .stat .label.overdue { color: var(--overdue); }
+  .stat .label.danger { color: var(--danger); }
+  .stat .num { font-size: 23px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stat .num.warn { color: var(--amber); }
+  .stat .num.overdue { color: var(--overdue); }
+  .stat .num.danger { color: var(--danger); }
+  .stat.hide, .rule.hide { display: none; }
+  .stat .peek {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%) translateX(-3px);
+    font-size: 11px; color: var(--accent-2); opacity: 0; transition: opacity .15s ease, transform .15s ease;
+  }
+  .stat:hover .peek { opacity: .9; transform: translateY(-50%); }
+  .stat.active { background: rgba(76,141,255,.14); border-color: rgba(76,141,255,.42); }
+  .stat.active .peek { opacity: 0; }
+  .stat.active::after {
+    content: ""; position: absolute; left: 3px; top: 9px; bottom: 9px; width: 2px; border-radius: 2px; background: var(--accent);
+    box-shadow: 0 0 8px rgba(76,141,255,.8);
+  }
+  .rule { height: 1px; width: 20px; margin: 2px auto; background: rgba(255,255,255,.08); flex: 0 0 auto; }
+  .bar-spacer { flex: 1 1 auto; min-height: 6px; }
+
+  .add {
+    width: 36px; height: 36px; margin: 0 auto; flex: 0 0 auto;
+    display: grid; place-items: center; border-radius: 12px;
+    background: linear-gradient(180deg, rgba(76,141,255,.95), rgba(62,123,240,.95));
+    color: #fff; font-size: 20px; font-weight: 300; line-height: 1;
+    border: 1px solid rgba(160,196,255,.65); cursor: pointer;
+    box-shadow: 0 8px 18px rgba(40,96,210,.38), inset 0 1px 0 rgba(255,255,255,.28);
+    transition: transform .14s ease, box-shadow .14s ease, filter .14s ease;
+  }
+  .add:hover { transform: translateY(-1px) scale(1.05); filter: brightness(1.08); box-shadow: 0 10px 24px rgba(40,96,210,.5), inset 0 1px 0 rgba(255,255,255,.3); }
+  .add:active { transform: scale(.97); }
+  .add.active { outline: 2px solid rgba(127,176,255,.55); outline-offset: 2px; }
+
+  /* 展开提示：悬停浮现的内侧箭头（替代「点击展开」文案） */
+  .expand-hint {
+    position: absolute; left: -18px; top: 50%; transform: translateY(-50%) translateX(6px);
+    width: 18px; height: 54px; display: grid; place-items: center;
+    border-radius: 10px 0 0 10px; border: 1px solid rgba(255,255,255,.10); border-right: none;
+    background: linear-gradient(90deg, rgba(24,34,51,.96), rgba(16,24,36,.96));
+    color: var(--accent-2); font-size: 12px; opacity: 0; pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+    box-shadow: -10px 10px 24px rgba(0,0,0,.38);
+  }
+  .bar:hover .expand-hint { opacity: 1; transform: translateY(-50%); }
+  .bar.expanded .expand-hint { opacity: 1; transform: translateY(-50%); color: var(--muted); }
+  .expand-hint::after { content: "‹‹"; letter-spacing: 1px; }
+  .bar.expanded .expand-hint::after { content: "››"; }
+  .quiet .stat.cond, .quiet .rule[data-sep] { display: none; }
+
+  /* ====== 横向边条 ====== */
+  .bar-h {
+    position: absolute; z-index: 4; top: 0; left: 50%; transform: translateX(-50%);
+    width: 500px; max-width: calc(100% - 12px); height: 58px; display: flex; align-items: center; gap: 0;
+    padding: 0 8px 0 12px;
+    border-radius: 0 0 20px 20px; border: 1px solid rgba(255,255,255,.10); border-top: none;
+    background: linear-gradient(90deg, rgba(23,32,48,.97), rgba(12,18,28,.985));
+    box-shadow: 0 16px 48px rgba(0,0,0,.5);
+  }
+  .bar-h::after {
+    content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 3px; border-radius: 0 0 3px 3px;
+    background: transparent; transition: background .18s ease;
+  }
+  .bar-h:hover::after { background: linear-gradient(90deg, rgba(76,141,255,.12), rgba(76,141,255,.55), rgba(76,141,255,.12)); }
+  .bar-h .fill {
+    position: absolute; left: 0; bottom: 0; top: 0; border-radius: inherit;
+    background: linear-gradient(90deg, rgba(76,141,255,.0), rgba(76,141,255,.14)); pointer-events: none;
+  }
+  .bar-h .bar-brand { flex-direction: row; padding: 0 6px 0 0; }
+  .bar-h .stat {
+    flex: 0 0 auto;
+    flex-direction: row; align-items: baseline; gap: 5px; padding: 6px 7px; margin: 0;
+  }
+  .bar-h .stat .num { font-size: 20px; }
+  .bar-h .stat.active::after { left: 6px; right: 6px; top: auto; bottom: 2px; width: auto; height: 2px; }
+  .bar-h .stat .peek { position: static; transform: none; margin-left: 2px; }
+  .bar-h .rule { flex: 0 0 auto; height: 22px; width: 1px; margin: 0 3px; }
+  .bar-h .bar-spacer { flex: 1 1 auto; }
+  .bar-h .add { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 11px; margin: 0 2px 0 4px; }
+  .bar-h .expand-hint {
+    left: 50%; top: auto; bottom: -18px; width: 54px; height: 18px;
+    transform: translateX(-50%) translateY(-6px);
+    border-radius: 0 0 10px 10px; border: 1px solid rgba(255,255,255,.10); border-top: none;
+    box-shadow: 10px 10px 24px rgba(0,0,0,.38);
+  }
+  .bar-h:hover .expand-hint { transform: translateX(-50%); }
+  .bar-h.expanded .expand-hint { transform: translateX(-50%); }
+  .bar-h .expand-hint::after { content: "‹‹"; transform: rotate(-90deg); letter-spacing: 1px; }
+  .bar-h.expanded .expand-hint::after { content: "››"; transform: rotate(-90deg); }
+
+  /* ====== 筛选小窗 ====== */
+  .mini {
+    position: absolute; z-index: 8; width: 306px;
+    border-radius: 14px; overflow: hidden;
+    background: linear-gradient(180deg, rgba(24,34,51,.985), rgba(12,19,29,.99));
+    border: 1px solid rgba(255,255,255,.11);
+    box-shadow: 0 22px 56px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.05);
+    opacity: 0; transform: translateX(10px) scale(.985); pointer-events: none;
+    transition: opacity .16s ease, transform .16s ease;
+  }
+  .mini.open { opacity: 1; transform: none; pointer-events: auto; }
+  .mini.from-left { transform: translateX(-10px) scale(.985); }
+  .mini-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 14px 10px; border-bottom: 1px solid rgba(255,255,255,.07);
+  }
+  .mini-head .m-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px rgba(76,141,255,.75); }
+  .mini-head.warn .m-dot { background: var(--amber); box-shadow: 0 0 10px rgba(245,165,36,.7); }
+  .mini-head.overdue .m-dot { background: var(--overdue); box-shadow: 0 0 10px rgba(255,122,92,.7); }
+  .mini-head.danger .m-dot { background: var(--danger); box-shadow: 0 0 10px rgba(255,93,108,.7); }
+  .mini-title { font-size: 12.5px; font-weight: 600; }
+  .mini-count { font-size: 10px; color: var(--muted); padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.06); }
+  .mini-close {
+    margin-left: auto; width: 22px; height: 22px; display: grid; place-items: center;
+    border: none; border-radius: 6px; background: transparent; color: var(--muted);
+    font-size: 12px; cursor: pointer;
+  }
+  .mini-close:hover { background: rgba(255,255,255,.08); color: var(--text); }
+  .mini-list { max-height: 268px; overflow: auto; padding: 6px; }
+  .mini-list::-webkit-scrollbar { width: 6px; }
+  .mini-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 3px; }
+  .m-item {
+    position: relative; padding: 8px 9px 8px 16px; border-radius: 9px; cursor: pointer;
+    transition: background .12s ease;
+  }
+  .m-item:hover { background: rgba(76,141,255,.10); }
+  .m-item.done { opacity: .55; }
+  .m-item .prio {
+    position: absolute; left: 6px; top: 11px; bottom: 11px; width: 2px; border-radius: 2px; background: #3b475c;
+  }
+  .m-item .prio.urgent { background: var(--danger); box-shadow: 0 0 6px rgba(255,93,108,.55); }
+  .m-item .prio.high { background: var(--amber); }
+  .m-row { display: flex; align-items: baseline; gap: 8px; }
+  .m-row .t { font-size: 11.5px; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-row .due { font-size: 9.5px; color: var(--muted); flex: 0 0 auto; }
+  .m-row .due.over { color: var(--overdue); font-weight: 600; }
+  .m-meta { margin-top: 2px; font-size: 9.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-empty { padding: 34px 16px; text-align: center; font-size: 11px; color: var(--muted); }
+  .mini-foot {
+    display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+    border-top: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.02);
+  }
+  .mini-foot .sync { font-size: 9.5px; color: var(--muted); }
+  .link-btn {
+    margin-left: auto; border: none; background: transparent; color: var(--accent-2);
+    font-size: 10.5px; cursor: pointer; padding: 4px 6px; border-radius: 6px;
+  }
+  .link-btn:hover { background: rgba(76,141,255,.12); }
+
+  /* ====== 新建任务小窗 ====== */
+  .add-form { padding: 12px 14px 14px; }
+  .add-input {
+    width: 100%; height: 34px; padding: 0 10px; border-radius: 9px;
+    background: rgba(6,10,17,.6); border: 1px solid rgba(255,255,255,.12);
+    color: var(--text); font-size: 12px; outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .add-input:focus { border-color: rgba(76,141,255,.6); box-shadow: 0 0 0 3px rgba(76,141,255,.14); }
+  .add-row { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+  .chip {
+    flex: 1 1 auto; height: 26px; border-radius: 8px; cursor: pointer;
+    font-size: 10.5px; color: var(--text-2);
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09);
+    transition: all .13s ease;
+  }
+  .chip:hover { background: rgba(255,255,255,.09); }
+  .chip.on { color: #fff; border-color: rgba(76,141,255,.55); background: rgba(76,141,255,.2); }
+  .chip.on[data-p="high"] { border-color: rgba(245,165,36,.55); background: rgba(245,165,36,.16); color: #ffd08a; }
+  .chip.on[data-p="urgent"] { border-color: rgba(255,93,108,.55); background: rgba(255,93,108,.16); color: #ffb0b7; }
+  .add-submit {
+    height: 34px; padding: 0 14px; border-radius: 9px; cursor: pointer;
+    background: linear-gradient(180deg, #5a97ff, #3e7bf0); border: 1px solid rgba(160,196,255,.55);
+    color: #fff; font-size: 11.5px; font-weight: 600;
+  }
+  .add-submit:hover { filter: brightness(1.08); }
+  .add-hint { margin-top: 8px; font-size: 9.5px; color: var(--muted); }
+
+  /* ====== 展开后的完整面板（示意） ====== */
+  .panel {
+    position: absolute; z-index: 7; width: 326px;
+    border-radius: 14px; overflow: hidden;
+    background: linear-gradient(180deg, rgba(24,34,51,.985), rgba(13,20,30,.99));
+    border: 1px solid rgba(255,255,255,.1);
+    box-shadow: 0 24px 60px rgba(0,0,0,.6);
+    opacity: 0; transform: translateX(12px) scale(.985); pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .panel.open { opacity: 1; transform: none; pointer-events: auto; }
+  .p-head { display: flex; align-items: center; gap: 8px; padding: 12px 13px; border-bottom: 1px solid rgba(255,255,255,.07); }
+  .p-logo { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #0b111b; background: linear-gradient(160deg, #8fc0ff, #4c8dff); }
+  .p-title { font-size: 12px; font-weight: 700; }
+  .p-counts { font-size: 9.5px; color: var(--muted); margin-left: 2px; }
+  .p-counts b { color: var(--amber); }
+  .p-actions { margin-left: auto; display: flex; gap: 3px; }
+  .p-icon { width: 22px; height: 22px; border-radius: 6px; border: none; background: transparent; color: var(--muted); font-size: 10px; cursor: pointer; }
+  .p-icon:hover { background: rgba(255,255,255,.08); color: var(--text); }
+  .p-quick { display: flex; gap: 6px; padding: 10px 12px; }
+  .p-quick input {
+    flex: 1 1 auto; height: 30px; padding: 0 9px; border-radius: 8px; font-size: 11px;
+    background: rgba(6,10,17,.6); border: 1px solid rgba(255,255,255,.1); color: var(--text); outline: none;
+  }
+  .p-quick input:focus { border-color: rgba(76,141,255,.5); }
+  .p-sec { padding: 4px 7px 8px; }
+  .p-sec-h { display: flex; align-items: center; gap: 6px; padding: 7px 6px 4px; font-size: 10px; font-weight: 600; color: var(--text-2); }
+  .p-sec-h i { width: 3px; height: 10px; border-radius: 2px; background: var(--accent); }
+  .p-sec-h .n { margin-left: auto; font-size: 9.5px; color: var(--muted); }
+  .p-item { padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+  .p-item:hover { background: rgba(76,141,255,.1); }
+  .p-item .t { font-size: 11px; font-weight: 600; }
+  .p-item .m { margin-top: 2px; font-size: 9.5px; color: var(--muted); }
+  .p-foot { display: flex; align-items: center; padding: 9px 12px; border-top: 1px solid rgba(255,255,255,.07); font-size: 9.5px; color: var(--muted); }
+
+  /* ====== 说明 ====== */
+  .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
+  .rule-card { background: rgba(15,22,34,.76); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .rule-card h3 { margin: 0 0 8px; font-size: 12px; color: var(--text-2); }
+  .rule-card p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.9; }
+  .rule-card code { color: var(--accent-2); font-size: 11px; }
+  .demo-caption { margin-top: 10px; font-size: 10.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  .hint-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px rgba(76,141,255,.8); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%) translateY(12px);
+    padding: 9px 16px; border-radius: 10px; font-size: 11.5px;
+    background: rgba(16,24,36,.96); border: 1px solid rgba(76,141,255,.35); color: var(--text);
+    box-shadow: 0 16px 40px rgba(0,0,0,.55); opacity: 0; pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+
+  @media (max-width: 980px) {
+    .demos { grid-template-columns: 1fr; }
+    .spec { padding: 32px 18px 72px; }
+    .rules { grid-template-columns: 1fr; }
+    .demo-head { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="spec">
+  <span class="kicker">BUOY · EDGE BAR 2.0</span>
+  <h1>边条重设计 · 数字即筛选，双击展开</h1>
+  <p class="sub">
+    去掉「点击展开」这行常驻文案：每个数字都是筛选入口，点哪个数字，左侧小窗就只列对应分类的任务；底部新增「＋」新建任务按钮。
+    「逾期」「紧急」只在数量不为 0 时出现，为 0 时整格收起；双击边条任意空白处直接展开完整面板。下面两个演示都可以直接操作。
+  </p>
+  <label class="quiet-toggle">
+    <input type="checkbox" id="quietToggle">
+    <span>预览：逾期 / 紧急为 0 时自动隐藏</span>
+  </label>
+
+  <div class="demos">
+    <div class="demo-card">
+      <div class="demo-head">
+        <b>竖向贴边（右侧）</b><span>悬停 → 点数字 / 加号</span><span class="tag">可交互</span>
+      </div>
+      <div class="desk" id="deskV">
+        <div class="ghost-window">
+          <div class="ghost-line w1"></div>
+          <div class="ghost-line w2"></div>
+          <div class="ghost-line w3"></div>
+          <div class="ghost-block"></div>
+        </div>
+        <div class="bar" id="barV">
+          <i class="fill"></i>
+          <div class="bar-brand"><i></i><em>浮标</em></div>
+          <div class="stat" data-f="all">
+            <span class="label">任务</span>
+            <b class="num js-total">0</b>
+            <span class="peek">›</span>
+          </div>
+          <span class="rule"></span>
+          <div class="stat" data-f="open">
+            <span class="label warn">未完成</span>
+            <b class="num warn js-open">0</b>
+            <span class="peek">›</span>
+          </div>
+          <span class="rule" data-sep="overdue"></span>
+          <div class="stat cond" data-f="overdue">
+            <span class="label overdue">逾期</span>
+            <b class="num overdue js-overdue">0</b>
+            <span class="peek">›</span>
+          </div>
+          <span class="rule" data-sep="urgent"></span>
+          <div class="stat cond" data-f="urgent">
+            <span class="label danger">紧急</span>
+            <b class="num danger js-urgent">0</b>
+            <span class="peek">›</span>
+          </div>
+          <div class="bar-spacer"></div>
+          <button class="add js-add" title="新建任务">＋</button>
+          <span class="expand-hint" title="双击边条展开面板"></span>
+        </div>
+        <div class="mini" id="miniV"></div>
+        <div class="panel" id="panelV"></div>
+        <span class="state-tag" id="tagV">点数字筛选 · 双击条身展开</span>
+      </div>
+      <div class="demo-caption"><span class="hint-dot"></span><span><b>点数字</b> → 只弹对应分类；<b>＋</b> → 新建；<b>双击条身</b> → 完整面板</span></div>
+    </div>
+
+    <div class="demo-card">
+      <div class="demo-head">
+        <b>横向贴边（顶部）</b><span>贴顶 / 底时横排</span><span class="tag">可交互</span>
+      </div>
+      <div class="desk is-h" id="deskH">
+        <div class="ghost-window">
+          <div class="ghost-line w1"></div>
+          <div class="ghost-line w2"></div>
+          <div class="ghost-line w3"></div>
+          <div class="ghost-block"></div>
+        </div>
+        <div class="bar-h" id="barH">
+          <i class="fill"></i>
+          <div class="bar-brand"><i></i><em>浮标</em></div>
+          <div class="stat" data-f="all">
+            <span class="label">任务</span>
+            <b class="num js-total">0</b>
+            <span class="peek">›</span>
+          </div>
+          <span class="rule"></span>
+          <div class="stat" data-f="open">
+            <span class="label warn">未完成</span>
+            <b class="num warn js-open">0</b>
+            <span class="peek">›</span>
+          </div>
+          <span class="rule" data-sep="overdue"></span>
+          <div class="stat cond" data-f="overdue">
+            <span class="label overdue">逾期</span>
+            <b class="num overdue js-overdue">0</b>
+            <span class="peek">›</span>
+          </div>
+          <span class="rule" data-sep="urgent"></span>
+          <div class="stat cond" data-f="urgent">
+            <span class="label danger">紧急</span>
+            <b class="num danger js-urgent">0</b>
+            <span class="peek">›</span>
+          </div>
+          <span class="bar-spacer"></span>
+          <button class="add js-add" title="新建任务">＋</button>
+          <span class="expand-hint" title="双击边条展开面板"></span>
+        </div>
+        <div class="mini" id="miniH"></div>
+        <div class="panel" id="panelH"></div>
+        <span class="state-tag" id="tagH">横向同样适用 · 小窗向下弹</span>
+      </div>
+      <div class="demo-caption"><span class="hint-dot"></span><span>横向时小窗对齐被点的数字并自动内收；逾期 / 紧急为 0 时同样整格收起</span></div>
+    </div>
+  </div>
+
+  <div class="rules">
+    <div class="rule-card">
+      <h3>数字即入口</h3>
+      <p>「任务 / 未完成 / 逾期 / 紧急」每个数字都是筛选入口：左侧小窗只列对应分类，标题与计数随筛选变化。再点同一数字收起，点另一个数字直接切换，<code>Esc</code> 或点空白处关闭。被选中的数字蓝色高亮并带左侧指示条。</p>
+    </div>
+    <div class="rule-card">
+      <h3>逾期 / 紧急按需出现</h3>
+      <p>「逾期」按结束时间早于今天且未完成统计，「紧急」按紧急优先级统计。两者数量为 0 时整格连同分隔线一起收起，边条自动变紧凑；一旦出现就恢复显示。上面的「预览」开关可查看为零时的收起状态。</p>
+    </div>
+    <div class="rule-card">
+      <h3>双击展开</h3>
+      <p>删掉底部「点击展开 ›」常驻文案。双击边条任意位置直接展开完整面板，再次双击或点「—」收起；悬停时仅在内侧浮现一枚淡淡的多重箭头作为提示，不占位、不抢点击。</p>
+    </div>
+  </div>
+
+  <h2>行为要点</h2>
+  <div class="rules" style="margin-top:0">
+    <div class="rule-card">
+      <h3>新建按钮与联动</h3>
+      <p>底部「＋」打开新建小窗：标题 + 普通/重要/紧急三档，回车即添加，进入「待办」。所有数字与小窗列表即时刷新；与完整看板、悬浮面板共用同一份数据。</p>
+    </div>
+    <div class="rule-card">
+      <h3>拖拽不受影响</h3>
+      <p>按住数字以外的条身区域仍可拖动边条，吸附、贴边位置记忆与自动隐藏逻辑保持不变；数字、「＋」按钮和双击展开不触发拖拽。</p>
+    </div>
+    <div class="rule-card">
+      <h3>小窗锚点与视觉</h3>
+      <p>竖向贴边：小窗从内侧弹出、垂直对齐被点的数字；横向贴边：小窗在条下方（贴底时上方）并做边界内收。沿用状态色：未完成=琥珀、逾期=珊瑚、紧急=红。</p>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const day = (n) => new Date(today.getTime() + n * 86400000);
+
+  const tasks = [
+    { t: "补齐浮标托盘菜单图标", lane: "客户端", stage: "进行中", due: day(0), p: "urgent", done: false },
+    { t: "边条拖拽吸附回归", lane: "客户端", stage: "进行中", due: day(1), p: "high", done: false },
+    { t: "导出数据格式确认", lane: "数据", stage: "待办", due: day(3), p: "normal", done: false },
+    { t: "备忘分类筛选", lane: "客户端", stage: "已完成", due: null, p: "normal", done: true },
+    { t: "泳道颜色微调", lane: "设计", stage: "待办", due: null, p: "normal", done: false },
+    { t: "托盘双击打开看板", lane: "客户端", stage: "已完成", due: null, p: "high", done: true },
+    { t: "SQLite WAL 备份说明", lane: "数据", stage: "待办", due: day(6), p: "normal", done: false },
+    { t: "夜间模式对比度检查", lane: "设计", stage: "进行中", due: day(-1), p: "urgent", done: false }
+  ];
+
+  const titles = { all: "全部任务", open: "未完成任务", overdue: "逾期任务", urgent: "紧急任务" };
+  const tones = { all: "", open: "warn", overdue: "overdue", urgent: "danger" };
+  const PRIO = { normal: "普通", high: "重要", urgent: "紧急" };
+
+  const toastEl = document.getElementById("toast");
+  let toastTimer = 0;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1600);
+  }
+
+  const isOverdue = (x) => !x.done && x.due && x.due < today;
+
+  const filtered = (f) => {
+    if (f === "all") { return tasks; }
+    if (f === "open") { return tasks.filter(x => !x.done); }
+    if (f === "overdue") { return tasks.filter(isOverdue); }
+    return tasks.filter(x => !x.done && x.p === "urgent");
+  };
+
+  const counts = () => ({
+    total: tasks.length,
+    open: filtered("open").length,
+    overdue: filtered("overdue").length,
+    urgent: filtered("urgent").length
+  });
+
+  const countOf = (f) => f === "all" ? tasks.length : counts()[f];
+
+  function dueInfo(x) {
+    if (x.done || !x.due) { return ["", ""]; }
+    const d = Math.round((x.due - today) / 86400000);
+    if (d < 0) { return [`逾期 ${-d} 天`, "over"]; }
+    if (d === 0) { return ["今天到期", "over"]; }
+    if (d === 1) { return ["明天", ""]; }
+    if (d <= 5) { return [`剩 ${d} 天`, ""]; }
+    return [`${x.due.getMonth() + 1}/${x.due.getDate()}`, ""];
+  }
+
+  function itemHtml(x) {
+    const [dueText, dueCls] = dueInfo(x);
+    const due = dueText || "未设结束";
+    return `<div class="m-item ${x.done ? "done" : ""}">
+      <i class="prio ${x.p}"></i>
+      <div class="m-row"><span class="t">${x.t}</span><span class="due ${dueCls}">${due}</span></div>
+      <div class="m-meta">${x.lane} · ${x.stage}${x.done ? " · 已完成" : ""}</div>
+    </div>`;
+  }
+
+  function miniHtml(f) {
+    const list = filtered(f);
+    const body = list.length
+      ? list.map(itemHtml).join("")
+      : `<div class="m-empty">${f === "urgent" ? "没有紧急任务，节奏不错" : f === "overdue" ? "没有逾期任务，节奏不错" : "这里还没有任务"}</div>`;
+    return `
+      <div class="mini-head ${tones[f]}">
+        <i class="m-dot"></i>
+        <span class="mini-title">${titles[f]}</span>
+        <span class="mini-count">${list.length} 项</span>
+        <button class="mini-close" data-close>✕</button>
+      </div>
+      <div class="mini-list">${body}</div>
+      <div class="mini-foot"><span class="sync">与看板实时同步</span><button class="link-btn" data-board>打开完整看板 ›</button></div>`;
+  }
+
+  function addHtml() {
+    return `
+      <div class="mini-head">
+        <i class="m-dot"></i>
+        <span class="mini-title">新建任务</span>
+        <button class="mini-close" data-close>✕</button>
+      </div>
+      <div class="add-form">
+        <input class="add-input" placeholder="任务标题，回车快速添加" data-add-input>
+        <div class="add-row">
+          <button class="chip on" data-p="normal">普通</button>
+          <button class="chip" data-p="high">重要</button>
+          <button class="chip" data-p="urgent">紧急</button>
+          <button class="add-submit" data-add-submit>添加</button>
+        </div>
+        <div class="add-hint">默认加入「待办」的第一条泳道，可在看板中调整</div>
+      </div>`;
+  }
+
+  function panelHtml() {
+    const urgent = filtered("urgent").slice(0, 2);
+    const doing = tasks.filter(x => x.stage === "进行中");
+    const line = (x) => `<div class="p-item"><div class="t">${x.t}</div><div class="m">${x.lane} · ${x.stage}</div></div>`;
+    return `
+      <div class="p-head">
+        <span class="p-logo">浮</span>
+        <span class="p-title">浮标</span>
+        <span class="p-counts">未完成 <b>${filtered("open").length}</b> · 逾期 ${filtered("overdue").length} · 紧急 ${filtered("urgent").length}</span>
+        <span class="p-actions">
+          <button class="p-icon" title="置顶">顶</button>
+          <button class="p-icon" title="打开完整看板" data-board>▦</button>
+          <button class="p-icon" title="收起" data-collapse>—</button>
+        </span>
+      </div>
+      <div class="p-quick"><input placeholder="快速添加任务，回车入待办" data-add-input><button class="p-icon" data-add-submit style="background:rgba(76,141,255,.2);color:#8fb6ff">＋</button></div>
+      <div class="p-sec">
+        <div class="p-sec-h"><i style="background:#ff5d6c"></i>紧急任务<span class="n">${filtered("urgent").length}</span></div>
+        ${urgent.length ? urgent.map(line).join("") : `<div class="m-empty" style="padding:14px">暂无紧急任务</div>`}
+        <div class="p-sec-h"><i></i>当前任务 · 进行中<span class="n">${doing.length}</span></div>
+        ${doing.map(line).join("")}
+      </div>
+      <div class="p-foot">与看板实时同步<button class="link-btn" data-board>打开完整看板 ›</button></div>`;
+  }
+
+  class BarDemo {
+    constructor({ bar, desk, mini, panel, tag, horizontal }) {
+      this.bar = bar; this.desk = desk; this.mini = mini; this.panel = panel; this.tag = tag;
+      this.horizontal = horizontal;
+      this.filter = null;
+      this.adding = false;
+      this.expanded = false;
+      this.pending = 0;
+
+      bar.querySelectorAll(".stat").forEach(el => {
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          clearTimeout(this.pending);
+          this.pending = setTimeout(() => this.toggleFilter(el.dataset.f), 240);
+        });
+      });
+
+      const addBtn = bar.querySelector(".js-add");
+      addBtn.addEventListener("click", (e) => { e.stopPropagation(); this.toggleAdd(); });
+      addBtn.addEventListener("dblclick", (e) => e.stopPropagation());
+
+      bar.addEventListener("dblclick", (e) => {
+        if (e.target.closest(".js-add")) { return; }
+        clearTimeout(this.pending);
+        this.togglePanel();
+      });
+
+      this.bindDismiss();
+      this.refresh();
+    }
+
+    bindDismiss() {
+      document.addEventListener("mousedown", (e) => {
+        if (this.desk.contains(e.target)) { return; }
+        this.closeAll();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { this.closeAll(); }
+      });
+    }
+
+    closeAll() {
+      clearTimeout(this.pending);
+      this.pending = 0;
+      this.filter = null;
+      this.adding = false;
+      this.expanded = false;
+      this.render();
+    }
+
+    toggleFilter(f) {
+      this.pending = 0;
+      this.expanded = false;
+      this.adding = false;
+      this.filter = this.filter === f ? null : f;
+      this.render();
+    }
+
+    toggleAdd() {
+      this.pending = 0;
+      this.expanded = false;
+      this.filter = null;
+      this.adding = !this.adding;
+      this.render();
+      if (this.adding) {
+        const input = this.mini.querySelector("[data-add-input]");
+        if (input) { input.focus(); }
+      }
+    }
+
+    togglePanel() {
+      this.pending = 0;
+      this.filter = null;
+      this.adding = false;
+      this.expanded = !this.expanded;
+      this.render();
+    }
+
+    openMini() {
+      if (this.filter) { this.mini.innerHTML = miniHtml(this.filter); }
+      else if (this.adding) { this.mini.innerHTML = addHtml(); }
+      else { this.mini.innerHTML = ""; }
+      const open = !!(this.filter || this.adding);
+      this.mini.classList.toggle("open", open);
+      if (!open) { return; }
+      this.mini.classList.toggle("from-left", !this.horizontal);
+      this.positionMini();
+      this.wireMini();
+    }
+
+    wireMini() {
+      this.mini.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", (e) => { e.stopPropagation(); this.closeAll(); }));
+      this.mini.querySelectorAll("[data-board]").forEach(b => b.addEventListener("click", (e) => { e.stopPropagation(); toast("打开完整看板（设计稿示意）"); }));
+      const input = this.mini.querySelector("[data-add-input]");
+      const chips = this.mini.querySelectorAll(".chip");
+      let prio = "normal";
+      chips.forEach(c => c.addEventListener("click", (e) => {
+        e.stopPropagation();
+        chips.forEach(x => x.classList.remove("on"));
+        c.classList.add("on");
+        prio = c.dataset.p;
+      }));
+      const submit = () => {
+        const title = (input && input.value || "").trim();
+        if (!title) { if (input) { input.focus(); } return; }
+        tasks.unshift({ t: title, lane: "快速添加", stage: "待办", due: null, p: prio, done: false });
+        toast("已添加到待办：「" + title + "」");
+        this.adding = false;
+        this.filter = null;
+        this.refresh();
+      };
+      if (input) {
+        input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+      }
+      const btn = this.mini.querySelector("[data-add-submit]");
+      if (btn) { btn.addEventListener("click", (e) => { e.stopPropagation(); submit(); }); }
+    }
+
+    refresh() {
+      const c = counts();
+      this.bar.querySelectorAll(".js-total").forEach(e => e.textContent = c.total);
+      this.bar.querySelectorAll(".js-open").forEach(e => e.textContent = c.open);
+      this.bar.querySelectorAll(".js-overdue").forEach(e => e.textContent = c.overdue);
+      this.bar.querySelectorAll(".js-urgent").forEach(e => e.textContent = c.urgent);
+      const pct = c.total ? Math.round((c.total - c.open) / c.total * 100) : 0;
+      const fill = this.bar.querySelector(".fill");
+      if (this.horizontal) {
+        fill.style.width = pct + "%";
+        fill.style.height = "";
+      } else {
+        fill.style.height = pct + "%";
+        fill.style.width = "";
+      }
+      this.render();
+    }
+
+    render() {
+      const c = counts();
+      ["overdue", "urgent"].forEach(f => {
+        const stat = this.bar.querySelector(`.stat[data-f="${f}"]`);
+        const sep = this.bar.querySelector(`.rule[data-sep="${f}"]`);
+        if (stat) { stat.classList.toggle("hide", c[f] === 0); }
+        if (sep) { sep.classList.toggle("hide", c[f] === 0); }
+      });
+
+      const quiet = this.bar.classList.contains("quiet");
+      if (this.filter && (c[this.filter] === 0 || (quiet && this.filter !== "all" && this.filter !== "open"))) {
+        this.filter = null;
+      }
+
+      this.bar.classList.toggle("expanded", this.expanded);
+      this.bar.querySelectorAll(".stat").forEach(el => el.classList.toggle("active", el.dataset.f === this.filter));
+      this.bar.querySelector(".js-add").classList.toggle("active", this.adding);
+      this.openMini();
+
+      this.panel.innerHTML = this.expanded ? panelHtml() : "";
+      this.panel.classList.toggle("open", this.expanded);
+      if (this.expanded) {
+        this.positionPanel();
+        this.panel.querySelectorAll("[data-collapse]").forEach(b => b.addEventListener("click", (e) => { e.stopPropagation(); this.togglePanel(); }));
+        this.panel.querySelectorAll("[data-board]").forEach(b => b.addEventListener("click", (e) => { e.stopPropagation(); toast("打开完整看板（设计稿示意）"); }));
+        const q = this.panel.querySelector("[data-add-input]");
+        if (q) { q.addEventListener("keydown", (e) => { if (e.key === "Enter" && q.value.trim()) { tasks.unshift({ t: q.value.trim(), lane: "快速添加", stage: "待办", due: null, p: "normal", done: false }); toast("已添加到待办"); this.refresh(); } }); }
+      }
+
+      this.tag.textContent = this.expanded
+        ? "完整面板展开 · 双击条身或「—」收起"
+        : this.adding
+          ? "新建任务 · 回车即添加"
+          : this.filter
+            ? titles[this.filter] + " · 点击另一数字可切换"
+            : "点数字筛选 · 双击条身展开";
+    }
+
+    positionMini() {
+      const deskRect = this.desk.getBoundingClientRect();
+      const barRect = this.bar.getBoundingClientRect();
+      const w = this.mini.offsetWidth || 306;
+      const h = this.mini.offsetHeight || 160;
+
+      if (!this.horizontal) {
+        const stat = this.filter
+          ? this.bar.querySelector(`.stat[data-f="${this.filter}"]`)
+          : this.bar.querySelector(".js-add");
+        const sr = (stat || this.bar).getBoundingClientRect();
+        const top = Math.min(Math.max(sr.top - deskRect.top - 10, 12), deskRect.height - h - 12);
+        this.mini.style.left = "auto";
+        this.mini.style.right = (deskRect.right - barRect.left + 10) + "px";
+        this.mini.style.top = top + "px";
+        this.mini.style.bottom = "auto";
+      } else {
+        const stat = this.filter
+          ? this.bar.querySelector(`.stat[data-f="${this.filter}"]`)
+          : this.bar.querySelector(".js-add");
+        const sr = (stat || this.bar).getBoundingClientRect();
+        const left = Math.min(Math.max(sr.left - deskRect.left - 40, 12), deskRect.width - w - 12);
+        this.mini.style.left = left + "px";
+        this.mini.style.right = "auto";
+        this.mini.style.top = (barRect.bottom - deskRect.top + 10) + "px";
+        this.mini.style.bottom = "auto";
+      }
+      this.mini.style.width = w + "px";
+    }
+
+    positionPanel() {
+      const deskRect = this.desk.getBoundingClientRect();
+      const barRect = this.bar.getBoundingClientRect();
+      const h = this.panel.offsetHeight || 420;
+      if (!this.horizontal) {
+        this.panel.style.right = (deskRect.right - barRect.left + 10) + "px";
+        this.panel.style.left = "auto";
+        this.panel.style.top = Math.min(Math.max(barRect.top - deskRect.top, 12), deskRect.height - h - 12) + "px";
+      } else {
+        this.panel.style.left = Math.min(Math.max(barRect.left - deskRect.left, 12), deskRect.width - 326 - 12) + "px";
+        this.panel.style.right = "auto";
+        this.panel.style.top = (barRect.bottom - deskRect.top + 10) + "px";
+      }
+    }
+  }
+
+  const demos = [
+    new BarDemo({
+      bar: document.getElementById("barV"),
+      desk: document.getElementById("deskV"),
+      mini: document.getElementById("miniV"),
+      panel: document.getElementById("panelV"),
+      tag: document.getElementById("tagV"),
+      horizontal: false
+    }),
+    new BarDemo({
+      bar: document.getElementById("barH"),
+      desk: document.getElementById("deskH"),
+      mini: document.getElementById("miniH"),
+      panel: document.getElementById("panelH"),
+      tag: document.getElementById("tagH"),
+      horizontal: true
+    })
+  ];
+
+  document.getElementById("quietToggle").addEventListener("change", (e) => {
+    demos.forEach(d => {
+      d.bar.classList.toggle("quiet", e.target.checked);
+      d.render();
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>浮标 Buoy · 快速便签入口设计稿</title>
+<style>
+  :root {
+    --bg: #eef2f8;
+    --surface: #ffffff;
+    --surface-2: #f3f6fa;
+    --line: #e2e8f0;
+    --line-soft: #e8edf3;
+    --text: #1b2430;
+    --text-2: #3d4a5c;
+    --muted: #66748a;
+    --faint: #8a96a8;
+    --hint: #9aa5b5;
+    --accent: #3b7bea;
+    --accent-2: #2f6fe4;
+    --accent-soft: #e7effd;
+    --amber: #b87400;
+    --amber-soft: rgba(184,116,0,.1);
+    --danger: #d94550;
+    --ok: #15855f;
+    --shadow: 0 18px 44px rgba(23,43,77,.16), 0 2px 8px rgba(23,43,77,.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    background:
+      radial-gradient(900px 420px at 8% -10%, #ffffff 0%, rgba(255,255,255,0) 60%),
+      radial-gradient(800px 460px at 100% 0%, #e3ecfb 0%, rgba(227,236,251,0) 58%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 40px 30px 80px; }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(59,123,234,.09); border: 1px solid rgba(59,123,234,.26);
+    color: var(--accent-2); font-size: 11px; letter-spacing: .6px;
+  }
+  .kicker::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px rgba(59,123,234,.6); }
+  h1 { margin: 15px 0 8px; font-size: 30px; letter-spacing: -.5px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .sub { margin: 0; max-width: 860px; color: var(--muted); font-size: 13px; line-height: 1.85; }
+  .decision { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+  .dec {
+    flex: 1 1 240px; border: 1px solid var(--line); border-radius: 13px; padding: 13px 15px;
+    background: rgba(255,255,255,.8); box-shadow: 0 1px 3px rgba(23,43,77,.04);
+  }
+  .dec em { display:block; font-style:normal; font-size: 10px; letter-spacing:.5px; color: var(--accent-2); margin-bottom: 6px; }
+  .dec b { font-size: 12.5px; }
+  .dec p { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+
+  .stage-block { margin-top: 40px; }
+  .block-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+  .block-head h2 { margin: 0; font-size: 16px; }
+  .block-head span { font-size: 11px; color: var(--faint); }
+
+  .stage {
+    position: relative; border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+    background:
+      radial-gradient(620px 300px at 14% 0%, rgba(59,123,234,.10), rgba(59,123,234,0) 62%),
+      linear-gradient(160deg, #fbfdff, #eef2f8 74%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.6);
+  }
+  .stage-a { height: 620px; }
+  .stage-b { height: 520px; }
+  .ghost-win {
+    position: absolute; left: 5%; top: 8%; width: 58%; height: 78%;
+    border-radius: 12px; border: 1px solid #e6ecf5; background: rgba(255,255,255,.62);
+    padding: 18px; box-shadow: 0 8px 24px rgba(23,43,77,.05);
+  }
+  .ghost-line { height: 8px; border-radius: 4px; background: #e9eef6; margin-bottom: 10px; }
+  .ghost-line.w1 { width: 38%; } .ghost-line.w2 { width: 64%; } .ghost-line.w3 { width: 51%; }
+  .ghost-block { position: absolute; left: 18px; right: 18px; bottom: 18px; height: 30%; border-radius: 9px; background: #f2f6fc; border: 1px solid #e6edf7; }
+
+  /* ===== 贴边条（竖） ===== */
+  .v-bar {
+    position: absolute; top: 50%; right: 0; transform: translateY(-50%);
+    width: 58px; height: 360px; z-index: 5;
+    border: 1px solid var(--line); border-right: none; border-radius: 18px 0 0 18px;
+    background: rgba(255,255,255,.97);
+    box-shadow: -10px 0 30px rgba(23,43,77,.10);
+    display: flex; flex-direction: column; align-items: center; padding: 14px 0;
+  }
+  .v-stats { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; }
+  .v-stat {
+    width: 100%; border: none; background: transparent; cursor: pointer; padding: 5px 0;
+    display: flex; flex-direction: column; align-items: center; border-radius: 9px; font-family: inherit;
+  }
+  .v-stat:hover { background: var(--surface-2); }
+  .v-stat span { font-size: 9px; color: var(--muted); }
+  .v-stat b { font-size: 19px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .v-stat.warn span, .v-stat.warn b { color: var(--amber); }
+  .v-stat.danger span, .v-stat.danger b { color: var(--danger); }
+  .v-rule { width: 22px; height: 1px; background: var(--line-soft); margin: 5px 0; }
+  .v-actions { display: flex; flex-direction: column; gap: 8px; margin-bottom: 2px; }
+  .b-add {
+    width: 34px; height: 34px; border-radius: 11px; border: 1px solid rgba(47,111,228,.5);
+    background: linear-gradient(180deg, #5a97ff, #3e7bf0); color: #fff;
+    font-size: 17px; font-weight: 700; line-height: 1; cursor: pointer; font-family: inherit;
+    box-shadow: 0 4px 10px rgba(59,123,234,.28);
+  }
+  .b-add:hover { filter: brightness(1.06); }
+  .b-memo {
+    position: relative; width: 34px; height: 34px; border-radius: 11px;
+    border: 1px solid #d5e0f2; background: #fff; color: var(--accent-2);
+    font-size: 16px; line-height: 1; cursor: pointer;
+    font-family: "Segoe UI Symbol", "Microsoft YaHei UI";
+    box-shadow: 0 2px 6px rgba(23,43,77,.06);
+  }
+  .b-memo:hover { background: var(--accent-soft); border-color: #b9cff4; }
+  .b-memo.on { background: var(--accent-soft); border-color: #9dbcf2; box-shadow: inset 0 0 0 1px rgba(59,123,234,.18); }
+  .b-memo .badge {
+    position: absolute; top: -5px; right: -5px; min-width: 15px; height: 15px; padding: 0 4px;
+    border-radius: 8px; background: var(--amber); color: #fff; font-size: 9px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; border: 2px solid #fff;
+  }
+
+  /* ===== 便签浮层 ===== */
+  .memo-pop {
+    position: absolute; top: 76px; right: 66px; width: 306px; z-index: 8;
+    background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+    transform-origin: right top; transition: opacity .16s ease, transform .16s ease;
+  }
+  .memo-pop.closed { opacity: 0; transform: translateX(6px) scale(.985); pointer-events: none; }
+  .mp-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 10px 13px; border-bottom: 1px solid var(--line-soft); }
+  .mp-mark {
+    width: 24px; height: 24px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-2);
+    display: flex; align-items: center; justify-content: center; font-size: 14px; flex: 0 0 auto;
+    font-family: "Segoe UI Symbol", "Microsoft YaHei UI";
+  }
+  .mp-title { font-size: 12.5px; font-weight: 700; }
+  .mp-kbd { font-size: 9.5px; color: var(--hint); margin-left: 4px; }
+  .mp-x {
+    margin-left: auto; width: 22px; height: 22px; border: none; border-radius: 6px; background: transparent;
+    color: var(--faint); cursor: pointer; font-size: 11px; font-family: inherit;
+  }
+  .mp-x:hover { background: var(--surface-2); color: var(--text); }
+  .mp-body { padding: 12px 13px 10px; }
+  .mp-input-wrap { position: relative; }
+  .mp-input {
+    width: 100%; height: 76px; resize: none; border-radius: 9px; border: 1px solid var(--line);
+    background: var(--surface-2); padding: 9px 10px; font-family: inherit; font-size: 11.5px;
+    line-height: 1.65; color: var(--text); outline: none;
+  }
+  .mp-input:focus { border-color: rgba(59,123,234,.55); box-shadow: 0 0 0 3px rgba(59,123,234,.12); background: #fff; }
+  .mp-input::placeholder { color: var(--hint); }
+  .mp-count { position: absolute; right: 9px; bottom: 7px; font-size: 9px; color: var(--hint); }
+  .mp-row { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 9px; }
+  .mp-tags { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+  .mchip {
+    height: 24px; padding: 0 9px; border-radius: 7px; cursor: pointer; font-family: inherit;
+    border: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 10.5px;
+  }
+  .mchip:hover { background: var(--surface-2); }
+  .mchip.on { background: var(--accent-soft); border-color: rgba(59,123,234,.4); color: var(--accent-2); font-weight: 600; }
+  .mchip.add { border-style: dashed; color: var(--accent-2); padding: 0 7px; }
+  .mchip.add:hover { background: var(--accent-soft); }
+  .mtag-new {
+    width: 88px; height: 24px; padding: 0 7px; border-radius: 7px; font-family: inherit; font-size: 10.5px;
+    border: 1px solid rgba(59,123,234,.45); background: #fff; color: var(--text); outline: none;
+  }
+  .mtag-new:focus { box-shadow: 0 0 0 2px rgba(59,123,234,.12); }
+  .mp-save {
+    flex: 0 0 auto; height: 28px; padding: 0 13px; border-radius: 8px; cursor: pointer;
+    border: 1px solid rgba(47,111,228,.55); background: linear-gradient(180deg, #5a97ff, #3e7bf0);
+    color: #fff; font-size: 11px; font-weight: 600; font-family: inherit;
+    box-shadow: 0 3px 8px rgba(59,123,234,.25);
+  }
+  .mp-save:active { transform: translateY(1px); }
+  .mp-sec { display: flex; align-items: center; gap: 6px; padding: 10px 13px 6px; }
+  .mp-sec b { font-size: 10px; color: var(--muted); letter-spacing: .3px; }
+  .mp-sec .line { flex: 1; height: 1px; background: var(--line-soft); }
+  .mp-list { max-height: 158px; overflow: auto; padding: 0 7px 2px; }
+  .mp-list::-webkit-scrollbar { width: 5px; }
+  .mp-list::-webkit-scrollbar-thumb { background: #dbe3ef; border-radius: 3px; }
+  .note {
+    display: flex; gap: 7px; padding: 7px 7px 8px; border-radius: 9px; align-items: flex-start;
+  }
+  .note:hover { background: #f6f9fe; }
+  .note + .note { border-top: 1px solid var(--line-soft); }
+  .note .star {
+    width: 20px; height: 20px; flex: 0 0 auto; border: none; background: transparent; cursor: pointer;
+    color: #c9d2e0; font-size: 13px; line-height: 1; padding: 0; border-radius: 6px; font-family: inherit;
+  }
+  .note .star:hover { background: var(--surface-2); color: var(--amber); }
+  .note.pinned .star { color: var(--amber); }
+  .note .main { min-width: 0; flex: 1; }
+  .note .txt {
+    font-size: 11px; line-height: 1.55; color: var(--text-2);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap;
+  }
+  .note .meta { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+  .cat { font-size: 9px; padding: 1px 6px; border-radius: 5px; background: var(--surface-2); color: var(--muted); }
+  .cat.change { color: var(--amber); background: var(--amber-soft); }
+  .cat.tool, .cat.custom { color: var(--accent-2); background: rgba(59,123,234,.1); }
+  .note .time { font-size: 9px; color: var(--hint); margin-left: auto; }
+  .mp-empty { padding: 16px 12px 18px; text-align: center; font-size: 10.5px; color: var(--hint); }
+  .mp-foot {
+    display: flex; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line-soft);
+    background: #fbfcfe; border-radius: 0 0 14px 14px;
+  }
+  .mp-sync { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: var(--faint); }
+  .mp-sync i { width: 5px; height: 5px; border-radius: 50%; background: var(--ok); }
+  .mp-all { margin-left: auto; border: none; background: transparent; color: var(--accent-2); font-size: 10.5px; font-weight: 600; cursor: pointer; font-family: inherit; padding: 3px 2px; }
+  .mp-all:hover { text-decoration: underline; }
+
+  .toast {
+    position: absolute; left: 50%; bottom: 18px; transform: translate(-50%, 8px); z-index: 20;
+    background: rgba(27,36,48,.92); color: #fff; font-size: 10.5px; padding: 7px 13px; border-radius: 999px;
+    opacity: 0; transition: opacity .18s ease, transform .18s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ===== 横条 ===== */
+  .h-bar {
+    position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 640px; height: 58px;
+    border: 1px solid var(--line); border-bottom: none; border-radius: 18px 18px 0 0;
+    background: rgba(255,255,255,.97); box-shadow: 0 -10px 30px rgba(23,43,77,.10);
+    display: flex; align-items: center; gap: 7px; padding: 0 12px 0 15px; z-index: 5;
+  }
+  .h-dot { width: 3px; height: 20px; border-radius: 2px; background: var(--accent); }
+  .h-stat { border: none; background: transparent; cursor: pointer; font-family: inherit; font-size: 10px; color: var(--muted); padding: 5px 7px; border-radius: 8px; }
+  .h-stat:hover { background: var(--surface-2); }
+  .h-stat b { font-size: 15px; color: var(--text); margin-left: 5px; vertical-align: -1px; }
+  .h-stat.warn b { color: var(--amber); }
+  .h-stat.danger b { color: var(--danger); }
+  .h-spacer { flex: 1; }
+  .h-bar .b-add, .h-bar .b-memo { width: 32px; height: 32px; border-radius: 10px; }
+  .memo-pop.hpop { top: auto; bottom: 66px; right: auto; left: 50%; transform: translateX(-50%); transform-origin: center bottom; }
+  .memo-pop.hpop.closed { transform: translateX(-50%) translateY(6px) scale(.985); }
+
+  /* ===== 紧凑面板头部 ===== */
+  .stage-c { height: 250px; }
+  .panel-crop {
+    position: absolute; left: 36px; top: 34px; width: 348px; border-radius: 14px;
+    background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden;
+  }
+  .pc-head { display: flex; align-items: center; gap: 7px; padding: 12px; border-bottom: 1px solid var(--line-soft); }
+  .pc-logo { width: 20px; height: 20px; border-radius: 6px; background: linear-gradient(135deg,#4c8dff,#33d69f); color: #0b111b; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .pc-name { font-size: 12px; font-weight: 700; }
+  .pc-meta { font-size: 10px; color: var(--muted); margin-left: 3px; }
+  .pc-meta b { color: var(--amber); }
+  .pc-right { margin-left: auto; display: flex; gap: 2px; }
+  .pc-ico {
+    position: relative; width: 22px; height: 22px; border: none; border-radius: 6px; background: transparent;
+    color: var(--muted); cursor: pointer; font-size: 11px;
+    font-family: "Segoe UI Symbol", "Microsoft YaHei UI";
+  }
+  .pc-ico:hover { background: var(--surface-2); color: var(--text); }
+  .pc-ico.on { background: var(--accent-soft); color: var(--accent-2); }
+  .pc-ico .badge { position: absolute; top: -4px; right: -4px; min-width: 13px; height: 13px; padding: 0 3px; border-radius: 7px; background: var(--amber); color: #fff; font-size: 8px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 1.5px solid #fff; }
+  .pc-add { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); }
+  .pc-input { flex: 1; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); font-size: 10.5px; color: var(--hint); display: flex; align-items: center; padding: 0 9px; }
+  .pc-plus { width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(47,111,228,.5); background: linear-gradient(180deg,#5a97ff,#3e7bf0); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .pc-body { padding: 10px 12px 16px; }
+  .pc-sec { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted); margin: 4px 2px 7px; }
+  .pc-sec i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .pc-line { height: 25px; border-radius: 7px; background: #f7f9fc; margin-bottom: 5px; display: flex; align-items: center; padding: 0 9px; font-size: 10.5px; color: var(--faint); }
+
+  .callout {
+    position: absolute; left: 410px; top: 60px; width: 330px; border-left: 2px solid var(--accent);
+    padding: 2px 0 2px 14px; color: var(--muted); font-size: 11.5px; line-height: 1.9;
+  }
+  .callout b { color: var(--text); }
+  .callout code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; font-size: 10.5px; color: var(--accent-2); }
+
+  .note-line { margin-top: 12px; font-size: 11px; color: var(--faint); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="kicker">BUOY · QUICK NOTE</span>
+  <h1>任务要快，<em>念头也要快</em></h1>
+  <p class="sub">备忘不该藏在完整看板的第四个标签里。入口放在随时可见的边条上：一个 ✎︎ 按钮，点开就是一张便签，写完 Ctrl+Enter 收起，不打断手上的事。</p>
+
+  <div class="decision">
+    <div class="dec">
+      <em>主入口</em>
+      <b>边条底部 ✎︎ 快速便签</b>
+      <p>竖条在 ＋ 下方、横条在 ＋ 左侧，和新建任务同属「顺手记一下」。有置顶便签时按钮带角标。</p>
+    </div>
+    <div class="dec">
+      <em>次入口</em>
+      <b>紧凑面板头部 ✎︎</b>
+      <p>已经展开面板时，从头部直接唤起同一张便签，不用回看板；置顶便签后角标同步。</p>
+    </div>
+    <div class="dec">
+      <em>归档与整理</em>
+      <b>完整看板「备忘」页</b>
+      <p>便签浮层底部「全部备忘 ›」直达，分类筛选、搜索、转任务、删除仍在原页面完成。</p>
+    </div>
+  </div>
+
+  <section class="stage-block">
+    <div class="block-head"><h2>1 · 竖边条 + 快速便签浮层</h2><span>306px 浮层 · 不离开当前工作</span></div>
+    <div class="stage stage-a">
+      <div class="ghost-win">
+        <div class="ghost-line w1"></div>
+        <div class="ghost-line w2"></div>
+        <div class="ghost-line w3"></div>
+        <div class="ghost-block"></div>
+      </div>
+
+      <div class="v-bar">
+        <div class="v-stats">
+          <button class="v-stat"><span>任务</span><b>24</b></button>
+          <div class="v-rule"></div>
+          <button class="v-stat warn"><span>未完成</span><b>9</b></button>
+          <div class="v-rule"></div>
+          <button class="v-stat danger"><span>紧急</span><b>2</b></button>
+        </div>
+        <div class="v-actions">
+          <button class="b-add" title="新建任务">＋</button>
+          <button class="b-memo" id="barMemo" title="快速便签">
+            ✎︎<span class="badge" id="barBadge">1</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="memo-pop" id="memoPop">
+        <div class="mp-head">
+          <span class="mp-mark">✎︎</span>
+          <span class="mp-title">快速便签</span>
+          <span class="mp-kbd">Ctrl+Enter</span>
+          <button class="mp-x" id="closeMemo" title="关闭">✕</button>
+        </div>
+        <div class="mp-body">
+          <div class="mp-row">
+            <div class="mp-tags"></div>
+            <button class="mp-save" id="memoSave">保存</button>
+          </div>
+          <div class="mp-input-wrap">
+            <textarea class="mp-input" id="memoInput" maxlength="300" placeholder="记一笔：临时变动，或任何要记住的事…"></textarea>
+            <span class="mp-count" id="memoCount">0/300</span>
+          </div>
+        </div>
+        <div class="mp-sec"><b>最近便签</b><span class="line"></span><b id="memoTotal">3 条</b></div>
+        <div class="mp-list" id="memoList"></div>
+        <div class="mp-foot">
+          <span class="mp-sync"><i></i>与看板同步</span>
+          <button class="mp-all" id="allMemo">全部备忘 ›</button>
+        </div>
+      </div>
+
+      <div class="toast" id="toast">已保存到备忘</div>
+    </div>
+    <p class="note-line">标签栏在内容上方，选中即用；点「＋ 标签」输入新标签并回车，之后一直保留在标签栏；保存后输入框清空，★ 置顶项始终排在最前并同步边条角标。</p>
+  </section>
+
+  <section class="stage-block">
+    <div class="block-head"><h2>2 · 横边条（贴顶/贴底）</h2><span>入口位置随布局切换，不新增学习成本</span></div>
+    <div class="stage stage-b">
+      <div class="ghost-win" style="left:8%;top:10%;width:64%;height:68%">
+        <div class="ghost-line w2"></div>
+        <div class="ghost-line w1"></div>
+        <div class="ghost-line w3"></div>
+        <div class="ghost-block" style="height:24%"></div>
+      </div>
+
+      <div class="memo-pop hpop" id="memoPopH">
+        <div class="mp-head">
+          <span class="mp-mark">✎︎</span>
+          <span class="mp-title">快速便签</span>
+          <span class="mp-kbd">Ctrl+Enter</span>
+          <button class="mp-x" id="closeMemoH" title="关闭">✕</button>
+        </div>
+        <div class="mp-body">
+          <div class="mp-row">
+            <div class="mp-tags"></div>
+            <button class="mp-save" id="memoSaveH">保存</button>
+          </div>
+          <div class="mp-input-wrap">
+            <textarea class="mp-input" id="memoInputH" maxlength="300" placeholder="记一笔：临时变动，或任何要记住的事…"></textarea>
+            <span class="mp-count" id="memoCountH">0/300</span>
+          </div>
+        </div>
+        <div class="mp-sec"><b>最近便签</b><span class="line"></span><b>3 条</b></div>
+        <div class="mp-list" id="memoListH"></div>
+        <div class="mp-foot">
+          <span class="mp-sync"><i></i>与看板同步</span>
+          <button class="mp-all">全部备忘 ›</button>
+        </div>
+      </div>
+
+      <div class="h-bar">
+        <i class="h-dot"></i>
+        <button class="h-stat">任务 <b>24</b></button>
+        <button class="h-stat warn">未完成 <b>9</b></button>
+        <button class="h-stat danger">紧急 <b>2</b></button>
+        <span class="h-spacer"></span>
+        <button class="b-memo" id="barMemoH" title="快速便签">✎︎<span class="badge">1</span></button>
+        <button class="b-add" title="新建任务">＋</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage-block">
+    <div class="block-head"><h2>3 · 紧凑面板头部入口</h2><span>已在面板里，不必再回看板</span></div>
+    <div class="stage stage-c">
+      <div class="ghost-win" style="left:44%;top:12%;width:48%;height:72%">
+        <div class="ghost-line w1"></div>
+        <div class="ghost-line w2"></div>
+        <div class="ghost-line w3"></div>
+      </div>
+      <div class="panel-crop">
+        <div class="pc-head">
+          <span class="pc-logo">浮</span>
+          <span class="pc-name">浮标</span>
+          <span class="pc-meta">未完成 <b>9</b></span>
+          <span class="pc-right">
+            <button class="pc-ico" title="置顶面板">顶</button>
+            <button class="pc-ico on" id="panelMemo" title="快速便签">✎︎<span class="badge">1</span></button>
+            <button class="pc-ico" title="打开完整看板">▦</button>
+            <button class="pc-ico" title="折叠为边条">—</button>
+          </span>
+        </div>
+        <div class="pc-add">
+          <span class="pc-input">快速添加任务，回车入待办</span>
+          <span class="pc-plus">＋</span>
+        </div>
+        <div class="pc-body">
+          <div class="pc-sec"><i></i>紧急任务 <span style="margin-left:auto">2</span></div>
+          <div class="pc-line">确认夹具图纸 V3</div>
+          <div class="pc-line">周五前交付打样件</div>
+        </div>
+      </div>
+      <div class="callout">
+        面板头部的 <code>✎︎</code> 与边条按钮指向<b>同一张便签</b>：点开后收起面板、在条边展开浮层，写完自动收起。<br>
+        这样三个层级（边条 / 面板 / 看板）只有一个便签概念，不出现第二套记录入口。
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const state = {
+    tag: '其他',
+    tags: ['临时变动', '其他', '客户'],
+    notes: [
+      { id: 1, text: '3 号机刀具补偿改到 +0.12，下午复测', tag: '临时变动', pinned: true, time: '今天 09:42' },
+      { id: 2, text: '夹具存放：二楼工具柜第二层左侧', tag: '其他', pinned: false, time: '昨天 17:20' },
+      { id: 3, text: '客户要周四前看到阳极氧化色差对比', tag: '客户', pinned: false, time: '11-19 14:05' }
+    ]
+  };
+
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const SCOPES = ['#memoPop', '#memoPopH'];
+
+  function esc(s) {
+    return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
+  function tagClass(tag) {
+    return tag === '临时变动' ? 'change' : tag === '其他' ? 'other' : 'custom';
+  }
+
+  function render() {
+    const rows = state.notes.slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+    const html = rows.length ? rows.map(n =>
+      '<div class="note' + (n.pinned ? ' pinned' : '') + '" data-id="' + n.id + '">' +
+        '<button class="star" data-act="pin" title="' + (n.pinned ? '取消置顶' : '置顶') + '">' + (n.pinned ? '★' : '☆') + '</button>' +
+        '<div class="main"><div class="txt">' + esc(n.text) + '</div>' +
+          '<div class="meta"><span class="cat ' + tagClass(n.tag) + '">' + esc(n.tag) + '</span>' +
+          '<span class="time">' + n.time + '</span></div>' +
+        '</div>' +
+      '</div>').join('')
+      : '<div class="mp-empty">还没有便签，写下第一条…</div>';
+
+    ['#memoList', '#memoListH'].forEach(sel => { const el = $(sel); if (el) el.innerHTML = html; });
+    const total = state.notes.length;
+    $('#memoTotal').textContent = total + ' 条';
+    const pinned = state.notes.filter(n => n.pinned).length;
+    ['#barBadge'].forEach(sel => {
+      const b = $(sel);
+      b.style.display = pinned ? 'flex' : 'none';
+      b.textContent = pinned;
+    });
+  }
+
+  function renderTags(scope) {
+    const wrap = $(scope + ' .mp-tags');
+    wrap.innerHTML = state.tags.map(t =>
+      '<button class="mchip' + (t === state.tag ? ' on' : '') + '" data-tag="' + esc(t) + '">' + esc(t) + '</button>'
+    ).join('') +
+      '<button class="mchip add" data-act="add" title="新增标签">＋ 标签</button>' +
+      '<input class="mtag-new" hidden maxlength="8" placeholder="新标签，回车">';
+
+    wrap.querySelectorAll('.mchip[data-tag]').forEach(chip => {
+      chip.addEventListener('click', () => { state.tag = chip.dataset.tag; renderTagsAll(); });
+    });
+    wrap.querySelector('[data-act="add"]').addEventListener('click', () => {
+      const box = wrap.querySelector('.mtag-new');
+      box.hidden = false;
+      box.focus();
+    });
+    const box = wrap.querySelector('.mtag-new');
+    box.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); addTag(box.value); }
+      else if (e.key === 'Escape') { e.preventDefault(); renderTagsAll(); }
+    });
+    box.addEventListener('blur', () => { if (box.value.trim() === '') renderTagsAll(); });
+  }
+
+  function renderTagsAll() { SCOPES.forEach(renderTags); }
+
+  function addTag(raw) {
+    const tag = raw.trim().replace(/\s+/g, ' ').slice(0, 8);
+    if (!tag) { renderTagsAll(); return; }
+    if (!state.tags.includes(tag)) state.tags.push(tag);
+    state.tag = tag;
+    renderTagsAll();
+  }
+
+  function save(input, count) {
+    const text = input.value.trim();
+    if (!text) {
+      input.focus();
+      input.style.borderColor = 'rgba(217,69,80,.65)';
+      setTimeout(() => input.style.borderColor = '', 900);
+      return;
+    }
+    state.notes.unshift({ id: Date.now(), text, tag: state.tag, pinned: false, time: '刚刚' });
+    input.value = '';
+    count.textContent = '0/300';
+    render();
+    const toast = $('#toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 1300);
+    input.focus();
+  }
+
+  function wire(input, count, saveBtn) {
+    input.addEventListener('input', () => count.textContent = input.value.length + '/300');
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(input, count); }
+    });
+    saveBtn.addEventListener('click', () => save(input, count));
+  }
+
+  renderTagsAll();
+  wire($('#memoInput'), $('#memoCount'), $('#memoSave'));
+  wire($('#memoInputH'), $('#memoCountH'), $('#memoSaveH'));
+
+  document.addEventListener('click', e => {
+    const star = e.target.closest('.star');
+    if (!star) return;
+    const id = Number(star.closest('.note').dataset.id);
+    const note = state.notes.find(n => n.id === id);
+    if (note) { note.pinned = !note.pinned; render(); }
+  });
+
+  function togglePop() {
+    const pop = $('#memoPop');
+    pop.classList.toggle('closed');
+    $('#barMemo').classList.toggle('on', !pop.classList.contains('closed'));
+    if (!pop.classList.contains('closed')) {
+      $('#memoPopH').classList.add('closed');
+      $('#memoInput').focus();
+    }
+  }
+  $('#barMemo').addEventListener('click', togglePop);
+  $('#closeMemo').addEventListener('click', togglePop);
+  $('#memoPop').classList.remove('closed');
+  $('#barMemo').classList.add('on');
+
+  function togglePopH() {
+    const pop = $('#memoPopH');
+    pop.classList.toggle('closed');
+    $('#barMemoH').classList.toggle('on', !pop.classList.contains('closed'));
+    if (!pop.classList.contains('closed')) $('#memoInputH').focus();
+  }
+  $('#barMemoH').addEventListener('click', togglePopH);
+  $('#closeMemoH').addEventListener('click', togglePopH);
+  $('#memoPopH').classList.remove('closed');
+  $('#barMemoH').classList.add('on');
+
+  let toastTimer;
+  $('#panelMemo').addEventListener('click', () => {
+    const toast = $('#toast');
+    toast.textContent = '面板收起 · 便签浮层展开';
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1500);
+  });
+
+  render();
+</script>
+</body>
+</html>
