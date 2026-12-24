@@ -2064,76 +2064,89 @@
                                                                                         <DockPanel Grid.Row="0">
                                                                                             <TextBlock Text="✓" FontSize="11" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Top" Margin="0,1,5,0"
                                                                                                        Visibility="{Binding IsDone, Converter={StaticResource BoolToVisibility}}" />
-                                                                                            <Button DockPanel.Dock="Right"
-                                                                                                    HorizontalAlignment="Right"
-                                                                                                    VerticalAlignment="Top"
-                                                                                                    Content="✓"
-                                                                                                    FontSize="10.5"
-                                                                                                    FontWeight="Bold"
-                                                                                                    Tag="{Binding Id}"
-                                                                                                    Click="TaskCardComplete_Click"
-                                                                                                    ToolTip="完成任务，移入「已完成」"
-                                                                                                    Margin="5,0,0,0">
-                                                                                                <Button.Style>
-                                                                                                    <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
-                                                                                                        <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
-                                                                                                        <Setter Property="Width" Value="20" />
-                                                                                                        <Setter Property="Height" Value="20" />
-                                                                                                        <Setter Property="Padding" Value="0" />
-                                                                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                                                                        <Style.Triggers>
-                                                                                                            <MultiDataTrigger>
-                                                                                                                <MultiDataTrigger.Conditions>
-                                                                                                                    <Condition Binding="{Binding IsDone}" Value="False" />
-                                                                                                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True" />
-                                                                                                                </MultiDataTrigger.Conditions>
-                                                                                                                <Setter Property="Visibility" Value="Visible" />
-                                                                                                            </MultiDataTrigger>
-                                                                                                        </Style.Triggers>
-                                                                                                    </Style>
-                                                                                                </Button.Style>
-                                                                                            </Button>
-                                                                                            <Button DockPanel.Dock="Right"
-                                                                                                    HorizontalAlignment="Right"
-                                                                                                    VerticalAlignment="Top"
-                                                                                                    Content="&#xE7B8;"
-                                                                                                    FontFamily="Segoe MDL2 Assets"
-                                                                                                    FontSize="10"
-                                                                                                    Tag="{Binding Id}"
-                                                                                                    Click="TaskCardArchive_Click"
-                                                                                                    ToolTip="归档，从看板移入归档"
-                                                                                                    Margin="5,0,0,0">
-                                                                                                <Button.Style>
-                                                                                                    <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
-                                                                                                        <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
-                                                                                                        <Setter Property="Width" Value="20" />
-                                                                                                        <Setter Property="Height" Value="20" />
-                                                                                                        <Setter Property="Padding" Value="0" />
-                                                                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                                                                        <Style.Triggers>
-                                                                                                            <MultiDataTrigger>
-                                                                                                                <MultiDataTrigger.Conditions>
-                                                                                                                    <Condition Binding="{Binding IsDone}" Value="True" />
-                                                                                                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True" />
-                                                                                                                </MultiDataTrigger.Conditions>
-                                                                                                                <Setter Property="Visibility" Value="Visible" />
-                                                                                                            </MultiDataTrigger>
-                                                                                                        </Style.Triggers>
-                                                                                                    </Style>
-                                                                                                </Button.Style>
-                                                                                            </Button>
-                                                                                            <Border DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                                                                                    Background="{Binding PrioritySoftBrush}" CornerRadius="7" Padding="6,2">
-                                                                                                <TextBlock Text="{Binding PriorityLabel}" Foreground="{Binding PriorityBrush}" FontSize="9.5" FontWeight="SemiBold" />
-                                                                                            </Border>
+                                                                                            <!-- 右上角槽位：平时显示优先级角标，悬停时让位给完成/归档按钮，标题宽度保持不变 -->
+                                                                                            <Grid DockPanel.Dock="Right" Width="32" Height="20" VerticalAlignment="Top" HorizontalAlignment="Right">
+                                                                                                <Border HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                                                                        Background="{Binding PrioritySoftBrush}" CornerRadius="7" Padding="6,2">
+                                                                                                    <Border.Style>
+                                                                                                        <Style TargetType="Border">
+                                                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                                                            <Style.Triggers>
+                                                                                                                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True">
+                                                                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                                                                </DataTrigger>
+                                                                                                            </Style.Triggers>
+                                                                                                        </Style>
+                                                                                                    </Border.Style>
+                                                                                                    <TextBlock Text="{Binding PriorityLabel}" Foreground="{Binding PriorityBrush}" FontSize="9.5" FontWeight="SemiBold" />
+                                                                                                </Border>
+                                                                                                <Button HorizontalAlignment="Center"
+                                                                                                        VerticalAlignment="Top"
+                                                                                                        Content="✓"
+                                                                                                        FontSize="10.5"
+                                                                                                        FontWeight="Bold"
+                                                                                                        Tag="{Binding Id}"
+                                                                                                        Click="TaskCardComplete_Click"
+                                                                                                        ToolTip="完成任务，移入「已完成」">
+                                                                                                    <Button.Style>
+                                                                                                        <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
+                                                                                                            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                                                                            <Setter Property="Width" Value="20" />
+                                                                                                            <Setter Property="Height" Value="20" />
+                                                                                                            <Setter Property="Padding" Value="0" />
+                                                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                                                            <Style.Triggers>
+                                                                                                                <MultiDataTrigger>
+                                                                                                                    <MultiDataTrigger.Conditions>
+                                                                                                                        <Condition Binding="{Binding IsDone}" Value="False" />
+                                                                                                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True" />
+                                                                                                                    </MultiDataTrigger.Conditions>
+                                                                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                                                                </MultiDataTrigger>
+                                                                                                            </Style.Triggers>
+                                                                                                        </Style>
+                                                                                                    </Button.Style>
+                                                                                                </Button>
+                                                                                                <Button HorizontalAlignment="Center"
+                                                                                                        VerticalAlignment="Top"
+                                                                                                        Content="&#xE7B8;"
+                                                                                                        FontFamily="Segoe MDL2 Assets"
+                                                                                                        FontSize="10"
+                                                                                                        Tag="{Binding Id}"
+                                                                                                        Click="TaskCardArchive_Click"
+                                                                                                        ToolTip="归档，从看板移入归档">
+                                                                                                    <Button.Style>
+                                                                                                        <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
+                                                                                                            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+                                                                                                            <Setter Property="Width" Value="20" />
+                                                                                                            <Setter Property="Height" Value="20" />
+                                                                                                            <Setter Property="Padding" Value="0" />
+                                                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                                                            <Style.Triggers>
+                                                                                                                <MultiDataTrigger>
+                                                                                                                    <MultiDataTrigger.Conditions>
+                                                                                                                        <Condition Binding="{Binding IsDone}" Value="True" />
+                                                                                                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True" />
+                                                                                                                    </MultiDataTrigger.Conditions>
+                                                                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                                                                </MultiDataTrigger>
+                                                                                                            </Style.Triggers>
+                                                                                                        </Style>
+                                                                                                    </Button.Style>
+                                                                                                </Button>
+                                                                                            </Grid>
                                                                                             <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold"
-                                                                                                       MaxHeight="38" TextTrimming="CharacterEllipsis">
+                                                                                                       TextTrimming="CharacterEllipsis">
                                                                                                 <TextBlock.Style>
                                                                                                     <Style TargetType="TextBlock">
                                                                                                         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                                                                                        <Setter Property="MaxHeight" Value="38" />
                                                                                                         <Style.Triggers>
                                                                                                             <DataTrigger Binding="{Binding IsDone}" Value="True">
                                                                                                                 <Setter Property="Foreground" Value="{StaticResource FaintTextBrush}" />
+                                                                                                            </DataTrigger>
+                                                                                                            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True">
+                                                                                                                <Setter Property="MaxHeight" Value="Infinity" />
                                                                                                             </DataTrigger>
                                                                                                         </Style.Triggers>
                                                                                                     </Style>

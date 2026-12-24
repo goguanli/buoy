@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>浮标 Buoy · 任务卡片悬停展开设计稿</title>
+<style>
+  :root {
+    --bg: #eef2f8;
+    --surface: #ffffff;
+    --surface-2: #f6f8fc;
+    --line: #e4eaf2;
+    --line-soft: #edf1f7;
+    --text: #1b2430;
+    --text-2: #3d4a5c;
+    --soft: #47546a;
+    --muted: #66748a;
+    --faint: #8a97a8;
+    --accent: #2f6feb;
+    --accent-soft: #eaf2ff;
+    --accent-line: #bcd2ff;
+    --green: #15855f;
+    --green-soft: #e6f6f0;
+    --amber: #b87400;
+    --amber-soft: #fff4e2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1000px 520px at 8% -6%, #e1ebff 0%, rgba(225, 235, 255, 0) 60%),
+      radial-gradient(900px 480px at 100% 0%, #e9f0ff 0%, rgba(233, 240, 255, 0) 58%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1180px; margin: 0 auto; padding: 30px 20px 64px; }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 999px;
+    background: rgba(47, 111, 235, .1); border: 1px solid rgba(47, 111, 235, .28);
+    color: var(--accent); font-size: 11px; letter-spacing: .6px;
+  }
+  .kicker::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  h1 { margin: 14px 0 8px; font-size: 26px; letter-spacing: -.4px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .sub { margin: 0 0 24px; max-width: 880px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+
+  .board {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    align-items: flex-start;
+  }
+  .col {
+    width: 228px;
+    background: #eef4fd;
+    border: 1px solid #dfe9f8;
+    border-radius: 16px;
+    padding: 12px;
+    min-height: 480px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .col-head { display: flex; align-items: center; gap: 7px; padding: 2px 4px 6px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+  .col-head .dot { width: 7px; height: 7px; border-radius: 50%; background: #2f6feb; }
+  .col-head .count { margin-left: auto; font-size: 10.5px; color: var(--faint); font-weight: 500; }
+
+  .card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid #e2e9f3;
+    border-radius: 12px;
+    padding: 10px 11px;
+    min-height: 112px;
+    display: flex; flex-direction: column;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+    will-change: transform;
+  }
+  .card:hover,
+  .card.hovered {
+    border-color: var(--accent-line);
+    box-shadow: 0 8px 18px rgba(23, 32, 43, .14), 0 2px 4px rgba(23, 32, 43, .06);
+    transform: translateY(-2px);
+    z-index: 2;
+  }
+
+  .head { display: flex; align-items: flex-start; gap: 5px; }
+  .title {
+    flex: 1; min-width: 0;
+    margin: 0;
+    font-size: 13px; font-weight: 600; line-height: 1.36;
+    color: var(--text);
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card:hover .title,
+  .card.hovered .title {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    white-space: normal;
+  }
+
+  .slot { position: relative; flex: none; width: 30px; height: 20px; }
+  .prio {
+    position: absolute; inset: 0; margin: auto 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 18px; padding: 0 6px;
+    border-radius: 7px;
+    font-size: 9.5px; font-weight: 600;
+    background: var(--amber-soft); color: var(--amber);
+    white-space: nowrap;
+  }
+  .prio.normal { background: #eef2f8; color: var(--muted); }
+  .quick {
+    position: absolute; inset: 0; margin: auto;
+    width: 20px; height: 20px; padding: 0;
+    display: none; align-items: center; justify-content: center;
+    border: 0; border-radius: 10px;
+    background: var(--green-soft); color: var(--green);
+    font-size: 11px; font-weight: 700; line-height: 1;
+    cursor: pointer;
+  }
+  .quick:hover { background: #d3f0e5; }
+  .card:hover .prio,
+  .card.hovered .prio { display: none; }
+  .card:hover .quick,
+  .card.hovered .quick { display: flex; }
+
+  .meta { margin-top: 6px; font-size: 10.5px; color: var(--faint); }
+  .owner { display: flex; align-items: center; gap: 7px; margin-top: 7px; font-size: 11.5px; color: var(--soft); }
+  .avatar {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: #6f8199; color: #fff; font-size: 10.5px; font-weight: 600;
+  }
+  .tags { display: flex; gap: 4px; margin-top: 7px; flex-wrap: wrap; }
+  .tag {
+    padding: 2px 6px; border-radius: 6px;
+    font-size: 9.5px; font-weight: 600;
+    background: #e8f5f1; color: #1c8a6a;
+  }
+  .tag.blue { background: #eaf2ff; color: #2f6feb; }
+  .progress { margin-top: 8px; display: flex; align-items: center; gap: 7px; }
+  .bar { flex: 1; height: 4px; border-radius: 999px; background: #e9eef5; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+  .pct { font-size: 10.5px; font-weight: 600; color: var(--accent); }
+
+  .note-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 26px; }
+  .note {
+    background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 16px; font-size: 12.5px; line-height: 1.8; color: var(--soft);
+  }
+  .note b { color: var(--text); }
+  .note .k { display: inline-block; margin-right: 4px; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; background: var(--accent-soft); color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="kicker">看板 · 任务卡片悬停</span>
+  <h1>悬停时卡片<em>展开变大</em>，标题完整可见</h1>
+  <p class="sub">鼠标移入卡片：卡片上浮并出现阴影，标题不再截断成一行，而是按原有宽度完整折行展开；「✓ 完成」按钮复用右上角优先级角标的位置，不再挤压标题宽度。移出后恢复原状。</p>
+
+  <div class="board">
+    <div class="col">
+      <div class="col-head"><span class="dot"></span>进行中<span class="count">2</span></div>
+
+      <div class="card">
+        <div class="head">
+          <p class="title">整理打螺丝现场质量周报并同步给杨总确认后发给产线负责人</p>
+          <span class="slot">
+            <span class="prio">重要</span>
+            <button class="quick" type="button" aria-label="完成任务">✓</button>
+          </span>
+        </div>
+        <div class="meta">12-23 开始</div>
+        <div class="owner"><span class="avatar">陈</span>陈莫</div>
+        <div class="tags"><span class="tag">设计</span><span class="tag">质量</span></div>
+        <div class="progress"><span class="bar"><i style="width:45%"></i></span><span class="pct">45%</span></div>
+      </div>
+
+      <div class="card">
+        <div class="head">
+          <p class="title">给杨总准备汇报材料</p>
+          <span class="slot">
+            <span class="prio normal">普通</span>
+            <button class="quick" type="button" aria-label="完成任务">✓</button>
+          </span>
+        </div>
+        <div class="meta">12-23 开始</div>
+        <div class="owner"><span class="avatar">陈</span>陈莫</div>
+        <div class="tags"><span class="tag blue">汇报</span></div>
+        <div class="progress"><span class="bar"><i style="width:20%"></i></span><span class="pct">20%</span></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="col-head"><span class="dot"></span>悬停展开态（固定展示）<span class="count">对比</span></div>
+
+      <div class="card hovered">
+        <div class="head">
+          <p class="title">整理打螺丝现场质量周报并同步给杨总确认后发给产线负责人</p>
+          <span class="slot">
+            <span class="prio">重要</span>
+            <button class="quick" type="button" aria-label="完成任务">✓</button>
+          </span>
+        </div>
+        <div class="meta">12-23 开始</div>
+        <div class="owner"><span class="avatar">陈</span>陈莫</div>
+        <div class="tags"><span class="tag">设计</span><span class="tag">质量</span></div>
+        <div class="progress"><span class="bar"><i style="width:45%"></i></span><span class="pct">45%</span></div>
+      </div>
+
+      <div class="card">
+        <div class="head">
+          <p class="title">给杨总准备汇报材料</p>
+          <span class="slot">
+            <span class="prio normal">普通</span>
+            <button class="quick" type="button" aria-label="完成任务">✓</button>
+          </span>
+        </div>
+        <div class="meta">12-23 开始</div>
+        <div class="owner"><span class="avatar">陈</span>陈莫</div>
+        <div class="tags"><span class="tag blue">汇报</span></div>
+        <div class="progress"><span class="bar"><i style="width:20%"></i></span><span class="pct">20%</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note-grid">
+    <div class="note"><span class="k">展开</span><b>标题完整显示：</b>平时仍保持一行省略；悬停时解除高度限制，按卡片原宽度完整折行，卡片随内容变高。</div>
+    <div class="note"><span class="k">不挤压</span><b>悬停按钮换位：</b>「✓ 完成」占用原优先级角标位置（同为 30px 槽位），标题宽度与平时一致。</div>
+    <div class="note"><span class="k">收起</span><b>移出即恢复：</b>标题回到一行、卡片高度还原，「✓」换回优先级角标，下方卡片自然回位。</div>
+  </div>
+</div>
+</body>
+</html>
