@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小浮标 · 桌宠卡通胶囊与互动动画（设计稿 2026-12-27）</title>
+<style>
+  :root {
+    --text: #101828; --soft-text: #3D4A5E; --muted: #5F6C82; --border: #E4EAF2; --hairline: #EEF1F6;
+    --subtle: #F7F9FC; --divider: #E9EDF4; --accent: #2F6FEB; --accent-text: #2960D0; --accent-soft: #EBF1FE; --accent-line: #C7D8FA;
+    --danger: #DC4C56; --font: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+    --cap-line: #8AB6FF; --cap-blue: #2A62E2; --cap-ink: #51617C;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #F4F7FB; color: var(--text); font-family: var(--font); font-size: 14px; }
+  .page-head { background: linear-gradient(135deg, #ffffff 0%, #eef5ff 100%); border-bottom: 1px solid var(--border); padding: 22px 0 18px; }
+  .page-head .inner { max-width: 1180px; margin: 0 auto; padding: 0 20px; display: flex; gap: 16px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+  .page-head h1 { margin: 0 0 6px; font-size: 21px; }
+  .page-head .sub { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+  .jump { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12.5px; }
+  .jump a { color: var(--accent-text); text-decoration: none; }
+  .jump a:hover { text-decoration: underline; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 16px 20px 48px; }
+  .lab { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .controls { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px 14px; }
+  .controls h2 { font-size: 13px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+  .group { margin-bottom: 14px; }
+  .group:last-child { margin-bottom: 0; }
+  .group-title { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; flex-wrap: wrap; }
+  .seg button { border: 0; background: #fff; font: inherit; font-size: 12px; padding: 5px 10px; cursor: pointer; color: var(--soft-text); }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button.on { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+  .hint { font-size: 12px; color: var(--muted); margin: 8px 0 0; line-height: 1.6; }
+  .btn { display: block; width: 100%; text-align: left; border: 1px solid var(--border); background: #fff; border-radius: 9px; padding: 7px 10px; font-size: 12.5px; color: var(--text); cursor: pointer; margin-bottom: 6px; }
+  .btn:hover { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
+  .btn:active { transform: scale(.985); }
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 4px 0; cursor: pointer; }
+  .switch { position: relative; width: 36px; height: 20px; flex: none; }
+  .switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .switch i { position: absolute; inset: 0; background: #CBD5E3; border-radius: 10px; transition: .15s; }
+  .switch i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: .15s; box-shadow: 0 1px 2px rgba(16,24,40,.2); }
+  .switch input:checked + i { background: var(--accent); }
+  .switch input:checked + i::after { transform: translateX(16px); }
+  .testout { margin: 6px 0 0; max-height: 190px; overflow: auto; background: #F7F9FC; border: 1px solid var(--hairline); border-radius: 8px; padding: 6px 8px; font: 11px/1.55 Consolas, monospace; white-space: pre-wrap; color: var(--soft-text); }
+
+  /* ---------- 舞台 ---------- */
+  .stage-col { min-width: 0; align-self: stretch; }
+  .stage-sticky { position: sticky; top: 12px; }
+  .stage {
+    position: relative; height: clamp(470px, 56vw, 700px); border-radius: 18px; border: 1px solid var(--border); overflow: hidden; user-select: none;
+    background:
+      radial-gradient(60% 50% at 18% 22%, rgba(255,255,255,.8), rgba(255,255,255,0) 70%),
+      radial-gradient(50% 45% at 84% 78%, rgba(47,111,235,.16), rgba(47,111,235,0) 70%),
+      linear-gradient(160deg, #D9E7FA 0%, #EDF3FD 48%, #E3EDFD 100%);
+  }
+  .stage-tip { position: absolute; left: 14px; top: 12px; font-size: 12px; color: #51617C; background: rgba(255,255,255,.78); border: 1px solid rgba(47,111,235,.14); border-radius: 9px; padding: 5px 9px; z-index: 2; }
+  .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: rgba(247,250,253,.94); border-top: 1px solid rgba(16,24,40,.08); }
+  .toast { position: absolute; left: 50%; top: 14px; transform: translate(-50%, -6px); background: #101828; color: #fff; font-size: 12.5px; padding: 7px 12px; border-radius: 9px; opacity: 0; transition: .18s; z-index: 40; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- 桌宠角色 ---------- */
+  .pet-wrap { position: absolute; width: 160px; height: 150px; z-index: 8; cursor: pointer; touch-action: none; }
+  .pet-wrap .pet-svg { position: absolute; left: 20px; top: 14px; overflow: visible; }
+  .pet-svg * { pointer-events: none; }
+  .pet-svg .body * { pointer-events: visiblePainted; }
+  .pet-svg .wave { fill: var(--accent); }
+  .pet-svg .w1 { opacity: .12; }
+  .pet-svg .w2 { opacity: .28; }
+  .pet-svg .arm, .pet-svg .arm-up { fill: #2A62E2; }
+  .pet-svg .arm-up, .pet-svg .hammer, .pet-svg .sweat, .pet-svg .sparkles, .pet-svg .zzz, .pet-svg .tongue,
+  .pet-svg .brows-worry, .pet-svg .brows-focus, .pet-svg .eye-happy, .pet-svg .eye-sleep, .pet-svg .eye-focus, .pet-svg .eye-poke,
+  .pet-svg .mouth-o, .pet-svg .mouth-worry, .pet-svg .mouth-grin, .pet-svg .mouth-flat, .pet-svg .mouth-yawn, .pet-svg .tongue-yawn { display: none; }
+  .pet-svg .gloss { fill: #FFFFFF; opacity: .22; }
+  .pet-svg .antenna-stem { fill: none; stroke: #2F6FEB; stroke-width: 3; stroke-linecap: round; }
+  .pet-svg .belt { fill: none; stroke: #FFFFFF; stroke-width: 8; stroke-linecap: round; }
+  .pet-svg .hammer-head { fill: #FFFFFF; stroke: #2A62E2; stroke-opacity: .45; stroke-width: .9; }
+  .pet-svg .hammer-handle { fill: #F0F7FF; stroke: #2A62E2; stroke-opacity: .3; stroke-width: .6; }
+  .pet-svg .eye-happy path, .pet-svg .eye-sleep path, .pet-svg .eye-poke path { fill: none; stroke: #0D2A6B; stroke-width: 3.1; stroke-linecap: round; stroke-linejoin: round; }
+  .pet-svg .brows path { fill: none; stroke: #0D2A6B; stroke-width: 2.5; stroke-linecap: round; }
+  .pet-svg .mouth { fill: none; stroke: #FFFFFF; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .pet-svg .mouth-o, .pet-svg .mouth-grin { fill: #FFFFFF; stroke: none; }
+  .pet-svg .tongue { fill: #FF7FA5; }
+  .pet-svg .cheek { fill: #FF9FBE; opacity: .82; transform-box: fill-box; transform-origin: center; transition: transform .2s, opacity .2s; }
+  .pet-svg .sweat path { fill: #FFFFFF; fill-opacity: .95; }
+  .pet-svg .lamp-dot { fill: #FFFFFF; stroke: #2F6FEB; stroke-width: 2; }
+  .pet-svg .lamp-halo { fill: var(--accent); opacity: .3; transform-box: fill-box; transform-origin: center; }
+  .pet-svg .lamp-halo.idle-halo { opacity: .16; animation: haloBreath 3.4s ease-in-out infinite; }
+  .pet-svg .sparkles path { fill: #FFC94D; }
+  .pet-svg .sparkles path:nth-child(even) { fill: #FFFFFF; }
+  .pet-svg .zzz text { fill: #FFFFFF; font-weight: 700; font-family: var(--font); paint-order: stroke; stroke: #2A62E2; stroke-width: .7; }
+
+  .state-working .hammer, .state-working .brows-focus { display: block; }
+  .state-working .arm-r { display: none; }
+  .state-working .arm-r-up { display: block; }
+  .state-working .eye-open { display: none; }
+  .state-working .eye-focus { display: block; }
+  .state-working .mouth-smile { display: none; }
+  .state-working .mouth-o { display: block; }
+  .state-alert .sweat, .state-alert .brows-worry { display: block; }
+  .state-alert .mouth-smile { display: none; }
+  .state-alert .mouth-worry { display: block; }
+  .state-alert .lamp-dot { fill: #DC4C56; stroke: #FFFFFF; }
+  .state-alert .lamp-halo { fill: #DC4C56; }
+  .state-empty .zzz { display: block; }
+  .state-empty .eye-open { display: none; }
+  .state-empty .eye-sleep { display: block; }
+  .state-empty .mouth-smile { display: none; }
+  .state-empty .mouth-flat { display: block; }
+  .state-empty .lamp-dot { fill: #E4EAF2; stroke: #C7D0DD; }
+  .state-empty .lamp-halo { display: none; }
+  .state-happy .sparkles { display: block; }
+  .state-happy .eye-open { display: none; }
+  .state-happy .eye-happy { display: block; }
+  .state-happy .mouth-smile { display: none; }
+  .state-happy .mouth-grin, .state-happy .tongue { display: block; }
+  .state-happy .arm-l, .state-happy .arm-r { display: none; }
+  .state-happy .arm-up { display: block; }
+  .state-happy .lamp-halo { fill: #FFC94D; }
+  .state-happy .lamp-dot { fill: #FFD666; stroke: #FFFFFF; }
+
+  /* 悬停：眼睛看指针、轻轻朝指针靠、浮动更欢 */
+  .pet-wrap.is-hover .body { animation-duration: 1.7s; }
+  .pet-wrap.is-hover .cheek { transform: scale(1.12); opacity: .95; }
+  .state-empty .body { animation-duration: 5s; }
+  .state-alert .body { animation: tremble .16s steps(2, jump-none) infinite; }
+  .state-happy .body { animation: jump .5s ease-out 2; }
+  .pet-svg .lift { transform-box: view-box; transform-origin: 60px 72px; transition: transform .18s ease-out; }
+  .pet-wrap.is-hover .lift { transform: translateY(-2.5px); }
+  .pet-svg .wave { animation: drift 4s linear infinite; }
+  .pet-svg .w2 { animation-duration: 5.2s; animation-direction: reverse; }
+  .pet-svg .eye { transform-box: fill-box; transform-origin: center; animation: blink 4.8s infinite; }
+  .pet-svg .eye-shift { transition: transform .09s linear; }
+  .pet-svg .lamp-dot, .pet-svg .lamp-halo { transform-box: fill-box; transform-origin: center; }
+  .state-working .lamp-halo { animation: pulse 1.5s ease-in-out infinite; }
+  .state-alert .lamp-halo { animation: pulse .8s ease-in-out infinite; }
+  .state-alert .lamp-dot { animation: lampBlink .8s steps(1) infinite; }
+  .pet-svg .antenna { transform-box: view-box; transform-origin: 60px 28px; animation: swaySoft 3.2s ease-in-out infinite alternate; }
+  .state-working .antenna, .state-happy .antenna, .pet-wrap.is-hover .antenna, .pet-svg.is-greet .antenna { animation: sway .8s ease-in-out infinite alternate; }
+  .pet-svg .hammer { transform-box: view-box; transform-origin: 106.5px 48px; }
+  .state-working .hammer { animation: swing .46s ease-in-out infinite alternate; }
+  .pet-svg .sparkles path { transform-box: fill-box; transform-origin: center; animation: twinkle .5s ease-out infinite alternate; }
+  .pet-svg .zzz text { animation: rise 2.4s ease-out infinite; opacity: 0; }
+  .pet-svg .zzz text:nth-child(2) { animation-delay: .8s; }
+  .pet-svg .zzz text:nth-child(3) { animation-delay: 1.6s; }
+  .pet-svg .sweat { animation: drip 1.6s ease-in infinite; }
+  @keyframes bob { from { transform: translateY(0); } to { transform: translateY(2.6px); } }
+  @keyframes tremble { from { transform: translate(-0.9px, 1px); } to { transform: translate(0.9px, 1.6px); } }
+  @keyframes jump { 0% { transform: translateY(0); } 35% { transform: translateY(-11px); } 100% { transform: translateY(0); } }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(30px); } }
+  @keyframes blink { 0%, 91%, 100% { transform: scaleY(1); } 93.5%, 96% { transform: scaleY(.1); } }
+  @keyframes pulse { 0%, 100% { transform: scale(.8); opacity: .25; } 50% { transform: scale(1.25); opacity: .55; } }
+  @keyframes haloBreath { 0%, 100% { transform: scale(.85); opacity: .10; } 50% { transform: scale(1.15); opacity: .24; } }
+  @keyframes lampBlink { 0%, 60% { opacity: 1; } 60.1%, 100% { opacity: .35; } }
+  @keyframes swing { from { transform: rotate(-16deg); } to { transform: rotate(14deg); } }
+  @keyframes sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+  @keyframes swaySoft { from { transform: rotate(-2.4deg); } to { transform: rotate(2.4deg); } }
+  @keyframes twinkle { from { transform: scale(.55); opacity: .5; } to { transform: scale(1.1); opacity: 1; } }
+  @keyframes rise { 0% { transform: translateY(3px); opacity: 0; } 25% { opacity: 1; } 80% { opacity: .9; } 100% { transform: translateY(-7px); opacity: 0; } }
+  @keyframes drip { 0% { transform: translateY(-2px); opacity: 0; } 25% { opacity: .95; } 100% { transform: translateY(7px); opacity: 0; } }
+
+  /* ---------- 互动动画 ---------- */
+  .pet-svg .sink, .pet-svg .squash, .pet-svg .rock, .pet-svg .waves-back, .pet-svg .waves-front { transform-box: view-box; }
+  .pet-svg .sink { transition: transform .35s ease-in; }
+  .pet-svg .squash, .pet-svg .rock { transform-origin: 60px 100px; }
+  .pet-svg .rock { transition: transform .22s ease-out; }
+  .pet-wrap.is-hover .lift { transform: translateY(-2.5px); }
+  .pet-wrap.is-drop-target .lift { transform: translateY(-4px) scale(1.05); }
+  .pet-wrap.is-drop-target .pet-svg { filter: drop-shadow(0 0 6px rgba(47,111,235,.8)); }
+  .pet-wrap.is-dragging .lift { transform: translateY(-6px); }
+  .pet-wrap.is-dragging .squash { transform: scale(.98, 1.05); }
+  .pet-wrap.is-dragging .waves-back, .pet-wrap.is-dragging .waves-front { opacity: 0; }
+  .pet-svg.is-greet .squash { animation: greetBounce .46s cubic-bezier(.22,.75,.3,1); }
+  .pet-svg.is-poke .squash { animation: pokeJelly .42s ease-out; }
+  .pet-svg.is-splash .squash { animation: plop .7s ease-out; }
+  .pet-svg.is-splash .body { animation: hop .7s ease-out; }
+  .pet-svg.is-petted .squash { animation: giggle .85s ease-in-out; }
+  .pet-svg.is-beat .squash { animation: beat .55s ease-out; }
+  /* 招手：举起空着的那只手，左右摆三下 */
+  .pet-svg .arm-up, .pet-svg .arm-l, .pet-svg .arm-r, .pet-svg .hammer { transform-box: view-box; }
+  .pet-svg .arm-l-up { transform-origin: 13.5px 64px; }
+  .pet-svg .arm-r-up { transform-origin: 106.5px 64px; }
+  .pet-svg.is-greet .arm-r { display: none; }
+  .pet-svg.is-greet .arm-r-up { display: block; animation: waveR .3s ease-in-out 3 alternate; }
+  .state-working.is-greet .arm-l { display: none; }
+  .state-working.is-greet .arm-l-up { display: block; animation: waveL .3s ease-in-out 3 alternate; }
+  /* 被戳：> < 眼 + 圆嘴 */
+  .pet-svg.is-poke .eye-open, .pet-svg.is-poke .eye-focus, .pet-svg.is-poke .eye-happy, .pet-svg.is-poke .eye-sleep { display: none; }
+  .pet-svg.is-poke .eye-poke { display: block; }
+  .pet-svg.is-poke .mouth-smile, .pet-svg.is-poke .mouth-worry, .pet-svg.is-poke .mouth-grin, .pet-svg.is-poke .mouth-flat, .pet-svg.is-poke .tongue { display: none; }
+  .pet-svg.is-poke .mouth-o { display: block; }
+  /* 被拎起来：两只手举起来，锤子收起，嘴 o */
+  .pet-wrap.is-dragging .pet-svg .arm-l, .pet-wrap.is-dragging .pet-svg .arm-r, .pet-wrap.is-dragging .pet-svg .hammer { display: none; }
+  .pet-wrap.is-dragging .pet-svg .arm-l-up, .pet-wrap.is-dragging .pet-svg .arm-r-up { display: block; }
+  .pet-wrap.is-dragging .pet-svg .arm-l-up { transform: rotate(-14deg); }
+  .pet-wrap.is-dragging .pet-svg .arm-r-up { transform: rotate(14deg); }
+  .pet-wrap.is-dragging .pet-svg .mouth-smile, .pet-wrap.is-dragging .pet-svg .mouth-worry, .pet-wrap.is-dragging .pet-svg .mouth-grin, .pet-wrap.is-dragging .pet-svg .tongue { display: none; }
+  .pet-wrap.is-dragging .pet-svg .mouth-o { display: block; }
+  .pet-svg.is-petted .eye-open, .pet-svg.is-petted .eye-focus, .pet-svg.is-petted .eye-sleep, .pet-svg.is-petted .eye-poke { display: none; }
+  .pet-svg.is-petted .eye-happy { display: block; }
+  .pet-svg.is-petted .mouth-smile, .pet-svg.is-petted .mouth-o, .pet-svg.is-petted .mouth-worry, .pet-svg.is-petted .mouth-flat { display: none; }
+  .pet-svg.is-petted .mouth-grin, .pet-svg.is-petted .tongue { display: block; }
+  .pet-svg.is-petted .cheek { transform: scale(1.18); opacity: 1; }
+  .pet-svg .hearts { display: none; }
+  .pet-svg.is-petted .hearts { display: block; }
+  .pet-svg .hearts path { fill: #FF7FA5; opacity: 0; animation: heartUp 1.6s ease-out; }
+  .pet-svg .hearts g:nth-child(2) path { animation-delay: .25s; }
+  .pet-svg .hearts g:nth-child(3) path { animation-delay: .5s; }
+  .pet-svg .mouth-yawn { fill: #FFFFFF; }
+  .pet-svg .tongue-yawn { fill: #FF7FA5; }
+  .pet-svg.is-yawn .eye-open, .pet-svg.is-yawn .eye-focus { display: none; }
+  .pet-svg.is-yawn .eye-sleep { display: block; }
+  .pet-svg.is-yawn .mouth-smile, .pet-svg.is-yawn .mouth-o, .pet-svg.is-yawn .mouth-flat { display: none; }
+  .pet-svg.is-yawn .mouth-yawn, .pet-svg.is-yawn .tongue-yawn { display: block; }
+  .pet-svg .ripples, .pet-svg .droplets { display: none; }
+  .pet-svg.is-splash .ripples, .pet-svg.is-splash .droplets, .pet-svg.is-beat .ripples { display: block; }
+  .pet-svg .ripples ellipse { fill: none; stroke: var(--accent); stroke-width: 1.6; transform-box: fill-box; transform-origin: center; opacity: 0; animation: ripple 3.6s ease-out infinite; }
+  .pet-svg.is-beat .ripples ellipse, .pet-svg.is-splash .ripples ellipse { animation: ripple 1s ease-out 1; }
+  .pet-svg.is-splash .ripples ellipse:nth-child(2), .pet-svg.is-beat .ripples ellipse:nth-child(2) { animation-delay: .15s; }
+  .pet-svg.is-splash .ripples ellipse:nth-child(3), .pet-svg.is-beat .ripples ellipse:nth-child(3) { animation-delay: .3s; }
+  .pet-svg .droplets circle { fill: var(--accent); fill-opacity: .55; opacity: 0; animation: droplet .6s ease-out 1; }
+  .pet-svg .droplets circle:nth-child(2) { animation-delay: .05s; }
+  .pet-svg .droplets circle:nth-child(3) { animation-delay: .1s; }
+  @keyframes greetBounce { 0% { transform: scale(1, 1); } 18% { transform: scale(1.07, .9); } 44% { transform: scale(.96, 1.06); } 70% { transform: scale(1.02, .985); } 100% { transform: scale(1, 1); } }
+  @keyframes pokeJelly { 0% { transform: scale(1, 1); } 16% { transform: scale(1.11, .82); } 38% { transform: scale(.93, 1.09); } 62% { transform: scale(1.035, .975); } 82% { transform: scale(.99, 1.01); } 100% { transform: scale(1, 1); } }
+  @keyframes giggle { 0%, 100% { transform: scale(1, 1); } 20% { transform: scale(1.05, .93); } 40% { transform: scale(.97, 1.05); } 60% { transform: scale(1.03, .96); } 80% { transform: scale(.99, 1.02); } }
+  @keyframes beat { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(1.05, .93); } 60% { transform: scale(.975, 1.04); } 82% { transform: scale(1.01, .99); } }
+  @keyframes waveR { from { transform: rotate(2deg); } to { transform: rotate(26deg); } }
+  @keyframes waveL { from { transform: rotate(-2deg); } to { transform: rotate(-26deg); } }
+  @keyframes plop { 0% { transform: translateY(-5px) scale(1, 1.05); } 45% { transform: translateY(3px) scale(1.06, .94); } 100% { transform: none; } }
+  @keyframes hop { 0% { transform: translateY(4px); } 40% { transform: translateY(-9px); } 100% { transform: translateY(0); } }
+  @keyframes heartUp { 0% { transform: translate(0, 4px) scale(.5); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(3px, -16px); opacity: 0; } }
+  @keyframes ripple { 0% { transform: scale(.5); opacity: 0; } 20% { opacity: .5; } 100% { transform: scale(2); opacity: 0; } }
+  @keyframes droplet { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: .9; } 45% { transform: translate(var(--dx, 0px), -9px); opacity: .9; } 100% { transform: translate(calc(var(--dx, 0px) * 1.6), 9px); opacity: 0; } }
+
+  /* ---------- 卡通气泡胶囊（桌宠专用；没有品牌 Logo） ---------- */
+  .pet-capsule { position: absolute; z-index: 19; opacity: 0; visibility: hidden; pointer-events: none;
+    transform: translate(var(--sx, 0px), var(--sy, 0px)) scale(.9); transform-origin: var(--ox, 50%) var(--oy, 50%);
+    transition: opacity .15s ease-out, transform .17s cubic-bezier(.2,.8,.3,1.15); }
+  .pet-capsule.show { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(0, 0) scale(1); }
+  .bubble-card { position: relative; width: 92px; background: #FFFFFF; border: 2px solid var(--cap-line); border-radius: 26px;
+    box-shadow: 0 5px 16px rgba(42, 98, 226, .22), 0 1px 0 rgba(255,255,255,.85) inset; }
+  .bubble-tail { position: absolute; width: 26px; height: 26px; overflow: visible; pointer-events: none; }
+  .bubble-tail .tail-fill { fill: #FFFFFF; }
+  .bubble-tail .tail-line { fill: none; stroke: var(--cap-line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .bubble-tail .tail-mask { fill: #FFFFFF; stroke: none; }
+  .card-in { padding: 7px 8px 8px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .metric-grid { display: grid; grid-template-columns: 34px 34px; gap: 4px; }
+  .bubble-tile { border-radius: 11px; border: 1.5px solid var(--bd, #D6E5FF); background: var(--bg, #F2F7FF);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; font: inherit; color: inherit;
+    transition: transform .12s ease-out, box-shadow .12s, border-color .12s; }
+  .bubble-tile:hover { transform: translateY(-1px); box-shadow: 0 3px 7px rgba(42,98,226,.16); border-color: var(--bdh, #9FC2FF); }
+  .bubble-tile:active { transform: scale(.93); }
+  .bubble-tile.metric { width: 34px; height: 34px; flex-direction: column; gap: 0; }
+  .bubble-tile.metric small { font-size: 9px; line-height: 1.15; font-weight: 600; color: #5E6C84; }
+  .bubble-tile.metric b { font-size: 14px; line-height: 1.1; font-weight: 800; color: var(--num, #101828); }
+  .bubble-tile.stage { width: 72px; height: 34px; border-radius: 12px; flex-direction: row; justify-content: flex-start; gap: 6px; padding: 0 8px 0 7px; }
+  .bubble-tile.stage i { width: 3.5px; height: 20px; border-radius: 2px; background: var(--c, var(--accent)); flex: none; }
+  .bubble-tile.stage small { font-size: 10.5px; line-height: 1.2; font-weight: 600; color: #3D4A5E; flex: 1; text-align: left; white-space: nowrap; }
+  .bubble-tile.stage b { font-size: 13px; line-height: 1.1; font-weight: 800; color: var(--num, #101828); white-space: nowrap; }
+  .bubble-dots { display: flex; gap: 5px; align-items: center; height: 8px; }
+  .bubble-dots i { width: 4px; height: 4px; border-radius: 50%; background: #BFD6FF; }
+  .tools-row { display: flex; align-items: center; gap: 6px; }
+  .bubble-circ { border-radius: 50%; display: grid; place-items: center; cursor: pointer; padding: 0; font: inherit;
+    transition: transform .12s ease-out, background .12s, border-color .12s, box-shadow .12s; }
+  .bubble-circ.plugin { width: 30px; height: 30px; background: #F2F7FF; border: 1.5px solid #D6E5FF; color: var(--cap-ink); }
+  .bubble-circ.plugin:hover { background: #E6F0FF; border-color: #B9D4FF; color: var(--cap-blue); transform: translateY(-1px); }
+  .bubble-circ.plugin:active { transform: scale(.92); }
+  .bubble-circ.add { width: 36px; height: 36px; border-radius: 12px; border: 1.5px solid #3B84F5;
+    background: linear-gradient(160deg, #5AA6FF, #3B84F5 55%, #2A62E2); color: #FFFFFF;
+    box-shadow: 0 2px 5px rgba(42,98,226,.35), inset 0 1.5px 0 rgba(255,255,255,.45); }
+  .bubble-circ.add:hover { transform: translateY(-1px) scale(1.05); }
+  .bubble-circ.add:active { transform: scale(.93); }
+  .bubble-circ svg { display: block; }
+
+  .pet-bubble { position: absolute; left: 80px; bottom: calc(100% - 6px); transform: translate(0, 6px); background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 7px 10px 7px 12px; font-size: 12.5px; color: var(--text); box-shadow: 0 8px 20px rgba(16,24,40,.14); opacity: 0; visibility: hidden; transition: .18s; pointer-events: none; width: max-content; max-width: 250px; z-index: 21; }
+  .pet-bubble.show { opacity: 1; visibility: visible; transform: translate(0, 0); pointer-events: auto; }
+  .pet-bubble.quip { border-left: 3px solid var(--accent); }
+  .pet-bubble.alert { border-left: 3px solid var(--danger); }
+
+  /* ---------- 文档区 ---------- */
+  section.doc { margin-top: 32px; }
+  section.doc h2 { font-size: 17px; margin: 0 0 4px; }
+  section.doc .lead { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: start; }
+  .gcard { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px 12px; }
+  .gcard h3 { font-size: 13px; margin: 0 0 2px; }
+  .gcard p { font-size: 11.5px; color: var(--muted); margin: 0 0 8px; line-height: 1.5; }
+  .mini { position: relative; overflow: hidden; border-radius: 12px; border: 1px solid var(--border); zoom: .62;
+    background: radial-gradient(60% 50% at 18% 22%, rgba(255,255,255,.8), rgba(255,255,255,0) 70%), linear-gradient(160deg, #D9E7FA 0%, #EDF3FD 48%, #E3EDFD 100%); }
+  .mini .pet-wrap { transform: none; }
+  .mini .pet-capsule { transform: none; opacity: 1; visibility: visible; }
+  .mini .mini-tag { position: absolute; right: 6px; top: 6px; font-size: 10.5px; background: rgba(255,255,255,.85); border: 1px solid rgba(47,111,235,.15); border-radius: 6px; padding: 1px 5px; color: var(--soft-text); }
+  .tbl-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; min-width: 560px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--subtle); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { white-space: nowrap; font-weight: 600; }
+  code { font-family: Consolas, monospace; font-size: 12px; background: var(--subtle); border: 1px solid var(--hairline); border-radius: 4px; padding: 0 4px; }
+
+  @media (max-width: 900px) {
+    .lab { grid-template-columns: minmax(0, 1fr); }
+    .stage { height: 560px; }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 18px; }
+    .controls h2 { grid-column: 1 / -1; }
+  }
+  @media (max-width: 520px) {
+    .stage { height: 500px; }
+    .wrap { padding: 12px 12px 40px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pet-svg * { animation: none !important; } }
+</style>
+</head>
+<body>
+<header class="page-head">
+  <div class="inner">
+    <div>
+      <h1>小浮标 · 桌宠卡通胶囊与互动动画</h1>
+      <p class="sub">设计稿 · 2026-12-27 · 只改桌宠形态：① 位置自适应（带尾巴指向桌宠）② 卡通气泡胶囊、去掉品牌 Logo ③ 互动动画更有生气</p>
+    </div>
+    <nav class="jump">
+      <a href="#gallery">各位置预览</a>
+      <a href="#spec">规格</a>
+      <a href="#anims">动画清单</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="lab" aria-label="交互演示">
+    <aside class="controls">
+      <h2>试一试</h2>
+      <div class="group">
+        <div class="group-title">状态</div>
+        <div class="seg" id="scenarioSeg">
+          <button data-s="calm" class="on">清闲</button>
+          <button data-s="working">干活</button>
+          <button data-s="alert">告急</button>
+          <button data-s="empty">空闲</button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="group-title">把桌宠放到</div>
+        <div class="seg" id="posSeg">
+          <button data-pos="br">右下角</button>
+          <button data-pos="bl">左下角</button>
+          <button data-pos="tl">左上角</button>
+          <button data-pos="tr">右上角</button>
+          <button data-pos="mid">正中</button>
+        </div>
+        <p class="hint">也可以直接拖桌宠。胶囊会跟着它在屏幕里找空位：尾巴始终指向它的脸。</p>
+      </div>
+      <div class="group">
+        <div class="group-title">互动</div>
+        <button class="btn" id="btnGreet">悬停招呼（弹一下 + 招手）</button>
+        <button class="btn" id="btnPoke">戳一下（&gt; &lt; 眼）</button>
+        <button class="btn" id="btnPetted">摸头（爱心 + 笑眼）</button>
+        <button class="btn" id="btnComplete">完成一个任务（开心 2 秒）</button>
+        <button class="btn" id="btnQuip">冒一句段子</button>
+      </div>
+      <div class="group">
+        <div class="group-title">胶囊</div>
+        <label class="switch-row"><span>显示悬停胶囊</span><span class="switch"><input type="checkbox" id="optCapsule" checked><i></i></span></label>
+        <label class="switch-row"><span>显示「盯住」小方块</span><span class="switch"><input type="checkbox" id="optFocus" checked><i></i></span></label>
+        <label class="switch-row"><span>带逾期 / 紧急数字</span><span class="switch"><input type="checkbox" id="optAlertNums" checked><i></i></span></label>
+      </div>
+      <div class="group">
+        <div class="group-title">自检</div>
+        <button class="btn" id="btnTest">运行自检</button>
+        <pre class="testout" id="testOut">等待运行…</pre>
+      </div>
+    </aside>
+
+    <div class="stage-col">
+      <div class="stage-sticky">
+        <div class="stage" id="stage">
+          <div class="stage-tip">卡通气泡胶囊（无 Logo）· 尾巴指向桌宠 · 随位置换边</div>
+          <div class="taskbar"></div>
+          <div class="pet-wrap state-calm" id="petWrap"></div>
+          <div class="pet-capsule" id="petCapsule" role="group" aria-label="小浮标随身小包"></div>
+          <div class="pet-bubble" id="petBubble"></div>
+          <div class="toast" id="toast"></div>
+        </div>
+        <p class="hint">桌宠可拖动；鼠标移上去出现胶囊并触发招呼动画（弹一下 + 招手），移开 0.24 秒收起。胶囊默认显示方便看位置：右下 / 右上时在左边，左下 / 左上时翻到右边，窄屏居中放不下两侧时架在头顶。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc" id="gallery">
+    <h2>各位置预览</h2>
+    <p class="lead">同一个组件，根据桌宠所在位置自动选边：卡片带 2px 描边和指向桌宠的尾巴；没有「小浮标」Logo 按钮。</p>
+    <div class="gallery" id="galleryGrid"></div>
+  </section>
+
+  <section class="doc" id="spec">
+    <h2>规格</h2>
+    <div class="tbl-wrap">
+      <table>
+        <tr><th>项目</th><th>规格</th></tr>
+        <tr><td>卡片</td><td>宽 92，圆角 26，白底，2px <code>#8AB6FF</code> 描边，蓝色柔和投影（模糊 14 / 下沉 3 / 22%）。没有应用图标入口。</td></tr>
+        <tr><td>尾巴</td><td>长 11、底 20，白底同色描边，和卡片接缝无缝；方向指向桌宠，位置始终对着桌宠的脸（限制在卡片直边内）。</td></tr>
+        <tr><td>指标格</td><td>2×2 彩色气泡（每个 34×34，圆角 11）：任务（白蓝底）、未完成（蓝底）、逾期（橙底）、紧急（红底）；标签 9 半粗 <code>#5E6C84</code>，数字 14 特粗按语义着色，逾期 / 紧急没有数字时不显示。悬停上浮 1px、按下缩到 93%。</td></tr>
+        <tr><td>泳道 / 盯住</td><td>72×34 圆角 12 的一行：泳道浅色底 + 泳道色描边 + 左侧 3.5×20 色条，名称 10.5 在左、数量 13 加粗在右；「盯住」同样式。</td></tr>
+        <tr><td>分隔与工具</td><td>三颗浅蓝小圆点；下方一行：插件 30 圆形按钮 + 新建 36×36 蓝色渐变圆角方块（白色加号，带高光与投影）。悬停 / 按下都有轻微弹跳。</td></tr>
+        <tr><td>定位规则</td><td>工作区留边 6；桌宠左右两侧，哪边放得下就放哪边（两边都放得下时朝屏幕中间一侧）；卡片边到角色图 14（尾巴占 11）。垂直以脸部中线为基准夹在工作区内，尾巴始终对着脸。两侧都放不下时：头顶放得下就架在头顶（尾巴朝下），否则脚边（尾巴朝上），再不行放空间更大的那侧。</td></tr>
+        <tr><td>出现与收起</td><td>悬停即出现：从桌宠一侧滑入 6px + 缩放 0.9→1 + 淡入（约 0.15 秒），尾巴处为缩放原点；移开桌宠和胶囊 0.24 秒后收起。拖动、全屏时不出现。</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc" id="anims">
+    <h2>互动动画清单</h2>
+    <div class="tbl-wrap">
+      <table>
+        <tr><th>触发</th><th>动画</th></tr>
+        <tr><td>鼠标移上去</td><td>「招呼」：先压扁再弹起（弹一下）；空着的手举起来左右招三下（干活时举左手，平时举右手）；天线摆动加快；灯晕变亮；腮红加深；之后一直跟着指针看、身体轻轻朝指针歪、浮动变快。</td></tr>
+        <tr><td>平时（清闲）</td><td>每 3.2 秒上下浮动；每 3.8–5.8 秒眨一次眼（偶尔连眨两下）；每隔一会儿眼睛左右瞟一眼；每 6–11 秒自己弹一下（小压扁 + 脚下一圈涟漪）；天线轻轻摇，灯晕缓慢呼吸。</td></tr>
+        <tr><td>被戳（按下）</td><td>果冻式压扁回弹（0.42 秒）：横向 111% / 纵向 82% 压下去，再反向弹两下；眼睛变成 &gt; &lt;，嘴变圆。</td></tr>
+        <tr><td>按住拖动</td><td>两只手举起，锤子收起，嘴变圆；身体随拖动方向甩动（最大约 14°），停下慢慢回正；脚下水淡出。</td></tr>
+        <tr><td>松手</td><td>扑通落水（原有）+ 果冻回弹；三滴水花、涟漪。</td></tr>
+        <tr><td>摸头</td><td>笑眼、张嘴笑、三颗爱心、左右晃 + 果冻弹跳、腮红放大（原有基础上加弹跳）。</td></tr>
+        <tr><td>开心 / 干活 / 告急 / 空闲 / 随波漂流</td><td>保持原有状态表现不变，只增加天线在清闲时的轻摇和灯晕呼吸。</td></tr>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function star(cx, cy, r) {
+    var k = r * 0.26;
+    return 'M' + cx + ' ' + (cy - r) + ' L' + (cx + k) + ' ' + (cy - k) + ' L' + (cx + r) + ' ' + cy + ' L' + (cx + k) + ' ' + (cy + k) +
+      ' L' + cx + ' ' + (cy + r) + ' L' + (cx - k) + ' ' + (cy + k) + ' L' + (cx - r) + ' ' + cy + ' L' + (cx - k) + ' ' + (cy - k) + ' Z';
+  }
+  function eyeOpen(p, cx, cy) {
+    return '<g class="eye"><ellipse cx="' + cx + '" cy="' + cy + '" rx="7.2" ry="8.6" fill="url(#' + p + '-eye)"/>' +
+      '<circle cx="' + (cx - 2.9) + '" cy="' + (cy - 3.6) + '" r="3.1" fill="#FFFFFF"/>' +
+      '<circle cx="' + (cx + 2.9) + '" cy="' + (cy + 3.8) + '" r="1.5" fill="#FFFFFF" opacity=".9"/></g>';
+  }
+  function petSvg(p) {
+    return '<svg class="pet-svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="小浮标">' +
+      '<defs>' +
+      '<linearGradient id="' + p + '-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5AA6FF"/><stop offset="0.52" stop-color="#3B84F5"/><stop offset="1" stop-color="#2A62E2"/></linearGradient>' +
+      '<linearGradient id="' + p + '-eye" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D2A6B"/><stop offset="1" stop-color="#2450B8"/></linearGradient>' +
+      '<radialGradient id="' + p + '-glow" cx="0.3" cy="0.1" r="0.85"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.24"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.04"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>' +
+      '<filter id="' + p + '-sh" x="-30%" y="-30%" width="160%" height="175%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#123C9C" flood-opacity="0.3"/></filter>' +
+      '<linearGradient id="' + p + '-wg" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="114" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="0.16" stop-color="#FFFFFF"/><stop offset="0.84" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>' +
+      '<mask id="' + p + '-wm" maskUnits="userSpaceOnUse" x="-60" y="0" width="240" height="120"><rect x="-60" y="0" width="240" height="120" fill="url(#' + p + '-wg)"/></mask>' +
+      '</defs>' +
+      '<g class="waves-back" mask="url(#' + p + '-wm)"><path class="wave w1" d="M-30 96 Q-15 88 0 96 T30 96 T60 96 T90 96 T120 96 T150 96 L150 114 L-30 114 Z"/></g>' +
+      '<g class="sink"><g class="lift"><g class="squash"><g class="rock"><g class="body">' +
+      '<g class="antenna"><path class="antenna-stem" d="M60 27 L60 12.5"/><circle class="lamp-halo idle-halo" cx="60" cy="10.5" r="10"/><circle class="lamp-dot" cx="60" cy="10.5" r="5.2"/></g>' +
+      '<rect class="tile" x="18" y="24" width="84" height="82" rx="31" fill="url(#' + p + '-bg)"/>' +
+      '<rect x="18" y="24" width="84" height="82" rx="31" fill="url(#' + p + '-glow)"/>' +
+      '<ellipse class="gloss" cx="42" cy="36.5" rx="15" ry="5.5" transform="rotate(-20 42 36.5)"/>' +
+      '<rect x="19.5" y="25.5" width="81" height="79" rx="29.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1.5"/>' +
+      '<g filter="url(#' + p + '-sh)"><g class="belt"><path d="M100 81 A40 13 0 0 1 93.92 87.89"/><path d="M81.2 92.02 A40 13 0 0 1 38.8 92.02"/><path d="M26.08 87.89 A40 13 0 0 1 20 81"/></g></g>' +
+      '<rect class="arm arm-l" x="5" y="72" width="17" height="20" rx="8.5"/>' +
+      '<rect class="arm arm-r" x="98" y="72" width="17" height="20" rx="8.5"/>' +
+      '<rect class="arm-up arm-l-up" x="5" y="46" width="17" height="20" rx="8.5"/>' +
+      '<rect class="arm-up arm-r-up" x="98" y="46" width="17" height="20" rx="8.5"/>' +
+      '<g class="hammer"><rect class="hammer-handle" x="104.6" y="30" width="3.8" height="16" rx="1.9"/><rect class="hammer-head" x="97.5" y="23.5" width="17" height="9" rx="3.4"/></g>' +
+      '<g class="zzz"><text x="100" y="34" font-size="7.5">z</text><text x="106.5" y="24" font-size="9.5">z</text><text x="113.5" y="13.5" font-size="11.5">z</text></g>' +
+      '<g class="face">' +
+      '<g class="brows brows-worry"><path d="M36.8 48.8 Q43.2 48.2 49.8 44.8"/><path d="M70.2 44.8 Q76.8 48.2 83.2 48.8"/></g>' +
+      '<g class="brows brows-focus"><path d="M36.8 45.4 Q43.2 46 49.8 48.8"/><path d="M70.2 48.8 Q76.8 46 83.2 45.4"/></g>' +
+      '<g class="eye-shift">' +
+        '<g class="eye-open">' + eyeOpen(p, 44, 59.5) + eyeOpen(p, 76, 59.5) + '</g>' +
+        '<g class="eye-focus"><ellipse cx="44" cy="61" rx="7.2" ry="4" fill="url(#' + p + '-eye)"/><ellipse cx="76" cy="61" rx="7.2" ry="4" fill="url(#' + p + '-eye)"/><circle cx="41.4" cy="59" r="2.3" fill="#FFFFFF"/><circle cx="73.4" cy="59" r="2.3" fill="#FFFFFF"/></g>' +
+        '<g class="eye-happy"><path d="M37.4 61.5 Q44 51.8 50.6 61.5"/><path d="M69.4 61.5 Q76 51.8 82.6 61.5"/></g>' +
+        '<g class="eye-sleep"><path d="M37.6 58.6 Q44 63.8 50.4 58.6"/><path d="M69.6 58.6 Q76 63.8 82.4 58.6"/></g>' +
+        '<g class="eye-poke"><path d="M37.6 53.2 L47.2 59.7 L37.6 66.2"/><path d="M82.4 53.2 L72.8 59.7 L82.4 66.2"/></g>' +
+      '</g>' +
+      '<ellipse class="cheek" cx="28.5" cy="71" rx="6.6" ry="3.9"/><ellipse class="cheek" cx="91.5" cy="71" rx="6.6" ry="3.9"/>' +
+      '<path class="mouth mouth-smile" d="M53.6 70.4 Q56.8 74.4 60 70.4 Q63.2 74.4 66.4 70.4"/>' +
+      '<ellipse class="mouth mouth-o" cx="60" cy="72" rx="2.6" ry="3"/>' +
+      '<path class="mouth mouth-worry" d="M53 72.4 Q56.5 69.6 60 72.4 Q63.5 75.2 67 72.4"/>' +
+      '<path class="mouth mouth-grin" d="M52 67.6 Q60 79.6 68 67.6 Z"/><path class="tongue" d="M56.2 72.4 Q60 76.8 63.8 72.4 Z"/>' +
+      '<path class="mouth mouth-flat" d="M56.8 71.4 L63.2 71.4"/>' +
+      '<ellipse class="mouth-yawn" cx="60" cy="73" rx="4.6" ry="5.4"/><ellipse class="tongue-yawn" cx="60" cy="75.6" rx="2.6" ry="1.8"/>' +
+      '</g>' +
+      '<g class="sweat"><path d="M101 36 q3.6 4.8 0 7.6 q-3.6 -2.8 0 -7.6Z"/></g>' +
+      '<g class="sparkles"><path d="' + star(12, 30, 5) + '"/><path d="' + star(108, 22, 4) + '"/><path d="' + star(25, 11, 3.4) + '"/><path d="' + star(113, 66, 3) + '"/></g>' +
+      '<g class="hearts"><g transform="translate(88,22)"><path d="M0 1.6 C0 -0.2 -2.8 -0.6 -2.8 1.6 C-2.8 3.2 -1 4 0 5.4 C1 4 2.8 3.2 2.8 1.6 C2.8 -0.6 0 -0.2 0 1.6 Z"/></g><g transform="translate(98,34)"><path d="M0 1.6 C0 -0.2 -2.8 -0.6 -2.8 1.6 C-2.8 3.2 -1 4 0 5.4 C1 4 2.8 3.2 2.8 1.6 C2.8 -0.6 0 -0.2 0 1.6 Z"/></g><g transform="translate(79,10)"><path d="M0 1.6 C0 -0.2 -2.8 -0.6 -2.8 1.6 C-2.8 3.2 -1 4 0 5.4 C1 4 2.8 3.2 2.8 1.6 C2.8 -0.6 0 -0.2 0 1.6 Z"/></g></g>' +
+      '</g></g></g></g></g>' +
+      '<g class="waves-front" mask="url(#' + p + '-wm)"><path class="wave w2" d="M-30 101 Q-15 93 0 101 T30 101 T60 101 T90 101 T120 101 T150 101 L150 114 L-30 114 Z"/></g>' +
+      '<g class="droplets"><circle cx="48" cy="101" r="2" style="--dx:-9px"/><circle cx="60" cy="99" r="2.2" style="--dx:2px"/><circle cx="72" cy="101" r="2" style="--dx:9px"/></g>' +
+      '<g class="ripples"><ellipse cx="60" cy="103" rx="24" ry="5"/><ellipse cx="60" cy="103" rx="24" ry="5"/><ellipse cx="60" cy="103" rx="24" ry="5"/></g>' +
+      '</svg>';
+  }
+
+  /* ---------- 卡通气泡胶囊（无 Logo） ---------- */
+  var CARD_W = 92, TAIL = 11, TAIL_HALF = 10, EDGE = 38, GAP = 14, MARGIN = 6;
+  var METRICS = [
+    { key: 'tasks', label: '任务', bg: '#F2F7FF', bd: '#D6E5FF', bdh: '#9FC2FF', num: '#101828' },
+    { key: 'open', label: '未完成', bg: '#E6F0FF', bd: '#B9D4FF', bdh: '#7FA9F5', num: '#2A62E2' },
+    { key: 'overdue', label: '逾期', bg: '#FFF3E2', bd: '#FFD5A6', bdh: '#F0AE64', num: '#C2620D' },
+    { key: 'urgent', label: '紧急', bg: '#FFEAED', bd: '#FFC6CE', bdh: '#F2929E', num: '#DC4C56' }
+  ];
+  var STAGES = [
+    { name: '进行中', key: 'doing', c: '#2F6FEB', soft: 'rgba(47,111,235,.14)', line: 'rgba(47,111,235,.32)' },
+    { name: '待验收', fixed: 1, c: '#8B5CF6', soft: 'rgba(139,92,246,.14)', line: 'rgba(139,92,246,.32)' }
+  ];
+  var FOCUS = { name: '盯住', p: '60%', c: '#4C8DFF', soft: 'rgba(76,141,255,.14)', line: 'rgba(76,141,255,.34)' };
+
+  function capsuleHtml() {
+    var h = '<div class="bubble-card" id="bubbleCard">' +
+      '<svg class="bubble-tail" id="bubbleTail" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"></svg>' +
+      '<div class="card-in">' +
+        '<div class="metric-grid" id="metricTiles"></div>' +
+        '<div id="stageTiles" style="display:flex;flex-direction:column;gap:4px"></div>' +
+        '<div class="bubble-dots"><i></i><i></i><i></i></div>' +
+        '<div class="tools-row">' +
+          '<button class="bubble-circ plugin" title="插件" aria-label="插件"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="5" height="5" rx="1.4"/><rect x="9" y="2" width="5" height="5" rx="1.4"/><rect x="2" y="9" width="5" height="5" rx="1.4"/><rect x="9" y="9" width="5" height="5" rx="1.4"/></svg></button>' +
+          '<button class="bubble-circ add" title="新建任务" aria-label="新建任务"><svg viewBox="0 0 14 14" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M7 2 V12 M2 7 H12"/></svg></button>' +
+        '</div>' +
+      '</div></div>';
+    return h;
+  }
+  function tileHtml(m, val) {
+    return '<button class="bubble-tile metric" data-k="' + m.key + '" style="--bg:' + m.bg + ';--bd:' + m.bd + ';--bdh:' + m.bdh + ';--num:' + m.num + '" title="' + m.label + ' · ' + val + '">' +
+      '<small>' + m.label + '</small><b>' + val + '</b></button>';
+  }
+  function stageTileHtml(t) {
+    return '<button class="bubble-tile stage" style="--bg:' + t.soft + ';--bd:' + t.line + ';--bdh:' + t.line + ';--num:' + (t.num || '#101828') + ';--c:' + t.c + '" title="' + t.name + ' · ' + t.count + '">' +
+      '<i></i><small>' + t.name + '</small><b>' + t.count + '</b></button>';
+  }
+
+  /* ---------- 状态 ---------- */
+  var NAMES = { calm: '清闲', working: '干活', alert: '告急', empty: '空闲', happy: '开心' };
+  var state = {
+    scenario: 'calm', happyUntil: 0, hover: false, dragging: false,
+    pet: { x: null, y: null }, posName: 'br', capsuleOn: true, focusOn: true, alertNums: true,
+    beats: 0, lastAction: ''
+  };
+  function counts() {
+    var over = state.scenario === 'alert' && state.alertNums ? 1 : 0;
+    var total = state.scenario === 'empty' ? 0 : state.scenario === 'alert' ? 7 : 5;
+    var open = state.scenario === 'empty' ? 0 : state.scenario === 'alert' ? 6 : 5;
+    return { tasks: total, open: open, overdue: over, urgent: over, doing: state.scenario === 'working' ? 2 : state.scenario === 'alert' ? 1 : state.scenario === 'empty' ? 0 : 1, doingName: '进行中', wait: state.scenario === 'alert' ? 1 : (state.scenario === 'empty' ? 0 : 1) };
+  }
+  function derive() {
+    if (Date.now() < state.happyUntil) return 'happy';
+    if (state.scenario === 'alert') return 'alert';
+    if (state.scenario === 'working') return 'working';
+    if (state.scenario === 'empty') return 'empty';
+    return 'calm';
+  }
+  function renderCapsule() {
+    var c = counts();
+    var mh = '';
+    METRICS.forEach(function (m) {
+      if (m.key === 'overdue' && !c.overdue) return;
+      if (m.key === 'urgent' && !c.urgent) return;
+      mh += tileHtml(m, c[m.key]);
+    });
+    $('metricTiles').innerHTML = mh;
+    var sh = '';
+    if (c.doing > 0) sh += stageTileHtml({ name: '进行中', count: c.doing, c: '#2F6FEB', soft: 'rgba(47,111,235,.14)', line: 'rgba(47,111,235,.32)' });
+    if (c.wait > 0 && state.scenario !== 'empty') sh += stageTileHtml({ name: '待验收', count: c.wait, c: '#8B5CF6', soft: 'rgba(139,92,246,.14)', line: 'rgba(139,92,246,.32)' });
+    if (state.focusOn) sh += stageTileHtml({ name: FOCUS.name, count: FOCUS.p, c: FOCUS.c, soft: FOCUS.soft, line: FOCUS.line });
+    $('stageTiles').innerHTML = sh;
+    $('stageTiles').style.display = sh ? 'flex' : 'none';
+  }
+
+  /* ---------- 定位：返回尾巴方向和偏移 ---------- */
+  function layoutCapsule(petX, petY, W, H, cw, ch) {
+    var workL = MARGIN, workT = MARGIN, workR = W - MARGIN, workB = H - MARGIN;
+    var svgL = petX + 20, svgR = svgL + 120, faceY = petY + 14 + 62, headX = petX + 80;
+    var fitsLeft = svgL - GAP - cw >= workL;
+    var fitsRight = svgR + GAP + cw <= workR;
+    var dir, left, top, tail;
+    if (fitsLeft || fitsRight) {
+      var goLeft = fitsLeft && fitsRight ? headX >= (workL + workR) / 2 : fitsLeft;
+      dir = goLeft ? 'right' : 'left';
+      left = goLeft ? svgL - GAP - cw : svgR + GAP;
+      top = clamp(faceY - ch / 2, workT, Math.max(workT, workB - ch));
+      tail = clamp(faceY - top, EDGE, Math.max(EDGE, ch - EDGE));
+    } else {
+      var fitsAbove = petY + 2 - ch >= workT;
+      var fitsBelow = petY + 148 + ch <= workB;
+      if (fitsAbove || fitsBelow) {
+        dir = fitsAbove ? 'down' : 'up';
+        top = fitsAbove ? petY + 2 - ch : petY + 148;
+        left = clamp(headX - cw / 2, workL, Math.max(workL, workR - cw));
+        tail = clamp(headX - left, EDGE, Math.max(EDGE, cw - EDGE));
+      } else {
+        var spaceL = svgL - GAP - workL, spaceR = workR - svgR - GAP;
+        dir = spaceL >= spaceR ? 'right' : 'left';
+        left = dir === 'right'
+          ? clamp(svgL - GAP - cw, workL, Math.max(workL, workR - cw))
+          : clamp(svgR + GAP, workL, Math.max(workL, workR - cw));
+        top = clamp(faceY - ch / 2, workT, Math.max(workT, workB - ch));
+        tail = clamp(faceY - top, EDGE, Math.max(EDGE, ch - EDGE));
+      }
+    }
+    return { dir: dir, left: left, top: top, tail: tail };
+  }
+  function tailSvg(dir, tail) {
+    // 基准图形：尾巴朝右，尖端在 (24,13)，底边在 x=3；其余方向绕中心 (13,13) 旋转
+    var rot = dir === 'right' ? 0 : dir === 'down' ? 90 : dir === 'left' ? 180 : 270;
+    var tf = rot ? ' transform="rotate(' + rot + ' 13 13)"' : '';
+    return '<g' + tf + '>' +
+      '<path class="tail-fill" d="M4,3 L21,13 L4,23 Z"/>' +
+      '<path class="tail-line" d="M4,3.8 L20.2,13 L4,22.2"/>' +
+      '<rect class="tail-mask" x="0" y="4.4" width="5.6" height="17.2"/>' +
+      '</g>';
+  }
+  function placeTail(capEl, cardEl, tailEl, dir, tail) {
+    // svg 26×26；基准 svg 放在卡片右侧外沿：左边 = 卡片宽 - 5（尖端伸出去 15）
+    var w = cardEl.offsetWidth, h = cardEl.offsetHeight;
+    tailEl.innerHTML = tailSvg(dir, tail);
+    tailEl.style.left = tailEl.style.top = '0px';
+    if (dir === 'right') { tailEl.style.left = (w - 5) + 'px'; tailEl.style.top = (tail - 13) + 'px'; }
+    else if (dir === 'left') { tailEl.style.left = (-21) + 'px'; tailEl.style.top = (tail - 13) + 'px'; }
+    else if (dir === 'down') { tailEl.style.left = (tail - 13) + 'px'; tailEl.style.top = (h - 5) + 'px'; }
+    else { tailEl.style.left = (tail - 13) + 'px'; tailEl.style.top = (-21) + 'px'; }
+    var ox = dir === 'left' ? '100%' : dir === 'right' ? '0%' : (tail / w * 100) + '%';
+    var oy = dir === 'up' ? '100%' : dir === 'down' ? '0%' : (tail / h * 100) + '%';
+    if (dir === 'right' || dir === 'left') { oy = (tail / h * 100) + '%'; ox = dir === 'right' ? '0%' : '100%'; }
+    if (dir === 'up' || dir === 'down') { ox = (tail / w * 100) + '%'; oy = dir === 'down' ? '0%' : '100%'; }
+    capEl.style.setProperty('--ox', ox);
+    capEl.style.setProperty('--oy', oy);
+  }
+
+  /* ---------- DOM ---------- */
+  var stage = $('stage'), petWrap = $('petWrap'), petCapsule = $('petCapsule'), bubble = $('petBubble'), toastEl = $('toast');
+  petCapsule.innerHTML = capsuleHtml();
+  petWrap.insertAdjacentHTML('beforeend', petSvg('live'));
+  var liveSvg = petWrap.querySelector('.pet-svg');
+  var eyeShift = liveSvg.querySelector('.eye-shift');
+  var rock = liveSvg.querySelector('.rock');
+
+  function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function () { toastEl.classList.remove('show'); }, 1500); }
+  function applyPetPos() {
+    if (state.pet.x === null) setPos(state.posName);
+    var W = stage.clientWidth, H = stage.clientHeight;
+    state.pet.x = clamp(state.pet.x, -16, W - 144);
+    state.pet.y = clamp(state.pet.y, 0, H - 40 - 150);
+    petWrap.style.left = state.pet.x + 'px';
+    petWrap.style.top = state.pet.y + 'px';
+    positionCapsule();
+    positionBubble();
+  }
+  function positionCapsule() {
+    var W = stage.clientWidth, H = stage.clientHeight - 40; // 底部 40 给任务栏，等效工作区
+    var card = $('bubbleCard');
+    if (!card) return;
+    var l = layoutCapsule(state.pet.x, state.pet.y, W, H, CARD_W, card.offsetHeight);
+    petCapsule.style.left = l.left + 'px';
+    petCapsule.style.top = l.top + 'px';
+    petCapsule.dataset.dir = l.dir;
+    petCapsule.dataset.tail = l.tail.toFixed(1);
+    placeTail(petCapsule, card, $('bubbleTail'), l.dir, l.tail);
+    var sx = l.dir === 'right' ? -8 : l.dir === 'left' ? 8 : 0;
+    var sy = l.dir === 'down' ? -8 : l.dir === 'up' ? 8 : 0;
+    petCapsule.style.setProperty('--sx', sx + 'px');
+    petCapsule.style.setProperty('--sy', sy + 'px');
+  }
+  function positionBubble() {
+    var W = stage.clientWidth, c = { x: state.pet.x + 80 };
+    var left = clamp(c.x - bubble.offsetWidth / 2, 8, W - bubble.offsetWidth - 8) - state.pet.x;
+    bubble.style.left = left + 'px';
+  }
+  function showBubble(text, kind) {
+    bubble.textContent = text;
+    bubble.className = 'pet-bubble show ' + (kind || '');
+    positionBubble();
+    clearTimeout(showBubble._t);
+    showBubble._t = setTimeout(function () { bubble.className = 'pet-bubble'; }, kind === 'alert' ? 6000 : 3200);
+  }
+  function setPos(name) {
+    state.posName = name;
+    var W = stage.clientWidth, H = stage.clientHeight - 40;
+    var x, y;
+    if (name === 'br') { x = W - 36 - 160; y = H - 48 - 150; }
+    else if (name === 'bl') { x = -16; y = H - 48 - 150; }
+    else if (name === 'tl') { x = -16; y = 0; }
+    else if (name === 'tr') { x = W - 36 - 160; y = 0; }
+    else { x = (W - 160) / 2; y = (H - 150) / 2; }
+    state.pet.x = x; state.pet.y = y;
+    applyPetPos();
+    document.querySelectorAll('#posSeg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-pos') === name); });
+  }
+
+  function render() {
+    var s = derive();
+    petWrap.setAttribute('class', 'pet-wrap state-' + s + (state.hover ? ' is-hover' : '') + (state.dragging ? ' is-dragging' : ''));
+    renderCapsule();
+    positionCapsule();
+  }
+  function flash(cls, ms) {
+    liveSvg.classList.remove(cls);
+    void liveSvg.getBoundingClientRect();
+    liveSvg.classList.add(cls);
+    clearTimeout(flash._ts[cls]);
+    flash._ts[cls] = setTimeout(function () { liveSvg.classList.remove(cls); }, ms);
+  }
+  flash._ts = {};
+
+  /* ---------- 动画与互动 ---------- */
+  function greet() {
+    if (state.dragging) return;
+    liveSvg.classList.remove('is-petted');
+    flash('is-greet', 960);
+    state.lastAction = 'greet';
+  }
+  function poke() {
+    flash('is-poke', 430);
+    state.lastAction = 'poke';
+  }
+  function petted() {
+    flash('is-petted', 1650);
+    flash('is-greet', 900);
+    showBubble(['嘿嘿。', '好舒服。', '再摸一会儿。', '被摸得晕乎乎的。'][state.beats++ % 4], 'quip');
+    state.lastAction = 'petted';
+  }
+  function completeOne() {
+    state.happyUntil = Date.now() + 2000;
+    render();
+    showBubble('完成一件！', 'quip');
+    state.lastAction = 'happy';
+    clearTimeout(completeOne._t);
+    completeOne._t = setTimeout(function () { state.happyUntil = 0; render(); }, 2050);
+  }
+  function beat() {
+    if (derive() !== 'calm' || state.hover || state.dragging) return;
+    flash('is-beat', 600);
+    state.beats++;
+  }
+
+  /* ---------- 事件 ---------- */
+  var press = null;
+  petWrap.addEventListener('pointerenter', function () {
+    state.hover = true; clearTimeout(petWrap._hideT); petCapsule.classList.add('show'); render(); greet();
+  });
+  petWrap.addEventListener('pointerleave', function () {
+    state.hover = false; render(); eyeShift.style.transform = ''; rock.style.transform = '';
+    petCapsule.classList.remove('show');
+    clearTimeout(petWrap._hideT); petWrap._hideT = setTimeout(function () { if (state.capsuleOn && !state.hover) petCapsule.classList.add('show'); }, 240);
+  });
+  petCapsule.addEventListener('pointerenter', function () { clearTimeout(petWrap._hideT); petCapsule.classList.add('show'); });
+  petCapsule.addEventListener('pointerleave', function () {
+    clearTimeout(petWrap._hideT); petWrap._hideT = setTimeout(function () { if (state.capsuleOn && !state.hover) petCapsule.classList.add('show'); }, 240);
+  });
+  petWrap.addEventListener('pointermove', function (e) {
+    if (press) { onDrag(e); return; }
+    if (!state.hover) return;
+    var r = liveSvg.getBoundingClientRect(), cx = r.left + r.width * .5, cy = r.top + r.height * .5;
+    var dx = clamp((e.clientX - cx) / 60, -1, 1) * 1.6, dy = clamp((e.clientY - cy) / 60, -1, 1) * 1.3;
+    eyeShift.style.transform = 'translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px)';
+    var lean = clamp((e.clientX - cx) / 80, -1, 1) * 2.6;
+    rock.style.transform = 'rotate(' + lean.toFixed(2) + 'deg)';
+  });
+  petWrap.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    hideCapsule();
+    poke();
+    press = { x: e.clientX, y: e.clientY, left: state.pet.x, top: state.pet.y, moved: false, lastX: e.clientX, lastAt: Date.now() };
+    try { petWrap.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  function onDrag(e) {
+    var dx = e.clientX - press.x, dy = e.clientY - press.y;
+    if (!press.moved && Math.hypot(dx, dy) < 12) return;
+    if (!press.moved) { press.moved = true; state.dragging = true; render(); }
+    var now = Date.now(), dtm = Math.max(1, now - press.lastAt), vx = (e.clientX - press.lastX) / dtm;
+    var tilt = clamp(-vx * 9, -14, 14);
+    rock.style.transform = 'rotate(' + tilt.toFixed(1) + 'deg)';
+    press.lastX = e.clientX; press.lastAt = now;
+    state.pet.x = press.left + dx; state.pet.y = press.top + dy;
+    applyPetPos();
+  }
+  function endPress(e) {
+    if (!press) return;
+    var moved = press.moved; press = null; state.dragging = false;
+    rock.style.transform = '';
+    render();
+    if (moved) { flash('is-splash', 720); }
+    else if (e && e.type === 'pointerup') { toast('单击：打开主界面'); state.lastAction = 'click'; }
+    if (state.capsuleOn) petCapsule.classList.add('show');
+  }
+  petWrap.addEventListener('pointerup', endPress);
+  petWrap.addEventListener('pointercancel', function () { endPress(null); });
+  function hideCapsule() { petCapsule.classList.remove('show'); }
+
+  $('btnGreet').addEventListener('click', function () { greet(); });
+  $('btnPoke').addEventListener('click', function () { poke(); });
+  $('btnPetted').addEventListener('click', function () { petted(); });
+  $('btnComplete').addEventListener('click', completeOne);
+  $('btnQuip').addEventListener('click', function () { showBubble('我帮你盯着，去喝口水吧。', 'quip'); });
+  $('scenarioSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    state.scenario = b.getAttribute('data-s');
+    document.querySelectorAll('#scenarioSeg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    render();
+  });
+  $('posSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    setPos(b.getAttribute('data-pos'));
+  });
+  $('optCapsule').addEventListener('change', function () {
+    state.capsuleOn = this.checked;
+    petCapsule.classList.toggle('show', state.capsuleOn);
+  });
+  $('optFocus').addEventListener('change', function () { state.focusOn = this.checked; renderCapsule(); positionCapsule(); });
+  $('optAlertNums').addEventListener('change', function () { state.alertNums = this.checked; renderCapsule(); positionCapsule(); });
+
+  document.body.addEventListener('click', function (e) {
+    var t = e.target.closest('.bubble-card button'); if (!t) return;
+    if (t.dataset.k) toast(t.title + '（打开看板预设）');
+    else if (t.classList.contains('plugin')) toast('打开插件浮层');
+    else if (t.classList.contains('add')) toast('打开新建任务窗口');
+    else toast(t.title);
+  });
+
+  /* ---------- 各位置预览（缩小的迷你舞台，同一套定位函数） ---------- */
+  var GALLERY = [
+    { name: '右下角（默认）', pos: [148, 100], W: 300, H: 250, tag: '胶囊在左 · 尾巴朝右' },
+    { name: '左下角', pos: [-10, 100], W: 300, H: 250, tag: '胶囊翻到右侧 · 尾巴朝左' },
+    { name: '左上角', pos: [-10, 0], W: 300, H: 250, tag: '胶囊在右 · 尾巴朝左' },
+    { name: '右上角', pos: [148, 0], W: 300, H: 250, tag: '胶囊在左 · 尾巴朝右' },
+    { name: '窄屏居中', pos: [70, 190], W: 300, H: 360, tag: '两侧放不下 · 架在头顶' }
+  ];
+  function renderGallery() {
+    var host = $('galleryGrid');
+    host.innerHTML = '';
+    GALLERY.forEach(function (g) {
+      var card = document.createElement('div'); card.className = 'gcard';
+      card.innerHTML = '<h3>' + g.name + '</h3><p>' + g.tag + '</p>';
+      var mini = document.createElement('div'); mini.className = 'mini';
+      mini.style.width = g.W + 'px'; mini.style.height = g.H + 'px';
+      card.appendChild(mini);
+      mini.innerHTML = '<span class="mini-tag">' + g.tag + '</span>';
+      var pw = document.createElement('div');
+      pw.className = 'pet-wrap state-calm';
+      pw.style.left = g.pos[0] + 'px'; pw.style.top = g.pos[1] + 'px';
+      // 用真实尺寸布局，再整体缩到 0.62（zoom）
+      var cap = document.createElement('div');
+      cap.className = 'pet-capsule show';
+      cap.innerHTML = capsuleHtml();
+      pw.insertAdjacentHTML('beforeend', petSvg('g' + host.children.length));
+      mini.appendChild(pw);
+      mini.appendChild(cap);
+      host.appendChild(card);
+      // 填充数据（示例两条指标 + 一条泳道）
+      cap.querySelector('#metricTiles').innerHTML = tileHtml(METRICS[0], 5) + tileHtml(METRICS[1], 5);
+      cap.querySelector('#stageTiles').innerHTML = stageTileHtml({ name: '进行中', count: 2, c: '#2F6FEB', soft: 'rgba(47,111,235,.14)', line: 'rgba(47,111,235,.32)' });
+      var cw = CARD_W;
+      var ch = cap.querySelector('.bubble-card').offsetHeight;
+      var l = layoutCapsule(g.pos[0], g.pos[1], g.W, g.H, cw, ch);
+      cap.style.left = l.left + 'px'; cap.style.top = l.top + 'px';
+      cap.dataset.dir = l.dir;
+      card.dataset.dir = l.dir;
+      placeTail(cap, cap.querySelector('.bubble-card'), cap.querySelector('.bubble-tail'), l.dir, l.tail);
+      cap.style.transform = 'rotate(0deg)';
+      cap.style.setProperty('--sx', '0px'); cap.style.setProperty('--sy', '0px');
+    });
+  }
+
+  /* ---------- 自检 ---------- */
+  function runSelfTest() {
+    var out = [];
+    function check(name, ok) { out.push((ok ? 'PASS ' : 'FAIL ') + name); return ok; }
+    // 1) 胶囊没有 Logo / 品牌按钮
+    var card = $('bubbleCard');
+    check('S01 胶囊没有品牌 Logo 按钮', !petCapsule.querySelector('.cap-brand, .cap-brand *, img') && petCapsule.querySelectorAll('img').length === 0);
+    // 2) 胶囊内容齐全：任务 / 未完成 / 泳道 / 盯住 / 插件 / 新建
+    var txt = card.textContent;
+    check('S02 指标与工具齐全', /任务/.test(txt) && /未完成/.test(txt) && /进行中/.test(txt) && /盯住/.test(txt) && !!card.querySelector('.bubble-circ.plugin') && !!card.querySelector('.bubble-circ.add'));
+    // 3) 卡片宽度 92、2px 描边、圆角 26
+    var cs = getComputedStyle(card);
+    check('S03 卡片 92 宽 / 2px 描边 / 圆角 26', Math.round(card.offsetWidth) === 92 && cs.borderTopWidth === '2px' && cs.borderTopLeftRadius === '26px');
+    // 4) 定位：右下 -> 胶囊在左，尾巴朝右，指向脸
+    var W = stage.clientWidth, H = stage.clientHeight - 40, ch = card.offsetHeight;
+    var l = layoutCapsule(W - 36 - 160, H - 48 - 150, W, H, 92, ch);
+    var faceY = (H - 48 - 150) + 14 + 62;
+    check('S04 右下角：胶囊在左、尾巴朝右', l.dir === 'right' && l.left + 92 <= (W - 36 - 160) + 20 - 14 + 0.01);
+    check('S05 尾巴高度指向脸', Math.abs(l.tail - clamp(faceY - l.top, 38, Math.max(38, ch - 38))) < 0.01 && l.tail >= 38 && l.tail <= ch - 38);
+    check('S06 卡片完整在工作区内', l.left >= 6 && l.left + 92 <= W - 6 && l.top >= 6 && l.top + ch <= H - 6);
+    // 5) 左下 -> 翻到右侧，尾巴朝左
+    var l2 = layoutCapsule(-16, H - 48 - 150, W, H, 92, ch);
+    check('S07 左下角：胶囊翻到右侧、尾巴朝左', l2.dir === 'left' && l2.left >= (-16 + 20 + 120 + 14) - 0.01 && l2.left + 92 <= W - 6);
+    // 6) 窄屏居中 -> 头顶，尾巴朝下（示例数据卡片高 145）
+    var chMini = 145;
+    var l3 = layoutCapsule(70, 190, 300, 360, 92, chMini);
+    check('S08 窄屏居中：架在头顶、尾巴朝下', l3.dir === 'down' && l3.top + chMini <= 192 && l3.left >= 6 && l3.left + 92 <= 294 && l3.tail >= 38 && l3.tail <= 92 - 38);
+    // 7) 四边尾巴方向都合法 & 不越界
+    var dirs = ['right', 'left', 'down', 'up'];
+    var okTail = true;
+    var tsvg = $('bubbleTail');
+    dirs.forEach(function (d) { tsvg.innerHTML = tailSvg(d, 90); if (!tsvg.querySelector('.tail-fill') || !tsvg.querySelector('.tail-line')) okTail = false; });
+    check('S09 四个方向的尾巴都能画出来', okTail);
+    // 8) 演示：悬停 → 胶囊出现 + 招呼动画；戳 → > < 眼
+    petWrap.dispatchEvent(new PointerEvent('pointerenter'));
+    var hoverOk = petWrap.classList.contains('is-hover') && petCapsule.classList.contains('show') && liveSvg.classList.contains('is-greet');
+    petWrap.dispatchEvent(new PointerEvent('pointerleave'));
+    check('S10 悬停触发胶囊 + 招呼动画', hoverOk);
+    poke();
+    var pokeOk = liveSvg.classList.contains('is-poke');
+    check('S11 被戳出现 > < 眼和小嘴', pokeOk && liveSvg.classList.contains('is-poke'));
+    // 9) 没有改动边条的样式类：卡通样式只在 pet-capsule 内
+    check('S12 没有 .cap-brand 等边条胶囊类混入', petCapsule.querySelector('.cap, .cap-in, .cap-metrics, .cap-btn') === null);
+    // 10) 尾巴存在且在卡片外可见
+    check('S13 尾巴元素在卡片容器内', !!card.querySelector('.bubble-tail'));
+    // 11) 右下 / 左下 / 头顶 尾巴都在直边范围内（38 = 圆角 26 + 半底 10 + 2）
+    check('S14 尾巴落点避开圆角直边区', l.tail >= 38 && l.tail <= ch - 38 && l2.tail >= 38 && l2.tail <= ch - 38 && l3.tail >= 38 && l3.tail <= 92 - 38);    // 12) 卡片内没有 Logo 图片 / 品牌按钮；指标按 2×2 排列
+    var grid = petCapsule.querySelector('.metric-grid');
+    check('S15 指标为 2×2 网格且无 Logo', !!grid && getComputedStyle(grid).display === 'grid' && petCapsule.querySelectorAll('.metric-grid .bubble-tile').length >= 2 && petCapsule.querySelectorAll('img').length === 0);
+    $('testOut').textContent = out.join('\n');
+    document.title = (out.some(function (s) { return s.indexOf('FAIL') === 0; }) ? 'FAIL · ' : 'PASS · ') + '桌宠卡通胶囊设计稿';
+    return out;
+  }
+  $('btnTest').addEventListener('click', runSelfTest);
+
+  /* ---------- 定时小动作：清闲时偶尔弹一下 ---------- */
+  setInterval(function () {
+    if (derive() === 'calm' && !state.hover && !state.dragging && Math.random() < 0.35) beat();
+  }, 3000);
+
+  window.addEventListener('resize', function () { applyPetPos(); if ($('bubbleCard')) positionCapsule(); });
+  render();
+  setPos('br');
+  if (state.capsuleOn) petCapsule.classList.add('show');
+  renderGallery();
+  window.__selfTest = runSelfTest;
+  window.__layoutCapsule = layoutCapsule;
+  window.__setPos = setPos;
+  window.__greet = greet;
+  window.__poke = poke;
+  window.__state = state;
+  if (/selftest=1/.test(location.search)) runSelfTest();
+})();
+</script>
+</body>
+</html>

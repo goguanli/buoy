@@ -33,6 +33,7 @@ public partial class App : Application
 
         try
         {
+            BuoyPaths.Initialize();
             var database = new BuoyDatabase();
             database.Initialize();
 
@@ -41,11 +42,11 @@ public partial class App : Application
             var settingsRepository = new SettingsRepository(database);
             ThemeService.Initialize(settingsRepository);
             var viewModel = new BoardViewModel(repository, itemRepository, settingsRepository);
-            var bar = new EdgeBarWindow(viewModel);
             var panel = new MainWindow(viewModel);
             var tray = new TrayService();
 
-            _controller = new AppController(bar, panel, viewModel, tray);
+            // 边条还是桌宠由 AppController 按「驻留形态」决定
+            _controller = new AppController(panel, viewModel, tray);
             _controller.Start();
         }
         catch (Exception exception)

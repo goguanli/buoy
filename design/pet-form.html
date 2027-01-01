@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>小浮标 · 桌宠形态设计稿</title>
+<style>
+  :root {
+    --accent: #2F6FEB;
+    --accent-text: #2960D0;
+    --accent-soft: #EBF1FE;
+    --accent-line: #C7D8FA;
+    --text: #101828;
+    --soft-text: #3D4A5E;
+    --muted: #5F6C82;
+    --warning: #B26B00;
+    --warning-soft: #FBF3E6;
+    --danger: #DC4C56;
+    --danger-soft: #FCEEEF;
+    --danger-line: #F3C9CD;
+    --success: #14855F;
+    --success-soft: #E8F5EF;
+    --surface: #fff;
+    --border: #E4EAF2;
+    --divider: #E9EDF4;
+    --hairline: #EEF1F6;
+    --subtle: #F7F9FC;
+    --hover: #F0F4F9;
+    --track: #E4E9F1;
+    --font: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: var(--font); color: var(--text); background: #F3F6FB; font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent-text); }
+  button { font-family: inherit; }
+
+  /* ---------- 页头 ---------- */
+  .page-head { background: #fff; border-bottom: 1px solid var(--divider); }
+  .page-head .inner { max-width: 1320px; margin: 0 auto; padding: 18px 20px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .jump { display: flex; gap: 6px; flex-wrap: wrap; }
+  .jump a { font-size: 12.5px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); color: var(--soft-text); text-decoration: none; background: #fff; }
+  .jump a:hover { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 20px 56px; }
+
+  /* ---------- 实验区 ---------- */
+  .lab { display: grid; grid-template-columns: 276px minmax(0, 1fr); gap: 18px; margin-top: 18px; align-items: start; }
+  .controls { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+  .controls h2 { font-size: 13px; margin: 0 0 4px; }
+  .group { padding: 12px 0; border-top: 1px solid var(--hairline); }
+  .group:first-of-type { border-top: 0; padding-top: 8px; }
+  .group:last-child { padding-bottom: 2px; }
+  .group-title { font-size: 12px; font-weight: 600; color: var(--soft-text); margin-bottom: 8px; }
+  .seg { display: flex; background: var(--subtle); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px; }
+  .seg button { flex: 1; border: 0; background: transparent; font: inherit; font-size: 12.5px; padding: 6px 4px; border-radius: 7px; color: var(--soft-text); cursor: pointer; white-space: nowrap; }
+  .seg button:hover { color: var(--text); }
+  .seg button.on { background: #fff; color: var(--accent-text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--accent-line); }
+  .hint { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+  .btn { display: block; width: 100%; text-align: left; border: 1px solid var(--border); background: #fff; border-radius: 9px; padding: 7px 10px; font-size: 12.5px; color: var(--text); cursor: pointer; margin-bottom: 6px; }
+  .btn:hover { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; padding: 6px 0; cursor: pointer; }
+  .switch { position: relative; width: 36px; height: 20px; flex: none; }
+  .switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .switch i { position: absolute; inset: 0; background: #CBD5E3; border-radius: 10px; transition: .15s; }
+  .switch i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: .15s; box-shadow: 0 1px 2px rgba(16, 24, 40, .2); }
+  .switch input:checked + i { background: var(--accent); }
+  .switch input:checked + i::after { transform: translateX(16px); }
+  .mini-cards { display: grid; gap: 6px; }
+  .task-card { background: #fff; border: 1px solid var(--border); border-left: 3px solid var(--c, #4C8DFF); border-radius: 9px; padding: 7px 9px; font-size: 12.5px; cursor: grab; user-select: none; }
+  .task-card b { display: block; font-size: 12.5px; }
+  .task-card span { font-size: 11.5px; color: var(--muted); }
+  .task-card:active { cursor: grabbing; }
+
+  /* ---------- 桌面场景 ---------- */
+  .stage-col { min-width: 0; align-self: stretch; }
+  .stage-sticky { position: sticky; top: 12px; }   /* 侧栏比舞台高：滚动时舞台留在视野里，方便一边点侧栏一边看桌宠 */
+  .stage {
+    position: relative; height: clamp(500px, 60vw, 760px); border-radius: 16px; border: 1px solid var(--border); overflow: hidden; user-select: none;
+    background:
+      radial-gradient(60% 50% at 18% 22%, rgba(255, 255, 255, .8), rgba(255, 255, 255, 0) 70%),
+      radial-gradient(50% 45% at 84% 78%, rgba(47, 111, 235, .16), rgba(47, 111, 235, 0) 70%),
+      linear-gradient(160deg, #D9E7FA 0%, #EDF3FD 48%, #E3EDFD 100%);
+  }
+  .dicon { position: absolute; width: 66px; text-align: center; font-size: 11.5px; color: #2B3A55; text-shadow: 0 1px 0 rgba(255, 255, 255, .7); }
+  .dicon i { display: block; width: 40px; height: 40px; margin: 0 auto 3px; border-radius: 10px; background: #fff; border: 1px solid rgba(16, 24, 40, .08); box-shadow: 0 1px 2px rgba(16, 24, 40, .1); position: relative; }
+  .dicon i::after { content: ""; position: absolute; inset: 10px; border-radius: 5px; background: var(--c, #CBD5E3); }
+  .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: rgba(247, 250, 253, .94); border-top: 1px solid rgba(16, 24, 40, .08); display: flex; align-items: center; padding: 0 12px; gap: 8px; font-size: 12px; color: #2B3A55; }
+  .taskbar .tb { width: 26px; height: 26px; border-radius: 6px; background: #fff; border: 1px solid rgba(16, 24, 40, .08); }
+  .taskbar .tb.on { border-color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+  .taskbar .tray { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .tray-buoy { width: 24px; height: 24px; border-radius: 7px; border: 0; cursor: pointer; background: linear-gradient(135deg, #5AA6FF, #2A62E2); position: relative; padding: 0; }
+  .tray-buoy::after { content: ""; position: absolute; inset: 5px 5px 8px; border-radius: 50%; border: 2.2px solid #fff; border-left-color: transparent; transform: rotate(-30deg); }
+  .fake-win { position: absolute; right: 60px; bottom: 40px; width: 300px; height: 196px; background: #fff; border: 1px solid var(--border); border-bottom: 0; border-radius: 10px 10px 0 0; box-shadow: 0 -6px 24px rgba(16, 24, 40, .10); overflow: hidden; z-index: 5; }
+  .fw-title { height: 30px; background: var(--subtle); border-bottom: 1px solid var(--divider); display: flex; align-items: center; padding: 0 10px; font-size: 12px; color: var(--soft-text); gap: 8px; }
+  .fw-title i { width: 12px; height: 12px; border-radius: 3px; background: #1D8F5A; }
+  .fw-grid { padding: 7px 10px; display: grid; grid-template-columns: 96px repeat(3, 1fr); gap: 1px; background: var(--divider); font-size: 11px; color: var(--soft-text); }
+  .fw-grid span { background: #fff; padding: 4px 6px; }
+  .fw-grid span.h { color: var(--muted); background: var(--subtle); font-weight: 600; }
+  .fullscreen-cover { position: absolute; inset: 0; background: #0B1220; color: #E6EDF7; display: none; align-items: center; justify-content: center; font-size: 15px; z-index: 30; letter-spacing: .5px; }
+  .stage.is-fullscreen .fullscreen-cover { display: flex; }
+  .stage.is-fullscreen .pet-wrap, .stage.is-fullscreen .pet-bubble { opacity: 0 !important; pointer-events: none !important; }
+
+  /* 边条折叠胶囊：与 EdgeBarWindow 折叠态同结构、同尺寸。边条形态贴边显示它；桌宠悬停时在桌宠旁边显示同一个组件 */
+  .capsule { width: 58px; padding: 5px; }
+  .cap { background: rgba(255, 255, 255, .97); border: 1px solid var(--border); border-radius: 17px; box-shadow: 0 1px 10px rgba(16, 24, 40, .22); }
+  .cap-in { padding: 8px 3px; display: flex; flex-direction: column; align-items: center; }
+  .cap-btn { display: block; font: inherit; border: 1px solid transparent; background: transparent; padding: 0; margin: 0; cursor: pointer; color: inherit; border-radius: 10px; }
+  .cap-brand { width: 38px; height: 38px; display: grid; place-items: center; }
+  .cap-brand svg { display: block; width: 28px; height: 28px; }
+  .cap-brand:hover { background: var(--hover); }
+  .cap-metrics { width: 42px; margin-top: 6px; padding: 2px 0; border-radius: 12px; background: var(--subtle); border: 1px solid var(--hairline); }
+  .cap-metric { width: 100%; height: 38px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 9px; }
+  .cap-metric:hover { background: #fff; border-color: var(--border); }
+  .cap-metric:active { background: var(--accent-soft); border-color: var(--accent-line); }
+  .cap-metric small { font-size: 10px; line-height: 1.25; color: var(--muted); }
+  .cap-metric b { font-size: 15px; line-height: 1.2; color: var(--text); }
+  .cap-metric.accent b { color: var(--accent-text); }
+  .cap-metric.overdue b { color: #C2620D; }
+  .cap-metric.urgent b { color: var(--danger); }
+  .cap-div { display: block; height: 1px; margin: 0 8px; background: var(--divider); }
+  .cap-group[hidden] { display: none; }
+  .cap-stages { margin-top: 6px; display: flex; flex-direction: column; align-items: center; max-height: 156px; overflow: hidden; }
+  .cap-stages[hidden] { display: none; }
+  .cap-tile { position: relative; width: 40px; height: 42px; margin: 3px 0; border-radius: 10px; background: var(--s, rgba(47, 111, 235, .12)); overflow: hidden; text-align: center; }
+  .cap-tile::after { content: ""; position: absolute; inset: 0; border-radius: 10px; background: rgba(0, 0, 0, .08); opacity: 0; }
+  .cap-tile:hover::after { opacity: 1; }
+  .cap-tile:active::after { opacity: 1; background: rgba(0, 0, 0, .15); }
+  .cap-tile i { position: absolute; left: 5px; top: 8px; width: 3px; height: 26px; border-radius: 1.5px; background: var(--c, var(--accent)); }
+  .cap-tile small { display: block; margin-left: 5px; max-width: 31px; font-size: 9px; line-height: 1.3; font-weight: 600; color: var(--soft-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cap-tile b { display: block; margin: 1px 0 0 5px; font-size: 12.5px; line-height: 1.2; color: var(--text); }
+  .cap-sep { display: block; width: 20px; height: 1px; margin: 7px 0 5px; background: var(--divider); }
+  .cap-plugin { width: 32px; height: 32px; display: grid; place-items: center; color: var(--muted); }
+  .cap-plugin:hover { background: var(--hover); border-color: var(--border); color: var(--text); }
+  .cap-plugin:active { background: var(--accent-soft); border-color: var(--accent-line); }
+  .cap-add { width: 38px; height: 38px; margin-top: 6px; display: grid; place-items: center; background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
+  .cap-add:hover { background: #D8E5FD; }
+  .cap-add:active { background: var(--accent-line); }
+  .edgebar { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: none; z-index: 8; }
+  .stage.form-edge .edgebar { display: block; }
+  .stage.form-edge .pet-wrap, .stage.form-edge .pet-bubble { display: none !important; }
+
+  /* ---------- 桌宠 ---------- */
+  .pet-wrap { position: absolute; width: 160px; height: 150px; z-index: 8; pointer-events: none; cursor: pointer; transition: opacity .25s; }
+  .stage.not-topmost .pet-wrap { z-index: 3; }
+  .stage.not-topmost .pet-wrap.surfaced { z-index: 9; }
+  .pet-wrap .pet-svg { position: absolute; left: 20px; top: 14px; overflow: visible; }
+  .pet-svg * { pointer-events: none; }
+  .pet-svg .body * { pointer-events: visiblePainted; }
+
+  /* Q 版角色：圆滚滚的身体、大眼睛、腮红，救生圈系在腰上，头顶一根天线信号灯 */
+  .pet-svg .wave { fill: var(--accent); }
+  .pet-svg .w1 { opacity: .12; }
+  .pet-svg .w2 { opacity: .28; }
+  .pet-svg .arm, .pet-svg .arm-up { fill: #2A62E2; }
+  .pet-svg .arm-up, .pet-svg .hammer, .pet-svg .sweat, .pet-svg .sparkles, .pet-svg .zzz, .pet-svg .lamp-halo, .pet-svg .tongue,
+  .pet-svg .brows-worry, .pet-svg .brows-focus, .pet-svg .eye-happy, .pet-svg .eye-sleep, .pet-svg .eye-focus,
+  .pet-svg .mouth-o, .pet-svg .mouth-worry, .pet-svg .mouth-grin, .pet-svg .mouth-flat { display: none; }
+  .pet-svg .gloss { fill: #FFFFFF; opacity: .22; }
+  .pet-svg .antenna-stem { fill: none; stroke: #2F6FEB; stroke-width: 3; stroke-linecap: round; }
+  .pet-svg .belt { fill: none; stroke: #FFFFFF; stroke-width: 8; stroke-linecap: round; }
+  .pet-svg .hammer-head { fill: #FFFFFF; stroke: #2A62E2; stroke-opacity: .45; stroke-width: .9; }
+  .pet-svg .hammer-handle { fill: #F0F7FF; stroke: #2A62E2; stroke-opacity: .3; stroke-width: .6; }
+  .pet-svg .eye-happy path, .pet-svg .eye-sleep path { fill: none; stroke: #0D2A6B; stroke-width: 3.1; stroke-linecap: round; }
+  .pet-svg .brows path { fill: none; stroke: #0D2A6B; stroke-width: 2.5; stroke-linecap: round; }
+  .pet-svg .mouth { fill: none; stroke: #FFFFFF; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .pet-svg .mouth-o, .pet-svg .mouth-grin { fill: #FFFFFF; stroke: none; }
+  .pet-svg .tongue { fill: #FF7FA5; }
+  .pet-svg .cheek { fill: #FF9FBE; opacity: .82; }
+  .pet-svg .sweat path { fill: #FFFFFF; fill-opacity: .95; }
+  .pet-svg .lamp-dot { fill: #FFFFFF; stroke: #2F6FEB; stroke-width: 2; }
+  .pet-svg .lamp-halo { fill: var(--accent); opacity: .3; }
+  .pet-svg .sparkles path { fill: #FFC94D; }
+  .pet-svg .sparkles path:nth-child(even) { fill: #FFFFFF; }
+  .pet-svg .zzz text { fill: #FFFFFF; font-weight: 700; font-family: var(--font); paint-order: stroke; stroke: #2A62E2; stroke-width: .7; }
+
+  .state-working .hammer, .state-working .lamp-halo, .state-working .brows-focus { display: block; }
+  .state-working .arm-r { display: none; }
+  .state-working .arm-r-up { display: block; }
+  .state-working .eye-open { display: none; }
+  .state-working .eye-focus { display: block; }
+  .state-working .mouth-smile { display: none; }
+  .state-working .mouth-o { display: block; }
+  .state-alert .sweat, .state-alert .lamp-halo, .state-alert .brows-worry { display: block; }
+  .state-alert .mouth-smile { display: none; }
+  .state-alert .mouth-worry { display: block; }
+  .state-alert .lamp-dot { fill: #DC4C56; stroke: #FFFFFF; }
+  .state-alert .lamp-halo { fill: #DC4C56; }
+  .state-empty .zzz { display: block; }
+  .state-empty .eye-open { display: none; }
+  .state-empty .eye-sleep { display: block; }
+  .state-empty .mouth-smile { display: none; }
+  .state-empty .mouth-flat { display: block; }
+  .state-empty .lamp-dot { fill: #E4EAF2; stroke: #C7D0DD; }
+  .state-happy .sparkles, .state-happy .lamp-halo { display: block; }
+  .state-happy .eye-open { display: none; }
+  .state-happy .eye-happy { display: block; }
+  .state-happy .mouth-smile { display: none; }
+  .state-happy .mouth-grin, .state-happy .tongue { display: block; }
+  .state-happy .arm-l, .state-happy .arm-r { display: none; }
+  .state-happy .arm-up { display: block; }
+  .state-happy .lamp-halo { fill: #FFC94D; }
+  .state-happy .lamp-dot { fill: #FFD666; stroke: #FFFFFF; }
+
+  /* 动效：幅度都很小 */
+  .pet-svg .body { animation: bob 3.2s ease-in-out infinite alternate; }
+  .state-empty .body { animation-duration: 5s; }
+  .state-alert .body { animation: tremble .16s steps(2, jump-none) infinite; }
+  .state-happy .body { animation: jump .5s ease-out 2; }
+  .pet-svg .lift { transform-box: view-box; transform-origin: 60px 72px; transition: transform .18s ease-out; }
+  .pet-wrap.is-hover .lift { transform: translateY(-2.5px); }
+  .pet-wrap.is-drop-target .lift { transform: translateY(-4px) scale(1.05); }
+  .pet-wrap.is-drop-target .pet-svg { filter: drop-shadow(0 0 6px rgba(47, 111, 235, .8)); }
+  .pet-svg .wave { animation: drift 4s linear infinite; }
+  .pet-svg .w2 { animation-duration: 5.2s; animation-direction: reverse; }
+  .pet-svg .eye { transform-box: fill-box; transform-origin: center; animation: blink 4.8s infinite; }
+  .pet-svg .eye-shift { transition: transform .08s linear; }
+  .pet-svg .lamp-dot, .pet-svg .lamp-halo { transform-box: fill-box; transform-origin: center; }
+  .state-working .lamp-halo { animation: pulse 1.5s ease-in-out infinite; }
+  .state-alert .lamp-halo { animation: pulse .8s ease-in-out infinite; }
+  .state-alert .lamp-dot { animation: lampBlink .8s steps(1) infinite; }
+  .pet-svg .antenna { transform-box: view-box; transform-origin: 60px 28px; }
+  .pet-svg .hammer { transform-box: view-box; transform-origin: 106.5px 48px; }
+  .state-working .hammer { animation: swing .46s ease-in-out infinite alternate; }
+  .state-working .antenna, .state-happy .antenna { animation: sway .8s ease-in-out infinite alternate; }
+  .pet-svg .sparkles path { transform-box: fill-box; transform-origin: center; animation: twinkle .5s ease-out infinite alternate; }
+  .pet-svg .zzz text { animation: rise 2.4s ease-out infinite; opacity: 0; }
+  .pet-svg .zzz text:nth-child(2) { animation-delay: .8s; }
+  .pet-svg .zzz text:nth-child(3) { animation-delay: 1.6s; }
+  .pet-svg .sweat { animation: drip 1.6s ease-in infinite; }
+  @keyframes bob { from { transform: translateY(0); } to { transform: translateY(2.6px); } }
+  @keyframes tremble { from { transform: translate(-0.9px, 1px); } to { transform: translate(0.9px, 1.6px); } }
+  @keyframes jump { 0% { transform: translateY(0); } 35% { transform: translateY(-11px); } 100% { transform: translateY(0); } }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(30px); } }
+  @keyframes blink { 0%, 91%, 100% { transform: scaleY(1); } 93.5%, 96% { transform: scaleY(.1); } }
+  @keyframes pulse { 0%, 100% { transform: scale(.8); opacity: .25; } 50% { transform: scale(1.25); opacity: .55; } }
+  @keyframes lampBlink { 0%, 60% { opacity: 1; } 60.1%, 100% { opacity: .35; } }
+  @keyframes swing { from { transform: rotate(-16deg); } to { transform: rotate(14deg); } }
+  @keyframes sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+  @keyframes twinkle { from { transform: scale(.55); opacity: .5; } to { transform: scale(1.1); opacity: 1; } }
+  @keyframes rise { 0% { transform: translateY(3px); opacity: 0; } 25% { opacity: 1; } 80% { opacity: .9; } 100% { transform: translateY(-7px); opacity: 0; } }
+  @keyframes drip { 0% { transform: translateY(-2px); opacity: 0; } 25% { opacity: .95; } 100% { transform: translateY(7px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .pet-svg * { animation: none !important; } }
+
+  .pet-bubble { position: absolute; left: 80px; bottom: calc(100% - 6px); transform: translate(0, 6px); background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 7px 10px 7px 12px; font-size: 12.5px; color: var(--text); box-shadow: 0 8px 20px rgba(16, 24, 40, .14); opacity: 0; visibility: hidden; transition: .18s; pointer-events: none; width: max-content; max-width: 250px; }
+  .pet-bubble.show { opacity: 1; visibility: visible; transform: translate(0, 0); pointer-events: auto; }
+  .pet-bubble::after { content: ""; position: absolute; left: var(--ax, 50%); bottom: -6px; width: 10px; height: 10px; background: #fff; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); transform: translateX(-50%) rotate(45deg); }
+  .pet-bubble .go { margin-left: 8px; color: var(--accent-text); font-weight: 600; cursor: pointer; background: none; border: 0; padding: 0; font-size: 12.5px; }
+  .pet-bubble .go:hover { text-decoration: underline; }
+  .drop-hint { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); background: var(--accent); color: #fff; font-size: 11.5px; padding: 4px 9px; border-radius: 7px; white-space: nowrap; opacity: 0; transition: .14s; }
+  .pet-wrap.is-drop-target .drop-hint { opacity: 1; }
+
+  /* ---------- 互动动画 / 随波漂流：每个变换各占一层，互不打架 ---------- */
+  .pet-svg .sink, .pet-svg .squash, .pet-svg .rock, .pet-svg .waves-back, .pet-svg .waves-front { transform-box: view-box; }
+  .pet-svg .sink { transition: transform .35s ease-in; }
+  .pet-svg .squash, .pet-svg .rock { transform-origin: 60px 100px; }
+  .pet-svg.is-dive .sink { transform: translateY(30px); }
+  .pet-wrap.is-dive { transition: opacity .18s ease .2s; }
+  .pet-svg.is-poke .squash { animation: poke .32s ease-out; }
+  .pet-svg.is-splash .squash { animation: plop .7s ease-out; }
+  .pet-svg.is-splash .body { animation: hop .7s ease-out; }
+  .pet-svg .rock { transition: transform .25s ease-out; }
+  .pet-svg.is-tilt-left .rock { transform: rotate(-7deg); }
+  .pet-svg.is-tilt-right .rock { transform: rotate(7deg); }
+  .pet-svg.sweep-left .rock { animation: sweepL .6s ease-out; }
+  .pet-svg.sweep-right .rock { animation: sweepR .6s ease-out; }
+  .pet-wrap.is-dragging .lift { transform: translateY(-6px); }
+  .pet-wrap.is-dragging .squash { transform: scale(.98, 1.05); }
+  .pet-svg .waves-back, .pet-svg .waves-front { transition: opacity .2s, transform .4s; }
+  .pet-wrap.is-dragging .waves-back, .pet-wrap.is-dragging .waves-front { opacity: 0; }
+  .pet-svg .mouth-yawn, .pet-svg .tongue-yawn { display: none; }
+  .pet-svg .mouth-yawn { fill: #FFFFFF; }
+  .pet-svg .tongue-yawn { fill: #FF7FA5; }
+  .pet-svg.is-yawn .eye-open, .pet-svg.is-yawn .eye-focus { display: none; }
+  .pet-svg.is-yawn .eye-sleep { display: block; }
+  .pet-svg.is-yawn .mouth-smile, .pet-svg.is-yawn .mouth-o, .pet-svg.is-yawn .mouth-flat { display: none; }
+  .pet-svg.is-yawn .mouth-yawn, .pet-svg.is-yawn .tongue-yawn { display: block; transform-box: fill-box; transform-origin: center; animation: yawnMouth 1.4s ease-in-out; }
+  .pet-svg .hearts { display: none; }
+  .pet-svg.is-petted .hearts { display: block; }
+  .pet-svg .hearts path { fill: #FF7FA5; opacity: 0; animation: heartUp 1.6s ease-out; }
+  .pet-svg .hearts g:nth-child(2) path { animation-delay: .25s; }
+  .pet-svg .hearts g:nth-child(3) path { animation-delay: .5s; }
+  .pet-svg.is-petted .eye-open, .pet-svg.is-petted .eye-focus, .pet-svg.is-petted .eye-sleep { display: none; }
+  .pet-svg.is-petted .eye-happy { display: block; }
+  .pet-svg.is-petted .mouth-smile, .pet-svg.is-petted .mouth-o, .pet-svg.is-petted .mouth-worry, .pet-svg.is-petted .mouth-flat { display: none; }
+  .pet-svg.is-petted .mouth-grin, .pet-svg.is-petted .tongue { display: block; }
+  .pet-svg.is-petted .rock { animation: wiggle 1.6s ease-in-out; }
+  .pet-wrap.is-dragging .mouth-smile, .pet-wrap.is-dragging .mouth-worry, .pet-wrap.is-dragging .mouth-grin, .pet-wrap.is-dragging .tongue { display: none; }   /* 拖动优先于摸头表情 */
+  .pet-wrap.is-dragging .mouth-o { display: block; }
+  .pet-wrap.is-buoy .rock { animation: buoyRock 3.8s ease-in-out infinite alternate; }
+  .pet-wrap.is-buoy .body { animation: buoyDrift 7.6s ease-in-out infinite alternate; }
+  .pet-wrap.is-buoy.state-calm .eye-open { display: none; }
+  .pet-wrap.is-buoy.state-calm .eye-focus { display: block; }
+  .pet-wrap.is-buoy .waves-back { transform: scaleY(1.6); transform-origin: 60px 96px; }
+  .pet-wrap.is-buoy .waves-front { transform: scaleY(1.6); transform-origin: 60px 101px; }
+  .pet-wrap.is-buoy .wave { animation-duration: 2.6s; }
+  .pet-wrap.is-buoy .w2 { animation-duration: 3.4s; }
+  .pet-svg .ripples, .pet-svg .beacon, .pet-svg .droplets { display: none; }
+  .pet-wrap.is-buoy .ripples, .pet-svg.is-splash .ripples, .pet-svg.is-splash .droplets { display: block; }
+  .pet-wrap.is-buoy:not(.state-empty) .beacon { display: block; }
+  .pet-svg .ripples ellipse { fill: none; stroke: var(--accent); stroke-width: 1.6; transform-box: fill-box; transform-origin: center; opacity: 0; animation: ripple 3.6s ease-out infinite; }
+  .pet-svg .ripples ellipse:nth-child(2) { animation-delay: 1.2s; }
+  .pet-svg .ripples ellipse:nth-child(3) { animation-delay: 2.4s; }
+  .pet-svg.is-splash .ripples ellipse { animation: ripple 1s ease-out 1; }
+  .pet-svg.is-splash .ripples ellipse:nth-child(2) { animation-delay: .15s; }
+  .pet-svg.is-splash .ripples ellipse:nth-child(3) { animation-delay: .3s; }
+  .pet-svg .beacon { fill: none; stroke: #FFFFFF; stroke-width: 2; transform-box: fill-box; transform-origin: center; opacity: 0; animation: beacon 4s linear infinite; }
+  .pet-svg .droplets circle { fill: var(--accent); fill-opacity: .55; opacity: 0; animation: droplet .6s ease-out 1; }
+  .pet-svg .droplets circle:nth-child(2) { animation-delay: .05s; }
+  .pet-svg .droplets circle:nth-child(3) { animation-delay: .1s; }
+  .pet-bubble:not(.quip) { border-left: 3px solid var(--danger); }
+  .pet-bubble.quip { border-left: 3px solid var(--accent); }
+  @keyframes poke { 0% { transform: scale(1, 1); } 30% { transform: scale(1.07, .92); } 65% { transform: scale(.96, 1.05); } 100% { transform: scale(1, 1); } }
+  @keyframes plop { 0% { transform: translateY(-5px) scale(1, 1.05); } 45% { transform: translateY(3px) scale(1.06, .94); } 100% { transform: none; } }
+  @keyframes hop { 0% { transform: translateY(4px); } 40% { transform: translateY(-9px); } 100% { transform: translateY(0); } }
+  @keyframes sweepL { 0% { transform: rotate(0); } 35% { transform: rotate(-6deg); } 70% { transform: rotate(2deg); } 100% { transform: rotate(0); } }
+  @keyframes sweepR { 0% { transform: rotate(0); } 35% { transform: rotate(6deg); } 70% { transform: rotate(-2deg); } 100% { transform: rotate(0); } }
+  @keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+  @keyframes yawnMouth { 0%, 100% { transform: scaleY(.25); } 40%, 70% { transform: scaleY(1); } }
+  @keyframes heartUp { 0% { transform: translate(0, 4px) scale(.5); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(3px, -16px); opacity: 0; } }
+  @keyframes buoyRock { from { transform: rotate(-4.5deg); } to { transform: rotate(4.5deg); } }
+  @keyframes buoyDrift { from { transform: translate(-4px, 0); } to { transform: translate(4px, 3px); } }
+  @keyframes ripple { 0% { transform: scale(.5); opacity: 0; } 20% { opacity: .5; } 100% { transform: scale(2); opacity: 0; } }
+  @keyframes beacon { 0% { transform: scale(.8); opacity: .8; stroke-width: 2.4; } 22% { transform: scale(3); opacity: 0; } 100% { transform: scale(3); opacity: 0; } }
+  @keyframes droplet { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: .9; } 45% { transform: translate(var(--dx, 0px), -9px); opacity: .9; } 100% { transform: translate(calc(var(--dx, 0px) * 1.6), 9px); opacity: 0; } }
+
+  /* 桌宠悬停胶囊：平时只有桌宠，鼠标移上去才在旁边浮出边条同款胶囊 */
+  .pet-capsule { position: absolute; z-index: 19; opacity: 0; visibility: hidden; transform: translate(var(--sx, 6px), 0); transition: .14s ease-out; pointer-events: none; }
+  .pet-capsule.show { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
+  .stage.not-topmost .pet-capsule { z-index: 4; }
+  .stage.is-fullscreen .pet-capsule, .stage.form-edge .pet-capsule { display: none !important; }
+
+  /* ---------- 右键菜单 / 提示条 ---------- */
+  .menu { position: absolute; min-width: 172px; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 4px; box-shadow: 0 10px 28px rgba(16, 24, 40, .18); z-index: 25; font-size: 12.5px; }
+  .menu[hidden] { display: none; }
+  .mi { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 7px; cursor: pointer; color: var(--text); position: relative; }
+  .mi:hover { background: var(--accent-soft); color: var(--accent-text); }
+  .mi .sub-arrow { margin-left: auto; color: var(--muted); font-size: 11px; padding-left: 16px; }
+  .menu .sep { height: 1px; background: var(--divider); margin: 4px 6px; }
+  .submenu { display: none; position: absolute; left: calc(100% - 4px); top: -5px; min-width: 132px; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 4px; box-shadow: 0 10px 28px rgba(16, 24, 40, .18); }
+  .menu.flip .submenu { left: auto; right: calc(100% - 4px); }
+  .mi.has-sub:hover .submenu { display: block; }
+  .toast { position: absolute; left: 50%; top: 14px; transform: translate(-50%, -6px); background: #101828; color: #fff; font-size: 12.5px; padding: 7px 12px; border-radius: 9px; opacity: 0; transition: .18s; z-index: 40; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .stage-bar { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .stage-bar kbd { font: inherit; font-size: 11.5px; background: #fff; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; color: var(--soft-text); }
+
+  /* ---------- 文档区 ---------- */
+  section.doc { margin-top: 36px; }
+  section.doc h2 { font-size: 17px; margin: 0 0 4px; }
+  section.doc .lead { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 12px; }
+  .gcard { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px 12px; }
+  .gpet { display: flex; justify-content: center; padding: 2px 0; }
+  .gcard h3 { font-size: 13.5px; margin: 0 0 8px; text-align: center; }
+  .gcard dl { margin: 0; font-size: 12px; display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; line-height: 1.5; }
+  .gcard dt { color: var(--muted); white-space: nowrap; }
+  .gcard dd { margin: 0; }
+  .tbl-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; min-width: 560px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--subtle); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { white-space: nowrap; font-weight: 600; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; background: var(--subtle); border: 1px solid var(--hairline); border-radius: 4px; padding: 0 4px; }
+  .settings { background: #fff; border: 1px solid var(--border); border-radius: 14px; max-width: 760px; padding: 2px 16px; }
+  .settings h3 { font-size: 13px; margin: 12px 0 0; }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--hairline); }
+  .set-row:last-child { border-bottom: 0; }
+  .set-row .t { font-size: 12.5px; }
+  .set-row .d { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .set-row.new .t::after { content: "新增"; font-size: 10px; color: var(--accent-text); background: var(--accent-soft); border-radius: 5px; padding: 1px 5px; margin-left: 6px; vertical-align: 1px; font-weight: 600; }
+  .fake-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .fake-seg button { border: 0; background: #fff; font: inherit; font-size: 12.5px; padding: 5px 14px; cursor: pointer; color: var(--soft-text); }
+  .fake-seg button + button { border-left: 1px solid var(--border); }
+  .fake-seg button.on { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+  .fake-select { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; height: 32px; padding: 0 10px 0 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 12.5px; background: #fff; min-width: 116px; }
+  .fake-select::after { content: "▾"; color: var(--muted); font-size: 11px; }
+  .set-row.pet-only, .set-row.edge-only { display: none; }
+  .settings.show-pet .set-row.pet-only, .settings.show-edge .set-row.edge-only { display: flex; }
+  .notes { font-size: 13px; padding-left: 18px; }
+  .notes li { margin: 4px 0; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+
+  @media (max-width: 900px) {
+    .lab { grid-template-columns: minmax(0, 1fr); }
+    .stage { height: 640px; }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 18px; padding: 12px 14px; }
+    .controls h2 { grid-column: 1 / -1; }
+    .group { grid-column: span 1; }
+  }
+  @media (max-width: 560px) {
+    .stage { height: 540px; }
+    .fake-win { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="page-head">
+  <div class="inner">
+    <div>
+      <h1>小浮标 · 桌宠驻留形态</h1>
+      <p class="sub">设计稿 · 2026-12-26 · 形态单选（边条 / 桌宠）· 平时是桌宠，悬停出信息 · 情绪由任务决定 · 偶尔冒一句段子（可关）</p>
+    </div>
+    <nav class="jump">
+      <a href="#states">五种状态</a>
+      <a href="#speech">什么时候开口</a>
+      <a href="#interactions">交互</a>
+      <a href="#anims">动画</a>
+      <a href="#quips">随机段子</a>
+      <a href="#settings">设置页</a>
+      <a href="#spec">尺寸与实现</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="lab" aria-label="交互演示">
+    <aside class="controls">
+      <h2>试一试</h2>
+      <div class="group">
+        <div class="group-title">数据情景（决定它的情绪）</div>
+        <div class="seg" id="scenarioSeg">
+          <button data-s="calm" class="on">清闲</button>
+          <button data-s="working">干活</button>
+          <button data-s="alert">告急</button>
+          <button data-s="empty">空闲</button>
+        </div>
+        <p class="hint">当前状态：<b id="stateName">清闲</b>。状态是任务数据的纯函数。</p>
+      </div>
+      <div class="group">
+        <div class="group-title">动作</div>
+        <button class="btn" id="btnComplete">✓ 完成一个任务（看它开心 2 秒）</button>
+        <button class="btn" id="btnClearFocus">× 取消盯住</button>
+      </div>
+      <div class="group">
+        <div class="group-title">显示</div>
+        <label class="switch-row"><span>始终置顶</span><span class="switch"><input type="checkbox" id="optTopmost" checked><i></i></span></label>
+        <label class="switch-row"><span>全屏应用在前台</span><span class="switch"><input type="checkbox" id="optFullscreen"><i></i></span></label>
+        <label class="switch-row"><span>主动提醒</span><span class="switch"><input type="checkbox" id="optRemind" checked><i></i></span></label>
+        <p class="hint">关掉「始终置顶」看它被窗口盖住，再点任务栏右下角的托盘图标把它叫到前面。</p>
+      </div>
+      <div class="group">
+        <div class="group-title">陪伴</div>
+        <label class="switch-row"><span>随机段子</span><span class="switch"><input type="checkbox" id="optQuips" checked><i></i></span></label>
+        <p class="hint" id="quipHint">每隔十几分钟冒一句，不讲重复的；告急时不讲。</p>
+        <button class="btn" id="btnQuip">现在来一条段子</button>
+        <button class="btn" id="btnIdle">演示：5 分钟没理它</button>
+        <p class="hint" id="idleHint">已安静 0:00，满 5 分钟它会像浮标一样随波漂。</p>
+        <p class="hint">演示里把 5 分钟和打哈欠的间隔都缩到了几秒。在它头上快速来回蹭是摸头；鼠标停住 3 秒它会歪头看你；快速划过它会被带歪；按住拖动是把它拎出水面，松手扑通落水。</p>
+      </div>
+      <div class="group">
+        <div class="group-title">驻留形态（单选）</div>
+        <div class="seg" id="formSeg">
+          <button data-form="edge">边条</button>
+          <button data-form="pet" class="on">桌宠</button>
+        </div>
+        <p class="hint">切换不用重启；两种形态不会同时存在。</p>
+      </div>
+      <div class="group">
+        <div class="group-title">从看板拖一张任务卡到它身上</div>
+        <div class="mini-cards" id="miniCards">
+          <div class="task-card" draggable="true" style="--c:#4C8DFF"><b>迁移脚本</b><span>进行中 · 60%</span></div>
+          <div class="task-card" draggable="true" style="--c:#8B5CF6"><b>新版首页</b><span>进行中 · 30%</span></div>
+          <div class="task-card" draggable="true" style="--c:#F59E0B"><b>周报</b><span>待办 · 重要</span></div>
+        </div>
+        <p class="hint">松手后它「盯住」这个任务，不改任务状态。</p>
+      </div>
+    </aside>
+
+    <div class="stage-col">
+      <div class="stage-sticky">
+      <div class="stage" id="stage">
+        <div class="dicon" style="left:18px;top:16px"><i style="--c:#5AA6FF"></i>此电脑</div>
+        <div class="dicon" style="left:18px;top:104px"><i style="--c:#9CC3F7"></i>工作</div>
+        <div class="dicon" style="left:18px;top:192px"><i style="--c:#D6DEEA"></i>回收站</div>
+        <div class="dicon" style="left:18px;top:280px"><i style="--c:#2A62E2"></i>小浮标</div>
+
+        <div class="fake-win" id="fakeWin">
+          <div class="fw-title"><i></i>季度数据.xlsx - Excel</div>
+          <div class="fw-grid">
+            <span class="h">月份</span><span class="h">目标</span><span class="h">完成</span><span class="h">差额</span>
+            <span>10 月</span><span>120</span><span>118</span><span>-2</span>
+            <span>11 月</span><span>130</span><span>141</span><span>+11</span>
+            <span>12 月</span><span>150</span><span>96</span><span>-54</span>
+            <span>合计</span><span>400</span><span>355</span><span>-45</span>
+          </div>
+        </div>
+
+        <div class="capsule edgebar" id="edgebar" aria-label="边条形态（贴右侧）"></div>
+
+        <div class="capsule pet-capsule" id="petInfo" role="group" aria-label="小浮标信息胶囊"></div>
+
+        <div class="pet-wrap" id="petWrap">
+          <div class="pet-bubble" id="petBubble"></div>
+          <div class="drop-hint">交给小浮标盯着</div>
+        </div>
+
+        <div class="menu" id="menu" hidden></div>
+        <div class="toast" id="toast"></div>
+
+        <div class="taskbar">
+          <span class="tb"></span><span class="tb on"></span><span class="tb"></span>
+          <span>19:24</span>
+          <span class="tray"><button class="tray-buoy" id="trayIcon" title="小浮标（托盘）"></button><span>19:24</span></span>
+        </div>
+        <div class="fullscreen-cover">全屏放映中 · 桌宠已自动避让</div>
+      </div>
+      <div class="stage-bar">
+        <span><kbd>鼠标悬停</kbd> 边条同款胶囊</span>
+        <span><kbd>左键单击</kbd> 打开主界面</span>
+        <span><kbd>按住拖动</kbd> 搬家</span>
+        <span><kbd>右键</kbd> 菜单</span>
+        <span><kbd>拖任务卡到身上</kbd> 盯住</span>
+        <span><kbd>Esc</kbd> 收起</span>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc" id="states">
+    <h2>五种状态</h2>
+    <p class="lead">优先级：开心 &gt; 告急 &gt; 干活 &gt; 清闲 &gt; 空闲。只有「开心」是瞬时状态（2 秒），其余都由任务数据算出来。</p>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <section class="doc" id="speech">
+    <h2>它什么时候开口</h2>
+    <p class="lead">不出声，只有气泡。一共三种情况，都是一句话，说完就收。</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>情况</th><th>说什么</th><th>样式与停留</th></tr></thead>
+        <tbody>
+          <tr><td>刚出现逾期或紧急任务</td><td>「周报」已经逾期 2 天了 ／「上线检查清单」是紧急任务；带「去看」，打开这个任务的详情</td><td>红条，6 秒；同一任务只提醒一次</td></tr>
+          <tr><td>每隔十几分钟</td><td>一句随机段子，按时段和状态挑，不重复</td><td>蓝条，8 秒；可以关</td></tr>
+          <tr><td>被摸头</td><td>嘿嘿。／好舒服。／再摸一会儿。</td><td>蓝条，3 秒；段子关掉时只做动作</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc" id="interactions">
+    <h2>交互</h2>
+    <p class="lead">数据、插件、胶囊全部复用边条的；桌宠只换「身体」，不换「脑子」。单击直接进主界面，所以没有紧凑面板。</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>操作</th><th>结果</th></tr></thead>
+        <tbody>
+          <tr><td>鼠标悬停</td><td>抬头 2.5px，眼睛看指针；旁边浮出<b>边条同款胶囊</b>：应用图标 → 任务 / 未完成 / 逾期 / 紧急 → 泳道小方块 → 插件 → 加号。和边条折叠态是同一个组件，点击行为也相同</td></tr>
+          <tr><td>鼠标移开</td><td>0.24 秒后胶囊收起，桌面回到只有一只桌宠</td></tr>
+          <tr><td>在头上来回蹭几下</td><td>摸头：眯眼笑、冒三颗小爱心、轻轻晃，说一句「嘿嘿」之类的话；段子关掉时只做动作不出声</td></tr>
+          <tr><td>鼠标停着不动超过 3 秒</td><td>歪头看你，鼠标一动就回正</td></tr>
+          <tr><td>鼠标快速划过身体</td><td>被带得往划过的方向歪 6°，再晃回来</td></tr>
+          <tr><td>左键单击</td><td>先被戳得压扁一下（0.3 秒），然后直接打开主界面，和点边条上的应用图标是同一个动作</td></tr>
+          <tr><td>按住拖动超过 12px</td><td>胶囊立即收起；被拎出水面：身体略拉长、嘴变 o、脚下那片水淡出。松手扑通落水：溅三滴水、两圈涟漪，位置被记住</td></tr>
+          <tr><td>5 分钟没碰它</td><td>像真浮标一样随波漂流（见动画清单）；碰它一下或任务有变化就恢复</td></tr>
+          <tr><td>每隔十几分钟</td><td>冒一句随机段子，8 秒收起；可以在设置里关，告急时不讲</td></tr>
+          <tr><td>右键</td><td>统一菜单：添加任务 / 打开完整看板 / 新建便签 / 插件 / 切换为边条 / 设置 / 退出小浮标</td></tr>
+          <tr><td>把任务卡拖到它身上</td><td>放大 5% + 蓝描边 +「交给小浮标盯着」；松手后胶囊里多一块「盯住」小方块，点它打开这个任务的详情；任务状态不变</td></tr>
+          <tr><td>任何地方完成了任务</td><td>开心 2 秒</td></tr>
+          <tr><td>点别处 / Esc</td><td>收起右键菜单</td></tr>
+          <tr><td>全屏应用到前台</td><td>潜入水下：往下沉、淡出，留一圈涟漪；退出全屏后浮出水面、甩两滴水，位置不变</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc" id="anims">
+    <h2>互动动画清单</h2>
+    <p class="lead">幅度都很小、没有音效。每个变换各占一层（下沉 / 抬头 / 压扁 / 摇摆 / 状态），所以可以叠加：比如一边随波漂一边打哈欠。</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>触发</th><th>动画</th><th>幅度与时长</th></tr></thead>
+        <tbody>
+          <tr><td>鼠标悬停</td><td>抬头，眼睛跟着指针看</td><td>2.5px，0.18 秒</td></tr>
+          <tr><td>鼠标停住超过 3 秒</td><td>歪头看你，朝鼠标那一侧歪；鼠标一动就回正</td><td>7°，0.25 秒</td></tr>
+          <tr><td>鼠标快速划过身体</td><td>被带得往划过的方向歪一下，再晃回来；1.2 秒内不重复</td><td>6°，0.6 秒</td></tr>
+          <tr><td>在头上来回蹭</td><td>摸头：笑眼、张嘴笑、冒三颗小爱心、左右轻晃；之后 6 秒冷却</td><td>4°，1.6 秒</td></tr>
+          <tr><td>左键单击</td><td>被戳：压扁再弹起，然后才打开面板</td><td>横向 +7% / 纵向 −8%，0.32 秒</td></tr>
+          <tr><td>按住拖动</td><td>被拎出水面：抬高、略拉长、嘴变 o，脚下那片水淡出</td><td>6px，拖动期间</td></tr>
+          <tr><td>松手</td><td>扑通落水：先沉后浮，三滴水花、两圈涟漪</td><td>0.7 秒</td></tr>
+          <tr><td>任务卡落在身上</td><td>放大 5% + 蓝描边 +「交给小浮标盯着」；接住后开心 1.5 秒（跳一下、星星、双手上举）</td><td>1.5 秒</td></tr>
+          <tr><td>在面板里完成任务</td><td>开心：跳两下、星星、张嘴笑、双手上举、灯变黄</td><td>2 秒</td></tr>
+          <tr><td>全屏应用到前台</td><td>潜入水下：往下沉、淡出，留一圈涟漪</td><td>30px，0.35 秒</td></tr>
+          <tr><td>退出全屏</td><td>浮出水面：从水下升起、跳一下、甩两滴水</td><td>0.7 秒</td></tr>
+          <tr><td>被叫到前面</td><td>跳出水面：跳一下、水花、涟漪</td><td>0.7 秒</td></tr>
+          <tr><td>5 分钟没碰它（清闲 / 空闲）</td><td><b>随波漂流</b>：像真浮标一样左右摇、缓缓漂、上下起伏；水波变大变快，一圈圈涟漪，信号灯每 4 秒扫出一圈光；眼睛半眯</td><td>摇 ±4.5° 3.8 秒；漂 ±4px 7.6 秒；水波 ×1.6；涟漪 3.6 秒一圈</td></tr>
+          <tr><td>随波漂流中每隔 1–2 分钟</td><td>打哈欠：闭眼、张大嘴，再继续漂</td><td>1.4 秒</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc" id="quips">
+    <h2>随机段子</h2>
+    <p class="lead">它偶尔自言自语一句。默认开，可以在设置里关；提醒气泡左边是红条，段子左边是蓝条，一眼分得清急不急。</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>规则</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>频率</td><td>每 10–20 分钟随机一条</td></tr>
+          <tr><td>不重复</td><td>当前时段的段子洗成一袋，抽完才重装，一袋里不重复</td></tr>
+          <tr><td>看情况说</td><td>按当前时段（上午 / 午后 / 下午 / 晚上 / 深夜）和状态（没有未完成时）挑段子</td></tr>
+          <tr><td>什么时候不说</td><td>告急时不讲；面板开着、鼠标在它身上、拖动中、全屏应用在前台、提醒气泡还在时不讲，过一分钟再看</td></tr>
+          <tr><td>停留</td><td>8 秒自动收起；没有音效</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tbl-wrap" style="margin-top:12px">
+      <table>
+        <thead><tr><th>时段</th><th>示例</th></tr></thead>
+        <tbody>
+          <tr><td>随时</td><td>别看了，任务不会自己完成。／ 我帮你盯着，去喝口水吧。／ 进度条和你，总得有一个动吧？／ 别忘了保存，我见过太多悲剧。</td></tr>
+          <tr><td>上午</td><td>早上好，今天的浪挺平静的。／ 趁脑子清醒，先把硬骨头啃了。</td></tr>
+          <tr><td>午后</td><td>午饭后犯困是正常的，眯十分钟也行。</td></tr>
+          <tr><td>下午</td><td>下午三点，起来伸个懒腰。／ 眼睛离屏幕远一点，我不骗你。</td></tr>
+          <tr><td>晚上</td><td>还没下班？我陪着你。／ 再干一件就收工，说好了。</td></tr>
+          <tr><td>深夜</td><td>这么晚还不睡，明天我会装作没看见。</td></tr>
+          <tr><td>没有未完成</td><td>都清空了，今天可以躺平了。</td></tr>
+          <tr><td>被摸头</td><td>嘿嘿。／ 好舒服。／ 再摸一会儿。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc" id="settings">
+    <h2>设置页改动</h2>
+    <p class="lead">「通用」里在「边条位置」上方新增一行「驻留形态」，下面的行随形态切换。点下面的切换看效果。</p>
+    <div class="settings show-edge" id="settingsCard">
+      <h3>通用</h3>
+      <div class="set-row">
+        <div><div class="t">开机自启动</div><div class="d">登录 Windows 后自动运行</div></div>
+        <label class="switch"><input type="checkbox" checked><i></i></label>
+      </div>
+      <div class="set-row new">
+        <div><div class="t">驻留形态</div><div class="d">同一时间只保留一个，切换不用重启</div></div>
+        <span class="fake-seg" id="settingsForm"><button data-form="edge" class="on">边条</button><button data-form="pet">桌宠</button></span>
+      </div>
+      <div class="set-row edge-only">
+        <div><div class="t">边条位置</div><div class="d">拖到屏幕边缘自动吸附，拖到中间自由悬浮，位置会被记住</div></div>
+        <span class="fake-select">贴右侧</span>
+      </div>
+      <div class="set-row pet-only">
+        <div><div class="t">桌宠位置</div><div class="d">按住桌宠拖到任意位置，位置会被记住</div></div>
+      </div>
+      <div class="set-row pet-only">
+        <div><div class="t">显示层级</div><div class="d">全屏应用在前台时自动避让</div></div>
+        <span class="fake-select">始终置顶</span>
+      </div>
+      <div class="set-row pet-only">
+        <div><div class="t">主动提醒</div><div class="d">出现逾期或紧急任务时说一次，不重复</div></div>
+        <label class="switch"><input type="checkbox" checked><i></i></label>
+      </div>
+      <div class="set-row pet-only">
+        <div><div class="t">随机段子</div><div class="d">每隔十几分钟冒一句，不讲重复的；告急时不讲</div></div>
+        <label class="switch"><input type="checkbox" checked><i></i></label>
+      </div>
+      <div class="set-row">
+        <div><div class="t">全局快捷键</div><div class="d">在任意窗口按下即可打开主界面</div></div>
+        <span class="fake-select">Ctrl + Alt + B</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc" id="spec">
+    <h2>尺寸与实现备注</h2>
+    <p class="lead">数值均为 100% DPI 下的逻辑像素；WPF 按同尺寸、同状态移植。</p>
+    <div class="cols">
+      <ul class="notes">
+        <li><b>窗口</b> 160×150，角色 120×120。平时只有角色和水线，不挂数字、不挂角标；只有不透明像素响应鼠标，透明处点击穿透。</li>
+        <li><b>身体</b> 84×82，圆角 31（接近圆），渐变 <code>#5AA6FF → #3B84F5 → #2A62E2</code> 与 LOGO 相同，左上一道高光。</li>
+        <li><b>脸</b> 大眼睛 14.4×17.2（深藏青 + 两点白高光），眼距 32；粉色腮红；ω 小嘴。眼睛会跟着鼠标看。</li>
+        <li><b>救生圈</b> 系在腰上：椭圆环 80×26，线宽 8，正面两处缺口，下沿浸在水里。</li>
+        <li><b>信号灯</b> 头顶天线 (60,10.5) 半径 5.2；告急闪红，干活蓝色呼吸，空闲熄灭，开心变黄。</li>
+        <li><b>手</b> 17×20 的圆头短手，搭在救生圈两侧；开心时双手上举，干活时右手举锤。</li>
+        <li><b>水线</b> 两层，周期 30px、振幅 4px，分别 4s / 5.2s 漂移；桌宠走到哪水跟到哪。</li>
+        <li><b>悬停胶囊</b> 直接用边条折叠态的胶囊（宽 58、圆角 17）：应用图标 → 任务 / 未完成 / 逾期 / 紧急 → 泳道小方块 → 插件 → 加号。默认在桌宠左侧 8px，垂直以脸部为中线并夹在工作区内；左侧放不下翻到右侧；移开 240ms 收起。图钉不搬过来，桌宠的胶囊只在悬停时出现。</li>
+      </ul>
+      <ul class="notes">
+        <li>动画幅度：上下浮动不超过 3px，颤动不超过 1px；窗口隐藏时停掉定时器，静止时不占 CPU。</li>
+        <li>设置键：<code>bar.form</code>、<code>bar.pet.left/top</code>、<code>bar.pet.topmost</code>、<code>bar.pet.remind</code>、<code>bar.pet.focus</code>。不改数据库。</li>
+        <li>抽一个驻留体接口，边条窗口照旧实现它；桌宠窗口是另一个实现，控制器按形态二选一。</li>
+        <li>胶囊只有一个：边条形态贴边显示它，桌宠形态悬停时在桌宠旁边显示它。数字走同一个 <code>SetState</code>，按钮走同一组事件，不会走样。</li>
+        <li><b>没有紧凑面板</b>：悬停胶囊就是边条折叠态，单击直接进主界面，加号直接开新建任务窗口。</li>
+        <li>老用户升级后仍是边条，设置与行为不变。</li>
+        <li><b>随波漂流</b> 只在清闲、空闲两种状态下，5 分钟没互动才进入；干活、告急时它忙着，不漂。</li>
+        <li><b>随机段子</b> 设置键 <code>bar.pet.quips</code>，默认开。</li>
+        <li>完整规格见 <code>docs/pet-form-prompt.md</code>。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 角色矢量图（Q 版；每个实例一份独立 defs） ---------- */
+  function star(cx, cy, r) {
+    var k = r * 0.26;
+    return 'M' + cx + ' ' + (cy - r) + ' L' + (cx + k) + ' ' + (cy - k) + ' L' + (cx + r) + ' ' + cy + ' L' + (cx + k) + ' ' + (cy + k) +
+      ' L' + cx + ' ' + (cy + r) + ' L' + (cx - k) + ' ' + (cy + k) + ' L' + (cx - r) + ' ' + cy + ' L' + (cx - k) + ' ' + (cy - k) + ' Z';
+  }
+  // 大眼睛：深藏青底 + 左上一点大高光 + 右下一点小高光
+  function eyeOpen(p, cx, cy) {
+    return '<g class="eye"><ellipse cx="' + cx + '" cy="' + cy + '" rx="7.2" ry="8.6" fill="url(#' + p + '-eye)"/>' +
+      '<circle cx="' + (cx - 2.9) + '" cy="' + (cy - 3.6) + '" r="3.1" fill="#FFFFFF"/>' +
+      '<circle cx="' + (cx + 2.9) + '" cy="' + (cy + 3.8) + '" r="1.5" fill="#FFFFFF" opacity=".9"/></g>';
+  }
+  function petSvg(p, cls) {
+    return '<svg class="pet-svg ' + (cls || '') + '" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="小浮标">' +
+      '<defs>' +
+      '<linearGradient id="' + p + '-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5AA6FF"/><stop offset="0.52" stop-color="#3B84F5"/><stop offset="1" stop-color="#2A62E2"/></linearGradient>' +
+      '<linearGradient id="' + p + '-eye" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D2A6B"/><stop offset="1" stop-color="#2450B8"/></linearGradient>' +
+      '<radialGradient id="' + p + '-glow" cx="0.3" cy="0.1" r="0.85"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.24"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.04"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>' +
+      '<filter id="' + p + '-sh" x="-30%" y="-30%" width="160%" height="175%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#123C9C" flood-opacity="0.3"/></filter>' +
+      '<linearGradient id="' + p + '-wg" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="114" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="0.16" stop-color="#FFFFFF"/><stop offset="0.84" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>' +
+      '<mask id="' + p + '-wm" maskUnits="userSpaceOnUse" x="-60" y="0" width="240" height="120"><rect x="-60" y="0" width="240" height="120" fill="url(#' + p + '-wg)"/></mask>' +
+      '</defs>' +
+      '<g class="waves-back" mask="url(#' + p + '-wm)"><path class="wave w1" d="M-30 96 Q-15 88 0 96 T30 96 T60 96 T90 96 T120 96 T150 96 L150 114 L-30 114 Z"/></g>' +
+      '<g class="sink"><g class="lift"><g class="squash"><g class="rock"><g class="body">' +
+      '<g class="antenna"><path class="antenna-stem" d="M60 27 L60 12.5"/><circle class="lamp-halo" cx="60" cy="10.5" r="10"/><circle class="lamp-dot" cx="60" cy="10.5" r="5.2"/></g>' +
+      '<circle class="beacon" cx="60" cy="10.5" r="5.5"/>' +
+      '<rect class="tile" x="18" y="24" width="84" height="82" rx="31" fill="url(#' + p + '-bg)"/>' +
+      '<rect x="18" y="24" width="84" height="82" rx="31" fill="url(#' + p + '-glow)"/>' +
+      '<ellipse class="gloss" cx="42" cy="36.5" rx="15" ry="5.5" transform="rotate(-20 42 36.5)"/>' +
+      '<rect x="19.5" y="25.5" width="81" height="79" rx="29.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1.5"/>' +
+      '<g filter="url(#' + p + '-sh)"><g class="belt"><path d="M100 81 A40 13 0 0 1 93.92 87.89"/><path d="M81.2 92.02 A40 13 0 0 1 38.8 92.02"/><path d="M26.08 87.89 A40 13 0 0 1 20 81"/></g></g>' +
+      '<rect class="arm arm-l" x="5" y="72" width="17" height="20" rx="8.5"/>' +
+      '<rect class="arm arm-r" x="98" y="72" width="17" height="20" rx="8.5"/>' +
+      '<rect class="arm-up arm-l-up" x="5" y="46" width="17" height="20" rx="8.5"/>' +
+      '<rect class="arm-up arm-r-up" x="98" y="46" width="17" height="20" rx="8.5"/>' +
+      '<g class="hammer"><rect class="hammer-handle" x="104.6" y="30" width="3.8" height="16" rx="1.9"/><rect class="hammer-head" x="97.5" y="23.5" width="17" height="9" rx="3.4"/></g>' +
+      '<g class="zzz"><text x="100" y="34" font-size="7.5">z</text><text x="106.5" y="24" font-size="9.5">z</text><text x="113.5" y="13.5" font-size="11.5">z</text></g>' +
+      '<g class="face">' +
+      '<g class="brows brows-worry"><path d="M36.8 48.8 Q43.2 48.2 49.8 44.8"/><path d="M70.2 44.8 Q76.8 48.2 83.2 48.8"/></g>' +
+      '<g class="brows brows-focus"><path d="M36.8 45.4 Q43.2 46 49.8 48.8"/><path d="M70.2 48.8 Q76.8 46 83.2 45.4"/></g>' +
+      '<g class="eye-shift">' +
+        '<g class="eye-open">' + eyeOpen(p, 44, 59.5) + eyeOpen(p, 76, 59.5) + '</g>' +
+        '<g class="eye-focus"><ellipse cx="44" cy="61" rx="7.2" ry="4" fill="url(#' + p + '-eye)"/><ellipse cx="76" cy="61" rx="7.2" ry="4" fill="url(#' + p + '-eye)"/><circle cx="41.4" cy="59" r="2.3" fill="#FFFFFF"/><circle cx="73.4" cy="59" r="2.3" fill="#FFFFFF"/></g>' +
+        '<g class="eye-happy"><path d="M37.4 61.5 Q44 51.8 50.6 61.5"/><path d="M69.4 61.5 Q76 51.8 82.6 61.5"/></g>' +
+        '<g class="eye-sleep"><path d="M37.6 58.6 Q44 63.8 50.4 58.6"/><path d="M69.6 58.6 Q76 63.8 82.4 58.6"/></g>' +
+      '</g>' +
+      '<ellipse class="cheek" cx="28.5" cy="71" rx="6.6" ry="3.9"/><ellipse class="cheek" cx="91.5" cy="71" rx="6.6" ry="3.9"/>' +
+      '<path class="mouth mouth-smile" d="M53.6 70.4 Q56.8 74.4 60 70.4 Q63.2 74.4 66.4 70.4"/>' +
+      '<ellipse class="mouth mouth-o" cx="60" cy="72" rx="2.6" ry="3"/>' +
+      '<path class="mouth mouth-worry" d="M53 72.4 Q56.5 69.6 60 72.4 Q63.5 75.2 67 72.4"/>' +
+      '<path class="mouth mouth-grin" d="M52 67.6 Q60 79.6 68 67.6 Z"/><path class="tongue" d="M56.2 72.4 Q60 76.8 63.8 72.4 Z"/>' +
+      '<path class="mouth mouth-flat" d="M56.8 71.4 L63.2 71.4"/>' +
+      '<ellipse class="mouth-yawn" cx="60" cy="73" rx="4.6" ry="5.4"/><ellipse class="tongue-yawn" cx="60" cy="75.6" rx="2.6" ry="1.8"/>' +
+      '</g>' +
+      '<g class="sweat"><path d="M101 36 q3.6 4.8 0 7.6 q-3.6 -2.8 0 -7.6Z"/></g>' +
+      '<g class="sparkles"><path d="' + star(12, 30, 5) + '"/><path d="' + star(108, 22, 4) + '"/><path d="' + star(25, 11, 3.4) + '"/><path d="' + star(113, 66, 3) + '"/></g>' +
+      '<g class="hearts"><g transform="translate(88,22)"><path d="M0 1.6 C0 -0.2 -2.8 -0.6 -2.8 1.6 C-2.8 3.2 -1 4 0 5.4 C1 4 2.8 3.2 2.8 1.6 C2.8 -0.6 0 -0.2 0 1.6 Z"/></g><g transform="translate(98,34)"><path d="M0 1.6 C0 -0.2 -2.8 -0.6 -2.8 1.6 C-2.8 3.2 -1 4 0 5.4 C1 4 2.8 3.2 2.8 1.6 C2.8 -0.6 0 -0.2 0 1.6 Z"/></g><g transform="translate(79,10)"><path d="M0 1.6 C0 -0.2 -2.8 -0.6 -2.8 1.6 C-2.8 3.2 -1 4 0 5.4 C1 4 2.8 3.2 2.8 1.6 C2.8 -0.6 0 -0.2 0 1.6 Z"/></g></g>' +
+      '</g></g></g></g></g>' +
+      '<g class="waves-front" mask="url(#' + p + '-wm)"><path class="wave w2" d="M-30 101 Q-15 93 0 101 T30 101 T60 101 T90 101 T120 101 T150 101 L150 114 L-30 114 Z"/></g>' +
+      '<g class="droplets"><circle cx="48" cy="101" r="2" style="--dx:-9px"/><circle cx="60" cy="99" r="2.2" style="--dx:2px"/><circle cx="72" cy="101" r="2" style="--dx:9px"/></g>' +
+      '<g class="ripples"><ellipse cx="60" cy="103" rx="24" ry="5"/><ellipse cx="60" cy="103" rx="24" ry="5"/><ellipse cx="60" cy="103" rx="24" ry="5"/></g>' +
+      '</svg>';
+  }
+
+  /* ---------- 数据情景 ---------- */
+  var NAMES = { calm: '清闲', working: '干活', alert: '告急', empty: '空闲', happy: '开心' };
+  var seq = 0;
+  function tid(t) { seq++; return t + '#' + seq; }
+  function item(o) { return { id: tid(o.t), t: o.t, due: o.due || '', meta: o.meta || '', p: o.p, kind: o.kind || '', over: /逾期/.test(o.due || '') }; }
+  var TEMPLATE = {
+    calm: function () { return { open: 5, alerts: [], doing: [], today: [item({ t: '回复客户', due: '今天 18:00', meta: '普通 · 陈某' }), item({ t: '整理会议纪要', due: '明天', meta: '普通 · 明天到期' })] }; },
+    working: function () { return { open: 5, alerts: [], doing: [item({ t: '迁移脚本', p: 60, meta: '重要 · 陈某' }), item({ t: '新版首页', p: 30, meta: '普通 · 陈某' })], today: [item({ t: '回复客户', due: '今天 18:00', meta: '普通 · 陈某' })] }; },
+    alert: function () { return { open: 7, alerts: [item({ t: '周报', due: '逾期 2 天', meta: '重要 · 已逾期', kind: '「周报」已经逾期 2 天了' }), item({ t: '上线检查清单', due: '紧急', meta: '紧急 · 今天 20:00', kind: '「上线检查清单」是紧急任务' })], doing: [item({ t: '迁移脚本', p: 60, meta: '重要 · 陈某' })], today: [item({ t: '回复客户', due: '今天 18:00', meta: '普通 · 陈某' }), item({ t: '发版', due: '今天 20:00', meta: '重要 · 陈某' })] }; },
+    empty: function () { return { open: 0, alerts: [], doing: [], today: [] }; }
+  };
+  var TASK_COLORS = { '迁移脚本': '#4C8DFF', '新版首页': '#8B5CF6', '周报': '#F59E0B' };
+
+  var state = {
+    form: 'pet', scenario: 'calm', data: TEMPLATE.calm(),
+    happyUntil: 0, happyTimer: 0,
+    focus: null,                 // { t, p, c }
+    remind: true, topmost: true, fullscreen: false, surfaced: false,
+    pet: { x: null, y: null },
+    // 陪伴：互动计时、随波漂流、随机段子、指针动作识别
+    lastTouch: Date.now(), buoy: false, nextYawnAt: 0, quips: true, nextQuipAt: 0,
+    mouseX: 0, stillSince: 0, moveX: 0, moveAt: 0, sweepCool: 0, rubDir: 0, rubTimes: [], rubCool: 0
+  };
+
+  /* ---------- DOM ---------- */
+  function $(id) { return document.getElementById(id); }
+  var stage = $('stage'), petWrap = $('petWrap'), petInfo = $('petInfo'), bubble = $('petBubble'),
+      menu = $('menu'), toastEl = $('toast'), stateNameEl = $('stateName'), settingsCard = $('settingsCard');
+  petInfo.innerHTML = capsuleHtml('pi');       // 桌宠悬停胶囊
+  $('edgebar').innerHTML = capsuleHtml('eb');  // 边条形态示意：同一个组件
+  var piMetrics = $('piMetrics'), piOverdueBox = $('piOverdueBox'), piUrgentBox = $('piUrgentBox');
+  petWrap.insertAdjacentHTML('beforeend', petSvg('live'));
+  var liveSvg = petWrap.querySelector('.pet-svg');
+  var eyeShift = liveSvg.querySelector('.eye-shift');
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function tick(ms) { return new Promise(function (r) { setTimeout(r, ms || 25); }); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function shown(el) { return !el.hidden && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden' && parseFloat(getComputedStyle(el).opacity) > 0.01; }
+
+  /* ---------- 状态推导 ---------- */
+  function derive() {
+    if (Date.now() < state.happyUntil) return 'happy';
+    var d = state.data;
+    if (d.alerts.length) return 'alert';
+    if (d.doing.length) return 'working';
+    if (d.open > 0) return 'calm';
+    return 'empty';
+  }
+  /* ---------- 渲染 ---------- */
+  function render() {
+    var s = derive();
+    var dropTarget = petWrap.classList.contains('is-drop-target'), diving = petWrap.classList.contains('is-dive');
+    petWrap.setAttribute('class', 'pet-wrap state-' + s + (state.hover ? ' is-hover' : '') + (state.buoy ? ' is-buoy' : '') +
+      (state.dragging ? ' is-dragging' : '') + (state.surfaced ? ' surfaced' : '') + (dropTarget ? ' is-drop-target' : '') + (diving ? ' is-dive' : ''));
+    stateNameEl.textContent = NAMES[s];
+    renderCapsule('pi', true); renderCapsule('eb', false);
+    syncSeg();
+  }
+  /* ---------- 位置 ---------- */
+  function defaultPos() { return { x: stage.clientWidth - 36 - 160, y: stage.clientHeight - 40 - 48 - 150 }; }
+  function applyPetPos() {
+    if (state.pet.x === null) { var p = defaultPos(); state.pet.x = p.x; state.pet.y = p.y; }
+    state.pet.x = clamp(state.pet.x, -16, stage.clientWidth - 144);
+    state.pet.y = clamp(state.pet.y, 0, stage.clientHeight - 40 - 150);
+    petWrap.style.left = state.pet.x + 'px';
+    petWrap.style.top = state.pet.y + 'px';
+  }
+  function petCenter() { return { x: state.pet.x + 80, top: state.pet.y + 14, bottom: state.pet.y + 150 }; }
+  function positionBubble() {
+    var W = stage.clientWidth, pad = 8, c = petCenter();
+    var left = clamp(c.x - bubble.offsetWidth / 2, pad, W - bubble.offsetWidth - pad) - state.pet.x;
+    bubble.style.left = left + 'px';
+    bubble.style.setProperty('--ax', clamp(c.x - state.pet.x - left, 16, bubble.offsetWidth - 16) + 'px');
+  }
+
+
+  /* ---------- 边条胶囊：与 EdgeBarWindow 折叠态同结构；边条形态和桌宠悬停共用 ---------- */
+  var STAGES = [{ n: '进行中', k: 'doing', c: '#2F6FEB', s: 'rgba(47, 111, 235, .12)' }, { n: '待验收', fixed: 1, c: '#8B5CF6', s: 'rgba(139, 92, 246, .12)' }];
+  function counts() {
+    var d = state.data, over = d.alerts.filter(function (a) { return a.over; }).length;
+    return { total: d.open + 2, open: d.open, over: over, urgent: d.alerts.length - over };
+  }
+  // 应用图标（示意：圆角方块 + 白色缺口圆环 + 水波）
+  function logoSvg(p) {
+    return '<svg viewBox="0 0 28 28" aria-hidden="true"><defs><linearGradient id="' + p + '-lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5AA6FF"/><stop offset="0.52" stop-color="#3B84F5"/><stop offset="1" stop-color="#2A62E2"/></linearGradient>' +
+      '<clipPath id="' + p + '-lc"><rect width="28" height="28" rx="7.5"/></clipPath></defs>' +
+      '<g clip="url(#' + p + '-lc)"><rect width="28" height="28" fill="url(#' + p + '-lg)"/>' +
+      '<circle cx="14" cy="12.5" r="6.78" fill="none" stroke="#FFFFFF" stroke-width="2.19" stroke-dasharray="8.99 1.66" transform="rotate(-38 14 12.5)"/>' +
+      '<path d="M0 21.6 Q4.7 18.8 9.3 21.6 T18.7 21.6 T28 21.6 L28 28 L0 28 Z" fill="#FFFFFF" fill-opacity=".95"/></g></svg>';
+  }
+  function capsuleHtml(p) {
+    return '<div class="cap"><div class="cap-in">' +
+      '<button class="cap-btn cap-brand" id="' + p + 'Brand" title="打开主界面">' + logoSvg(p) + '</button>' +
+      '<div class="cap-metrics" id="' + p + 'Metrics">' +
+        '<button class="cap-btn cap-metric" title="打开看板 · 查看全部任务"><small>任务</small><b id="' + p + 'Total">0</b></button>' +
+        '<i class="cap-div"></i>' +
+        '<button class="cap-btn cap-metric accent" title="打开看板 · 只看未完成"><small>未完成</small><b id="' + p + 'Open">0</b></button>' +
+        '<span class="cap-group" id="' + p + 'OverdueBox" hidden><i class="cap-div"></i><button class="cap-btn cap-metric overdue" title="打开看板 · 只看逾期任务"><small>逾期</small><b id="' + p + 'Overdue">0</b></button></span>' +
+        '<span class="cap-group" id="' + p + 'UrgentBox" hidden><i class="cap-div"></i><button class="cap-btn cap-metric urgent" title="打开看板 · 只看紧急任务"><small>紧急</small><b id="' + p + 'Urgent">0</b></button></span>' +
+      '</div>' +
+      '<div class="cap-stages" id="' + p + 'Stages"></div>' +
+      '<i class="cap-sep"></i>' +
+      '<button class="cap-btn cap-plugin" id="' + p + 'Plugin" title="插件"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg></button>' +
+      '<button class="cap-btn cap-add" id="' + p + 'Add" title="新建任务"><svg viewBox="0 0 10 10" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 1.2 V8.8 M1.2 5 H8.8"/></svg></button>' +
+    '</div></div>';
+  }
+  // withFocus：桌宠的胶囊在泳道后面多一块「盯住」小方块（同款样式）
+  function renderCapsule(p, withFocus) {
+    var c = counts(), hasOpen = state.data.open > 0;
+    $(p + 'Total').textContent = c.total; $(p + 'Open').textContent = c.open;
+    $(p + 'Overdue').textContent = c.over; $(p + 'Urgent').textContent = c.urgent;
+    $(p + 'OverdueBox').hidden = !c.over; $(p + 'UrgentBox').hidden = !c.urgent;
+    var h = STAGES.map(function (g) {
+      var n = g.k ? state.data[g.k].length : (hasOpen ? g.fixed : 0);
+      return n ? '<button class="cap-btn cap-tile" style="--c:' + g.c + ';--s:' + g.s + '" title="打开看板 · 只看「' + g.n + '」"><i></i><small>' + g.n + '</small><b>' + n + '</b></button>' : '';
+    }).join('');
+    if (withFocus && state.focus) {
+      h += '<button class="cap-btn cap-tile" id="piFocus" style="--c:' + state.focus.c + '" title="盯住：' + esc(state.focus.t) + ' · ' + state.focus.p + '%（点开在面板里调整进度）"><i></i><small>盯住</small><b>' + state.focus.p + '%</b></button>';
+    }
+    var el = $(p + 'Stages');
+    el.innerHTML = h; el.hidden = !h;
+    if (p === 'pi' && petInfo.classList.contains('show')) positionInfo();
+  }
+  function positionInfo() {
+    var W = stage.clientWidth, H = stage.clientHeight, pad = 5, gap = 8;
+    var cw = petInfo.offsetWidth, ch = petInfo.offsetHeight;
+    var svgLeft = state.pet.x + 20, svgRight = svgLeft + 120, midY = state.pet.y + 14 + 62;
+    var left, from = '6px';
+    if (svgLeft - gap - cw >= pad) left = svgLeft - gap - cw;                        // 默认在左侧：桌宠常驻右下角，左边是空的
+    else if (svgRight + gap + cw <= W - pad) { left = svgRight + gap; from = '-6px'; }
+    else left = clamp(svgLeft + 60 - cw / 2, pad, W - cw - pad);                      // 两边都放不下：架在头顶
+    petInfo.style.left = left + 'px';
+    petInfo.style.top = clamp(midY - ch / 2, pad, H - 40 - ch - pad) + 'px';
+    petInfo.style.setProperty('--sx', from);
+  }
+  var infoTimer = 0;
+  function showInfo() {
+    if (state.form !== 'pet' || state.fullscreen || state.dragging) return;
+    clearTimeout(infoTimer); renderCapsule('pi', true); positionInfo();
+    petInfo.classList.add('show');
+  }
+  function hideInfo() { clearTimeout(infoTimer); petInfo.classList.remove('show'); }
+  function hideInfoSoon() { clearTimeout(infoTimer); infoTimer = setTimeout(hideInfo, 240); }
+
+  /* ---------- 菜单 / 气泡 ---------- */
+  function openMain() { touch(); toast('打开主界面（示意）'); }                    // 单击 = 打开主界面，和边条的应用图标、全局快捷键是同一个动作
+  function openTask(name) { toast('打开「' + name + '」的任务详情（示意）'); }        // 和边条面板里点任务行一样
+  function openMenu(cx, cy) {
+    menu.innerHTML =
+      '<div class="mi" data-act="add">添加任务</div>' +
+      '<div class="mi" data-act="board">打开完整看板</div>' +
+      '<div class="mi" data-act="memo">新建便签</div>' +
+      '<div class="mi has-sub" data-act="plugins">插件<span class="sub-arrow">▸</span><div class="submenu">' +
+      '<div class="mi" data-act="p1">牛马选餐</div><div class="mi" data-act="p2">截图</div><div class="mi" data-act="p3">牛马树洞</div></div></div>' +
+      '<div class="sep"></div>' +
+      '<div class="mi" data-act="switch">' + (state.form === 'pet' ? '切换为边条' : '切换为桌宠') + '</div>' +
+      '<div class="mi" data-act="settings">设置</div>' +
+      '<div class="mi" data-act="exit">退出小浮标</div>';
+    menu.hidden = false;
+    var r = stage.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+    var left = clamp(cx - r.left, 4, stage.clientWidth - mw - 4), top = clamp(cy - r.top, 4, stage.clientHeight - mh - 4);
+    menu.style.left = left + 'px'; menu.style.top = top + 'px';
+    menu.classList.toggle('flip', left + mw + 140 > stage.clientWidth);
+  }
+  function closeMenu() { menu.hidden = true; }
+  var toastTimer = 0;
+  function toast(msg) {
+    toastEl.textContent = msg; toastEl.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1600);
+  }
+  var bubbleTimer = 0;
+  function showBubble(text, task) {
+    bubble.innerHTML = esc(text) + '<button class="go" id="bubbleGo">去看</button>';
+    bubble.setAttribute('data-task', task || '');
+    bubble.classList.add('show'); bubble.classList.remove('quip'); positionBubble();
+    clearTimeout(bubbleTimer); bubbleTimer = setTimeout(hideBubble, 6000);
+  }
+  function hideBubble() { bubble.classList.remove('show', 'quip'); clearTimeout(bubbleTimer); }
+
+  /* ---------- 陪伴：随机段子 ---------- */
+  var QUIPS = {
+    any: [
+      '别看了，任务不会自己完成。', '我帮你盯着，去喝口水吧。', '刚才有个浪晃了我一下，任务都在。',
+      '今天的第一个小目标：把一件事做完。', '累了就歇会儿，我不走。', '我漂在这儿半天了，你倒是一动不动。',
+      '进度条和你，总得有一个动吧？', '有事说一声，我随叫随到。', '把大任务切成小块，一口一个。',
+      '别忘了保存，我见过太多悲剧。', '水很凉，任务很烫，先做哪个？', '我在下面泡着，你在上面熬着，都不容易。'
+    ],
+    morning: ['早上好，今天的浪挺平静的。', '趁脑子清醒，先把硬骨头啃了。', '早饭吃了吗？没吃的话先去吃。'],
+    noon: ['午饭后犯困是正常的，眯十分钟也行。', '下午的活儿，下午再说。'],
+    afternoon: ['下午三点，起来伸个懒腰。', '眼睛离屏幕远一点，我不骗你。', '我喝海水，你随意，下午茶时间到。'],
+    evening: ['还没下班？我陪着你。', '再干一件就收工，说好了。', '晚上的效率不算效率，算加班。'],
+    night: ['这么晚还不睡，明天我会装作没看见。', '灯我给你留着，去睡吧。'],
+    empty: ['都清空了，今天可以躺平了。', '没任务的感觉，像平静的海。']
+  };
+  var SLOT_NAMES = { morning: '上午', noon: '午后', afternoon: '下午', evening: '晚上', night: '深夜' };
+  var PET_LINES = ['嘿嘿。', '好舒服。', '再摸一会儿。', '被摸得晕乎乎的。'];
+  function quipSlot() {   // 时段：5 点前算深夜
+    var m = new Date().getHours() * 60 + new Date().getMinutes();
+    if (m >= 23 * 60 || m < 5 * 60) return 'night';
+    if (m < 11.5 * 60) return 'morning';
+    if (m < 14 * 60) return 'noon';
+    return m < 18 * 60 ? 'afternoon' : 'evening';
+  }
+  var quipBag = [];
+  function drawQuip() {   // 洗成一袋，抽完才重装：一袋里不重复
+    if (!quipBag.length) {
+      var keys = ['any', quipSlot()];
+      if (derive() === 'empty') keys.push('empty');
+      quipBag = keys.reduce(function (a, k) { return a.concat(QUIPS[k]); }, []);
+      for (var i = quipBag.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = quipBag[i]; quipBag[i] = quipBag[j]; quipBag[j] = t; }
+    }
+    return quipBag.pop();
+  }
+  function scheduleQuip() { state.nextQuipAt = Date.now() + (10 + Math.random() * 10) * 60000; }   // 10–20 分钟
+  function quipOk() {   // 告急时不讲；正忙着互动时也不讲
+    return state.quips && state.form === 'pet' && !state.fullscreen && !state.hover && !state.dragging &&
+      derive() !== 'alert' && !bubble.classList.contains('show');
+  }
+  function showQuipText(text, ms) {
+    bubble.innerHTML = esc(text); bubble.classList.add('show', 'quip'); positionBubble();
+    clearTimeout(bubbleTimer); bubbleTimer = setTimeout(hideBubble, ms);
+  }
+  function showQuip() { showQuipText(drawQuip(), 8000); scheduleQuip(); }
+  function quipHint() {
+    $('quipHint').textContent = state.quips
+      ? '现在是' + SLOT_NAMES[quipSlot()] + '时段，下一条段子约 ' + mmss(state.nextQuipAt - Date.now()) + ' 后；告急时不讲。'
+      : '随机段子已关闭，它只在有逾期或紧急任务时开口。';
+  }
+
+  /* ---------- 陪伴：长时间不理 → 随波漂流 ---------- */
+  var BUOY_AFTER = 5 * 60 * 1000;
+  function canBuoy() {   // 只有清闲、空闲才漂：干活和告急时它忙着
+    var k = derive();
+    return state.form === 'pet' && !state.fullscreen && !state.hover && !state.dragging &&
+      !bubble.classList.contains('show') && (k === 'calm' || k === 'empty');
+  }
+  function enterBuoy() {
+    state.buoy = true; state.nextYawnAt = Date.now() + 6000; render();
+    toast('没人理它，它像浮标一样随波漂了起来');
+  }
+  function exitBuoy() { if (!state.buoy) return; state.buoy = false; liveSvg.classList.remove('is-yawn'); render(); }
+  function yawn() { flash('is-yawn', 1400); }
+  function mmss(ms) { var t = Math.max(0, Math.floor(ms / 1000)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
+  function petted() {
+    flash('is-petted', 1600); touch();
+    if (state.quips) showQuipText(PET_LINES[Math.floor(Math.random() * PET_LINES.length)], 3000);
+  }
+  function cheer(ms) {   // 开心一小会儿
+    state.happyUntil = Date.now() + ms; render();
+    clearTimeout(state.happyTimer); state.happyTimer = setTimeout(function () { state.happyUntil = 0; render(); }, ms + 50);
+  }
+  function dive() {      // 潜入水下，再隐藏
+    liveSvg.classList.add('is-dive'); petWrap.classList.add('is-dive');
+    setTimeout(function () { if (state.fullscreen) stage.classList.add('is-fullscreen'); }, 380);
+  }
+  function surface() {   // 浮出水面
+    stage.classList.remove('is-fullscreen'); liveSvg.classList.remove('is-dive'); petWrap.classList.remove('is-dive');
+    flash('is-splash', 700); touch();
+  }
+  function tickIdle() {  // 每秒看一眼：该不该漂起来、打哈欠、歪头、冒段子
+    if (state.form === 'pet' && !state.buoy && Date.now() - state.lastTouch >= BUOY_AFTER && canBuoy()) enterBuoy();
+    if (state.buoy && !canBuoy()) exitBuoy();
+    if (state.buoy && Date.now() >= state.nextYawnAt) { yawn(); state.nextYawnAt = Date.now() + (8 + Math.random() * 12) * 1000; }
+    if (state.hover && !press && Date.now() - state.stillSince >= 3000) {   // 鼠标停着不动：歪头看你
+      liveSvg.classList.add(state.mouseX < liveSvg.getBoundingClientRect().left + 60 ? 'is-tilt-left' : 'is-tilt-right');
+    }
+    if (Date.now() >= state.nextQuipAt) { if (quipOk()) showQuip(); else state.nextQuipAt = Date.now() + 60000; }
+    $('idleHint').textContent = state.buoy
+      ? '随波漂流中。碰它一下，或者任务有变化，它就恢复正常。'
+      : '已安静 ' + mmss(Date.now() - state.lastTouch) + '，满 5 分钟它会像浮标一样随波漂。';
+    quipHint();
+  }
+  scheduleQuip();
+  setInterval(tickIdle, 1000);
+
+  /* ---------- 数据动作 ---------- */
+  function setScenario(key) {
+    touch();
+    var prev = derive();
+    if (prev !== 'alert') state.spoken = {};
+    clearTimeout(state.happyTimer); state.happyUntil = 0;
+    state.scenario = key; state.data = TEMPLATE[key]();
+    render();
+    if (derive() !== 'alert') state.spoken = {};
+    maybeRemind(prev);
+  }
+  function maybeRemind(prev) {
+    if (derive() !== 'alert' || prev === 'alert') return;
+    if (!state.remind || state.form !== 'pet' || state.fullscreen) return;
+    state.spoken = state.spoken || {};
+    var fresh = state.data.alerts.filter(function (a) { return !state.spoken[a.id]; });
+    if (!fresh.length) return;
+    state.data.alerts.forEach(function (a) { state.spoken[a.id] = true; });
+    showBubble(fresh[0].kind, fresh[0].t);
+  }
+  function removeById(id) {
+    var d = state.data;
+    ['alerts', 'doing', 'today'].forEach(function (k) { d[k] = d[k].filter(function (a) { return a.id !== id; }); });
+    d.open = Math.max(0, d.open - 1);
+  }
+  function completeOne(id) {
+    var d = state.data, all = d.alerts.concat(d.doing, d.today), target = null;
+    if (id) target = all.filter(function (a) { return a.id === id; })[0] || null;
+    if (!target && state.focus) target = all.filter(function (a) { return a.t === state.focus.t; })[0] || null;
+    if (!target) target = d.doing[0] || d.alerts[0] || d.today[0] || null;
+    if (!target) { toast('没有可完成的任务'); return; }
+    if (state.focus && state.focus.t === target.t) state.focus = null;
+    removeById(target.id);
+    state.happyUntil = Date.now() + 2000;
+    render();
+    clearTimeout(state.happyTimer);
+    state.happyTimer = setTimeout(function () { state.happyUntil = 0; render(); }, 2050);
+  }
+  function setFocus(t, p, c) {
+    state.focus = { t: t, p: p, c: c || TASK_COLORS[t] || '#4C8DFF' };
+    render(); touch(); toast('小浮标开始盯着「' + t + '」');
+  }
+  function setForm(form) {
+    state.form = form; closeMenu(); hideBubble(); hideInfo();
+    stage.classList.toggle('form-edge', form === 'edge');
+    render();
+  }
+
+  /* ---------- 事件 ---------- */
+  function touch() { state.lastTouch = Date.now(); exitBuoy(); }   // 任何互动都算「理它」
+  function flash(cls, ms) {                                          // 一次性动画：加上类，到点移除
+    liveSvg.classList.add(cls);
+    setTimeout(function () { liveSvg.classList.remove(cls); }, ms);
+  }
+  function clearTilt() { liveSvg.classList.remove('is-tilt-left', 'is-tilt-right'); }
+  petWrap.addEventListener('pointerenter', function () {
+    state.hover = true; state.stillSince = Date.now();
+    petWrap.classList.add('is-hover');
+    showInfo(); touch();
+  });
+  petWrap.addEventListener('pointerleave', function () {
+    state.hover = false; petWrap.classList.remove('is-hover'); clearTilt(); hideInfoSoon(); eyeShift.style.transform = '';
+  });
+  petWrap.addEventListener('pointermove', function (e) {
+    if (press) { onDrag(e); return; }
+    var now = Date.now(), r = liveSvg.getBoundingClientRect(), cx = r.left + r.width * 0.5, cy = r.top + r.height * 0.5;
+    var dx = clamp((e.clientX - cx) / 60, -1, 1) * 1.6, dy = clamp((e.clientY - cy) / 60, -1, 1) * 1.3;
+    eyeShift.style.transform = 'translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px)';
+    state.stillSince = now; state.mouseX = e.clientX; clearTilt();
+    var dt = now - state.moveAt, mx = state.moveX;
+    if (dt > 0 && dt < 160 && now > state.sweepCool && state.rubTimes.length < 2) {   // 快速划过：被带得歪一下
+      var v = (e.clientX - mx) / dt;
+      if (Math.abs(v) > 0.9) { flash(v < 0 ? 'sweep-left' : 'sweep-right', 600); state.sweepCool = now + 1200; }
+    }
+    state.rubTimes = state.rubTimes.filter(function (t) { return now - t < 1500; });  // 摸头：在头上快速来回蹭
+    if (e.clientY < r.top + r.height * 0.62 && Math.abs(e.clientX - mx) >= 3) {
+      var dir = e.clientX > mx ? 1 : -1;
+      if (dir !== state.rubDir) { state.rubDir = dir; state.rubTimes.push(now); }
+      if (state.rubTimes.length >= 5 && now > state.rubCool) { petted(); state.rubCool = now + 6000; state.rubTimes = []; }
+    }
+    state.moveAt = now; state.moveX = e.clientX;
+  });
+  petInfo.addEventListener('pointerenter', function () { clearTimeout(infoTimer); touch(); });   // 从桌宠移到胶囊上：不收起
+  petInfo.addEventListener('pointerleave', hideInfoSoon);
+
+  var press = null;
+  petWrap.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    hideInfo(); touch(); flash('is-poke', 320);   // 被戳一下
+    press = { x: e.clientX, y: e.clientY, left: state.pet.x, top: state.pet.y, moved: false };
+    try { petWrap.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件没有活动指针 */ }
+  });
+  function onDrag(e) {
+    var dx = e.clientX - press.x, dy = e.clientY - press.y;
+    if (!press.moved && Math.hypot(dx, dy) < 12) return;
+    if (!press.moved) { press.moved = true; state.dragging = true; petWrap.classList.add('is-dragging'); closeMenu(); hideInfo(); }
+    state.pet.x = press.left + dx; state.pet.y = press.top + dy;
+    applyPetPos(); positionBubble();
+  }
+  function endPress(e) {
+    if (!press) return;
+    var moved = press.moved; press = null; state.dragging = false; petWrap.classList.remove('is-dragging');
+    if (moved) flash('is-splash', 700);                                        // 扑通落水
+    if (e && e.type === 'pointerup' && !moved) openMain();
+  }
+  petWrap.addEventListener('pointerup', endPress);
+  petWrap.addEventListener('pointercancel', function () { endPress(null); });
+
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    petWrap.addEventListener(ev, function (e) { e.preventDefault(); petWrap.classList.add('is-drop-target'); });
+  });
+  petWrap.addEventListener('dragleave', function () { petWrap.classList.remove('is-drop-target'); });
+  petWrap.addEventListener('drop', function (e) {
+    e.preventDefault(); petWrap.classList.remove('is-drop-target');
+    var raw = '';
+    try { raw = e.dataTransfer.getData('text/x-buoy-task'); } catch (err) { /* ignore */ }
+    var d = null; try { d = JSON.parse(raw); } catch (err) { d = null; }
+    if (d && d.t) { setFocus(d.t, d.p || 0, d.c); cheer(1500); }   // 不弹面板：拖放刚结束，不抢焦点
+  });
+  petWrap.addEventListener('contextmenu', function (e) { e.preventDefault(); openMenu(e.clientX, e.clientY); });
+
+  document.querySelectorAll('#miniCards .task-card').forEach(function (card) {
+    card.addEventListener('dragstart', function (e) {
+      var t = card.querySelector('b').textContent, m = card.querySelector('span').textContent, p = parseInt((m.match(/(\d+)%/) || [0, 0])[1], 10);
+      e.dataTransfer.setData('text/x-buoy-task', JSON.stringify({ t: t, p: p, c: TASK_COLORS[t] }));
+      e.dataTransfer.effectAllowed = 'copy';
+    });
+  });
+
+  menu.addEventListener('click', function (e) {
+    var mi = e.target.closest('.mi'); if (!mi) return;
+    var act = mi.getAttribute('data-act');
+    if (act === 'plugins') return;
+    closeMenu();
+    if (act === 'add') { toast('打开新建任务窗口（示意）'); }                    // 与边条的加号一致
+    else if (act === 'switch') { setForm(state.form === 'pet' ? 'edge' : 'pet'); toast('已切换为' + (state.form === 'pet' ? '桌宠' : '边条')); }
+    else if (act === 'p1' || act === 'p2' || act === 'p3') toast('打开插件：' + mi.textContent + '（示意）');
+    else toast(mi.textContent + '（示意）');
+  });
+
+  stage.addEventListener('pointerdown', function (e) {
+    if (menu.hidden) return;
+    if (petWrap.contains(e.target) || petInfo.contains(e.target) || menu.contains(e.target)) return;
+    closeMenu();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+
+  bubble.addEventListener('click', function (e) { if (e.target.id === 'bubbleGo') openTask(bubble.getAttribute('data-task')); });   // 去看 = 这个任务的详情
+  stage.addEventListener('click', function (e) {
+    var t = e.target.closest('.capsule button'); if (!t) return;
+    var id = t.id.replace(/^(pi|eb)/, '');
+    if (id === 'Add') { toast('打开新建任务窗口（示意）'); return; }               // ＋ 与边条一致：直接开空白新建任务窗口
+    if (id === 'Plugin') { toast('打开插件浮层（示意）'); return; }
+    if (id === 'Brand') { toast('打开主界面（示意）'); return; }
+    if (t.id === 'piFocus') { openTask(state.focus ? state.focus.t : ''); return; } // 盯住：打开这个任务的详情
+    toast(t.title + '（示意）');                                                    // 数字、泳道：看板预设
+  });
+
+  document.querySelectorAll('#scenarioSeg button').forEach(function (b) { b.addEventListener('click', function () { setScenario(b.getAttribute('data-s')); }); });
+  document.querySelectorAll('#formSeg button').forEach(function (b) { b.addEventListener('click', function () { setForm(b.getAttribute('data-form')); }); });
+  $('btnComplete').addEventListener('click', function () { completeOne(); });
+  $('btnClearFocus').addEventListener('click', function () { state.focus = null; render(); });
+  $('optTopmost').addEventListener('change', function () { state.topmost = this.checked; stage.classList.toggle('not-topmost', !state.topmost); state.surfaced = false; render(); });
+  $('optFullscreen').addEventListener('change', function () {
+    state.fullscreen = this.checked;
+    if (state.fullscreen) { hideBubble(); hideInfo(); exitBuoy(); dive(); }
+    else surface();
+  });
+  $('optQuips').addEventListener('change', function () { state.quips = this.checked; if (!state.quips && bubble.classList.contains('quip')) hideBubble(); quipHint(); });
+  $('btnQuip').addEventListener('click', function () { if (state.quips && quipOk()) { showQuip(); toast('来了，一条段子'); } else toast(state.quips ? '现在不方便讲段子' : '随机段子已关闭'); });
+  $('btnIdle').addEventListener('click', function () { state.lastTouch = Date.now() - BUOY_AFTER; tickIdle(); });
+  $('optRemind').addEventListener('change', function () { state.remind = this.checked; });
+  $('trayIcon').addEventListener('click', function () {
+    if (state.form !== 'pet') { toast('显示 / 隐藏边条（示意）'); return; }
+    if (!state.topmost) { state.surfaced = !state.surfaced; render(); if (state.surfaced) flash('is-splash', 700); toast(state.surfaced ? '桌宠已到前面' : '桌宠已回到窗口后面'); }
+    else toast('显示 / 隐藏桌宠（示意）');
+  });
+  document.querySelectorAll('#settingsForm button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#settingsForm button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      settingsCard.classList.toggle('show-pet', b.getAttribute('data-form') === 'pet');
+      settingsCard.classList.toggle('show-edge', b.getAttribute('data-form') === 'edge');
+    });
+  });
+  window.addEventListener('resize', function () { applyPetPos(); positionBubble(); if (petInfo.classList.contains('show')) positionInfo(); });
+
+  function syncSeg() {
+    document.querySelectorAll('#scenarioSeg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-s') === state.scenario); });
+    document.querySelectorAll('#formSeg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-form') === state.form); });
+  }
+
+  /* ---------- 状态图鉴 ---------- */
+  var GALLERY = [
+    { k: 'alert', when: '逾期 > 0 或紧急 > 0', look: '头顶灯闪红、皱眉、冒汗、轻颤' },
+    { k: 'working', when: '进行中 ≥ 1', look: '眯起眼、头顶灯呼吸、右手举锤敲' },
+    { k: 'calm', when: '有未完成但不急', look: '大眼睛、ω 嘴、缓慢浮动、偶尔眨眼' },
+    { k: 'empty', when: '未完成 = 0', look: '闭眼打盹、冒 z、灯灭' },
+    { k: 'happy', when: '刚完成一个任务（2 秒）', look: '跳两下、冒星星、张嘴笑、双手上举' }
+  ];
+  $('gallery').innerHTML = GALLERY.map(function (g, i) {
+    return '<div class="gcard"><div class="gpet state-' + g.k + '">' + petSvg('g' + i) + '</div><h3>' + NAMES[g.k] + '</h3>' +
+      '<dl><dt>条件</dt><dd>' + g.when + '</dd><dt>表现</dt><dd>' + g.look + '</dd></dl></div>';
+  }).join('');
+
+  /* ---------- 自检 ---------- */
+  var out = [];
+  function check(name, ok) { out.push((ok ? 'PASS ' : 'FAIL ') + name); }
+  function inside(el) {
+    var a = el.getBoundingClientRect(), b = stage.getBoundingClientRect();
+    return a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+  }
+  function metricCount() {   // 只数可见的指标格（隐藏的逾期 / 紧急不算）
+    return Array.prototype.filter.call(petInfo.querySelectorAll('.cap-metric'), function (m) { return !m.parentElement.hidden; }).length;
+  }
+  function petState() { return (petWrap.getAttribute('class').match(/state-(\w+)/) || [0, ''])[1]; }
+  function tile() { return liveSvg.querySelector('.tile'); }
+  async function hoverOn() { state.stillSince = Date.now(); petWrap.dispatchEvent(new PointerEvent('pointerenter')); await settle(petInfo); }
+  async function hoverOff() { petWrap.dispatchEvent(new PointerEvent('pointerleave')); await settle(petInfo); }   // 等收起延时走完
+  async function settle(el) { await tick(320); el.getAnimations().forEach(function (a) { a.finish(); }); }   // 无头模式不推进 CSS 过渡，快进到终态
+  function pev(type, x, y) { tile().dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 7, button: 0, isPrimary: true })); }
+
+  async function selfTest() {
+    try {
+      setForm('pet'); $('optFullscreen').checked = false; state.fullscreen = false; stage.classList.remove('is-fullscreen');
+      $('optTopmost').checked = true; state.topmost = true; stage.classList.remove('not-topmost');
+      $('optRemind').checked = true; state.remind = true; state.focus = null; state.hover = false; hideInfo();
+      state.buoy = false; state.quips = true; $('optQuips').checked = true; state.lastTouch = Date.now(); state.stillSince = Date.now();
+      state.rubTimes = []; liveSvg.setAttribute('class', 'pet-svg');
+      state.pet = { x: null, y: null }; applyPetPos(); closeMenu(); hideBubble();
+      setScenario('calm'); hideBubble();
+      await tick();
+
+      check('T01 默认桌宠形态且可见', shown(petWrap) && !stage.classList.contains('form-edge'));
+      check('T05 清闲状态', petState() === 'calm');
+
+      setScenario('alert'); await tick();
+      check('T02 告急状态（头顶灯变红）', petState() === 'alert' && getComputedStyle(liveSvg.querySelector('.lamp-dot')).fill === 'rgb(220, 76, 86)');
+      check('T09 告急提醒文案提到逾期', /逾期/.test(bubble.textContent));
+      check('T10 主动提醒：进入告急出现气泡', bubble.classList.contains('show') && /逾期/.test(bubble.textContent));
+      hideBubble();
+      var rc = tile().getBoundingClientRect(); toastEl.textContent = '';
+      pev('pointerdown', rc.left + 40, rc.top + 40); pev('pointerup', rc.left + 40, rc.top + 40); await tick();
+      check('T06 单击直接打开主界面，页面上不再有面板', /主界面/.test(toastEl.textContent) && !$('panel'));
+
+      $('optRemind').checked = false; state.remind = false;
+      setScenario('calm'); setScenario('alert'); await tick();
+      check('T11 关掉主动提醒后不再弹气泡', !bubble.classList.contains('show'));
+      $('optRemind').checked = true; state.remind = true;
+
+      setScenario('working'); await tick();
+      check('T03 干活状态（锤子可见）', petState() === 'working' && getComputedStyle(liveSvg.querySelector('.hammer')).display === 'block');
+      setScenario('empty'); await tick();
+      check('T04 空闲状态（闭眼可见）', petState() === 'empty' && getComputedStyle(liveSvg.querySelector('.eye-sleep')).display === 'block');
+      setScenario('working'); await tick();
+
+      var r = tile().getBoundingClientRect(); toastEl.textContent = '';
+      var x0 = state.pet.x, y0 = state.pet.y;
+      pev('pointerdown', r.left + 30, r.top + 30); pev('pointermove', r.left + 90, r.top - 10); pev('pointerup', r.left + 90, r.top - 10); await tick();
+      check('T19 拖动超过阈值：位置改变且不打开主界面', Math.abs(state.pet.x - x0) > 20 && !/主界面/.test(toastEl.textContent));
+
+      toastEl.textContent = '';
+      pev('pointerdown', 0, 0); pev('pointerup', 0, 0); await tick();
+      check('T06b 再单击仍是打开主界面', /主界面/.test(toastEl.textContent) && !$('panel'));
+      openMenu(20, 20);
+      stage.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 20, clientY: 20 }));
+      check('T15 点别处收起菜单', menu.hidden);
+      openMenu(20, 20);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      check('T16 Esc 收起菜单', menu.hidden);
+
+      tile().dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 20, clientY: r.top + 20 }));
+      check('T12 右键菜单出现且含「切换为边条」', shown(menu) && /切换为边条/.test(menu.textContent));
+      closeMenu();
+
+      completeOne(); await tick();
+      check('T13 完成任务进入开心状态', petState() === 'happy');
+      clearTimeout(state.happyTimer); state.happyUntil = 0;
+
+      var dt = new DataTransfer(); dt.setData('text/x-buoy-task', JSON.stringify({ t: '新版首页', p: 30, c: '#8B5CF6' }));
+      tile().dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); await tick();
+      check('T14a 拖任务卡到身上：记住盯住，不打开任何窗口', !!state.focus && state.focus.t === '新版首页');
+      await hoverOn();
+      check('T14b 悬停胶囊多一块「盯住」小方块', shown(petInfo) && !!$('piFocus') && shown($('piFocus')) && /新版首页/.test($('piFocus').title));
+      await hoverOff();
+      $('piFocus').click(); await tick();
+      check('T14c 点「盯住」小方块打开这个任务的详情', /新版首页/.test(toastEl.textContent) && /任务详情/.test(toastEl.textContent));
+
+      state.pet.y = 4; applyPetPos(); await hoverOn();
+      check('T08 桌宠在顶部附近：胶囊不越界', inside(petInfo));
+      await hoverOff(); hideInfo();
+      state.pet = { x: null, y: null }; applyPetPos(); render();
+
+      $('optFullscreen').checked = true; state.fullscreen = true; stage.classList.add('is-fullscreen'); await tick(320);
+      petWrap.getAnimations().forEach(function (a) { a.finish(); });   // 无头模式不推进 CSS 过渡，快进到终态
+ check('T17 全屏在前台：桌宠隐藏', stage.classList.contains('is-fullscreen') && getComputedStyle(petWrap).pointerEvents === 'none' && parseFloat(getComputedStyle(petWrap).opacity) < 0.05);
+      $('optFullscreen').checked = false; state.fullscreen = false; stage.classList.remove('is-fullscreen'); await tick(320);
+      petWrap.getAnimations().forEach(function (a) { a.finish(); });
+ check('T17b 退出全屏：桌宠恢复', shown(petWrap));
+
+      $('optTopmost').checked = false; state.topmost = false; stage.classList.add('not-topmost'); render();
+      check('T18 不挡窗口：层级低于窗口', parseInt(getComputedStyle(petWrap).zIndex, 10) < parseInt(getComputedStyle($('fakeWin')).zIndex, 10));
+      $('optTopmost').checked = true; state.topmost = true; stage.classList.remove('not-topmost'); render();
+      check('T18b 始终置顶：层级高于窗口', parseInt(getComputedStyle(petWrap).zIndex, 10) > parseInt(getComputedStyle($('fakeWin')).zIndex, 10));
+
+      await hoverOn();
+      check('T21 悬停浮出边条同款胶囊', petWrap.classList.contains('is-hover') && shown(petInfo) && metricCount() === 2 && /任务/.test(piMetrics.textContent) && /未完成/.test(piMetrics.textContent));
+      check('T21c 数字与边条一致，为 0 的逾期和紧急不占位', $('piTotal').textContent === $('ebTotal').textContent && $('piOpen').textContent === $('ebOpen').textContent && parseInt($('piTotal').textContent, 10) === state.data.open + 2 && piOverdueBox.hidden && piUrgentBox.hidden);
+      check('T25 胶囊在桌宠左侧且不越界', petInfo.getBoundingClientRect().right <= liveSvg.getBoundingClientRect().left + 1 && inside(petInfo));
+      setScenario('alert');
+      check('T26 告急时胶囊显示逾期 1、紧急 1', !piOverdueBox.hidden && !piUrgentBox.hidden && $('piOverdue').textContent === '1' && $('piUrgent').textContent === '1' && metricCount() === 4 && shown(petInfo));
+      hideBubble();
+      await hoverOff();
+      check('T21b 移开后胶囊收起', !shown(petInfo));
+      state.pet = { x: -16, y: 220 }; applyPetPos(); await hoverOn();
+      check('T27 桌宠靠左时胶囊翻到右侧且不越界', petInfo.getBoundingClientRect().left >= liveSvg.getBoundingClientRect().right - 1 && inside(petInfo));
+      await hoverOff(); hideInfo();
+      state.pet = { x: null, y: null }; applyPetPos(); await hoverOn();
+      petInfo.querySelector('#piAdd').click(); await tick();
+      check('T28 点胶囊加号直接开新建任务窗口', /新建任务窗口/.test(toastEl.textContent));
+      petInfo.querySelector('#piBrand').click(); await tick();
+      check('T28b 点胶囊图标打开主界面', /主界面/.test(toastEl.textContent));
+      await hoverOff(); hideInfo();
+      setScenario('working');
+
+      // ---- 陪伴 ----
+      petWrap.dispatchEvent(new PointerEvent('pointerleave'));
+      setScenario('calm'); hideBubble();
+      var seen = {}, uniq = true;
+      for (var qi = 0; qi < 12; qi++) { var qt = drawQuip(); if (seen[qt]) uniq = false; seen[qt] = true; }
+      check('T30 一袋段子抽 12 条不重复', uniq);
+      $('btnQuip').click(); await tick();
+      check('T31 段子气泡出现、没有「去看」', bubble.classList.contains('show') && bubble.classList.contains('quip') && !/去看/.test(bubble.textContent) && bubble.textContent.length > 4);
+      hideBubble();
+      setScenario('alert'); $('btnQuip').click(); await tick();
+      check('T32 告急时不讲段子', !bubble.classList.contains('quip'));
+      hideBubble(); setScenario('calm');
+      $('optQuips').checked = false; $('optQuips').dispatchEvent(new Event('change'));
+      $('btnQuip').click(); await tick();
+      check('T33 关掉随机段子后不再冒', !bubble.classList.contains('quip'));
+      $('optQuips').checked = true; $('optQuips').dispatchEvent(new Event('change'));
+
+      $('btnIdle').click(); await tick();
+      check('T34 5 分钟没理它进入随波漂流', petWrap.classList.contains('is-buoy') && getComputedStyle(liveSvg.querySelector('.ripples')).display === 'block' && getComputedStyle(liveSvg.querySelector('.eye-focus')).display === 'block');
+      yawn(); await tick();
+      check('T35 随波漂流时打哈欠', liveSvg.classList.contains('is-yawn') && getComputedStyle(liveSvg.querySelector('.mouth-yawn')).display === 'block');
+      await hoverOn();
+      check('T36 碰它一下就恢复正常', !petWrap.classList.contains('is-buoy'));
+      await hoverOff(); hideInfo();
+
+      var r2 = tile().getBoundingClientRect();
+      pev('pointerdown', r2.left + 40, r2.top + 40); await tick();
+      check('T37 单击先被戳一下', liveSvg.classList.contains('is-poke'));
+      pev('pointerup', r2.left + 40, r2.top + 40); await tick();
+      for (var k = 0; k < 7; k++) { tile().dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r2.left + 20 + (k % 2) * 40, clientY: r2.top + 12, pointerId: 7 })); await tick(5); }
+      check('T38 来回蹭几下是摸头', liveSvg.classList.contains('is-petted') && getComputedStyle(liveSvg.querySelector('.hearts')).display === 'block');
+      hideBubble();
+      state.rubTimes = []; state.sweepCool = 0; state.moveAt = Date.now() - 10; state.moveX = r2.left + 20;
+      tile().dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r2.left + 80, clientY: r2.top + 60, pointerId: 7 }));
+      check('T39 快速划过被带歪', liveSvg.classList.contains('sweep-right'));
+      state.hover = true; state.stillSince = Date.now() - 3100; state.mouseX = r2.left - 50; tickIdle();
+      check('T40 鼠标停住 3 秒歪头看你', liveSvg.classList.contains('is-tilt-left'));
+      state.hover = false; liveSvg.classList.remove('is-tilt-left', 'is-tilt-right');
+      pev('pointerdown', r2.left + 40, r2.top + 40); pev('pointermove', r2.left + 90, r2.top + 70); await tick(30);
+      var wf = liveSvg.querySelector('.waves-front'); wf.getAnimations().forEach(function (a) { a.finish(); });
+      check('T41 拖动时被拎出水面：水淡出、嘴变 o', petWrap.classList.contains('is-dragging') && parseFloat(getComputedStyle(wf).opacity) < 0.1 && getComputedStyle(liveSvg.querySelector('.mouth-o')).display === 'block');
+      pev('pointerup', r2.left + 90, r2.top + 70); await tick();
+      check('T42 松手扑通落水：水花和涟漪', !petWrap.classList.contains('is-dragging') && liveSvg.classList.contains('is-splash') && getComputedStyle(liveSvg.querySelector('.droplets')).display === 'block');
+      $('optFullscreen').checked = true; $('optFullscreen').dispatchEvent(new Event('change')); await tick(450);
+      check('T44 全屏时潜入水下再隐藏', liveSvg.classList.contains('is-dive') && stage.classList.contains('is-fullscreen'));
+      $('optFullscreen').checked = false; $('optFullscreen').dispatchEvent(new Event('change')); await tick();
+      check('T45 退出全屏浮出水面', !liveSvg.classList.contains('is-dive') && !stage.classList.contains('is-fullscreen') && liveSvg.classList.contains('is-splash'));
+
+      setForm('edge');
+      check('T20 切为边条：桌宠隐藏、边条显示', !shown(petWrap) && shown(stage.querySelector('.edgebar')));
+      setForm('pet');
+      check('T20b 切回桌宠', shown(petWrap) && !shown(stage.querySelector('.edgebar')));
+
+      check('T22 页面无横向溢出', document.documentElement.scrollWidth <= window.innerWidth + 1);
+      check('T23 状态图鉴 5 张', document.querySelectorAll('#gallery .gcard').length === 5);
+
+      document.querySelector('#settingsForm [data-form="pet"]').click();
+      check('T24 设置预览随形态切换', settingsCard.classList.contains('show-pet') && shown(settingsCard.querySelector('.pet-only')));
+      document.querySelector('#settingsForm [data-form="edge"]').click();
+    } catch (err) {
+      out.push('FAIL 自检异常: ' + (err && err.stack || err));
+    }
+    var fails = out.filter(function (l) { return l.indexOf('PASS ') !== 0; }).length;
+    document.title = 'SELFTEST ' + fails + ' fails / ' + out.length + ' · 小浮标 · 桌宠形态设计稿';
+    var log = document.createElement('pre'); log.id = 'selftest-log'; log.hidden = true; log.textContent = out.join('\n'); document.body.appendChild(log);
+    showcase();
+  }
+  function showcase() {
+    setForm('pet'); setScenario('working');
+    state.focus = { t: '迁移脚本', p: 60, c: '#4C8DFF' };
+    render();
+    // 截图用：#demo=hover 悬停胶囊，#demo=alert 主动提醒气泡，#demo=calm 只看桌宠，#demo=edge 边条形态，#demo=buoy 随波漂流，#demo=quip 段子
+    if (location.hash === '#demo=hover') { petWrap.classList.add('is-hover'); showInfo(); }
+    else if (location.hash === '#demo=edge') setForm('edge');
+    else if (location.hash === '#demo=buoy') { setScenario('calm'); state.focus = null; render(); state.lastTouch = Date.now() - BUOY_AFTER; tickIdle(); }
+    else if (location.hash === '#demo=quip') { setScenario('calm'); state.focus = null; render(); showQuipText('别看了，任务不会自己完成。', 60000); }
+    else if (location.hash === '#demo=alert') setScenario('alert');
+    else if (location.hash === '#demo=calm') { setScenario('calm'); state.focus = null; render(); }
+    else { petWrap.classList.add('is-hover'); showInfo(); }   // 默认展示悬停胶囊
+  }
+
+  applyPetPos(); render();
+  if (/[?&]shot=1/.test(location.search)) {   // 截图模式：跳过自检，并把过渡快进到终态（无头浏览器不推进 CSS 过渡）
+    showcase();
+    document.getAnimations().forEach(function (a) { try { a.finish(); } catch (e) { a.currentTime = 1500; a.pause(); } });   // 循环动画停在 1.5 秒处，涟漪、光圈看得见
+  } else selfTest();
+})();
+</script>
+</body>
+</html>

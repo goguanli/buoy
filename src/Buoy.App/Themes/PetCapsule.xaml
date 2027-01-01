@@ -1,0 +1,253 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 桌宠形态专属的卡通气泡胶囊（Controls/PetCapsuleView）配色与按钮样式；边条胶囊仍用 BarCapsule.xaml -->
+    <SolidColorBrush x:Key="PetCapLineBrush" Color="#8AB6FF" />
+    <SolidColorBrush x:Key="PetCapCardBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="PetCapInkBrush" Color="#51617C" />
+    <SolidColorBrush x:Key="PetCapBlueBrush" Color="#2A62E2" />
+    <SolidColorBrush x:Key="PetCapSoftTextBrush" Color="#3D4A5E" />
+    <SolidColorBrush x:Key="PetCapMutedBrush" Color="#5E6C84" />
+    <SolidColorBrush x:Key="PetCapNumBrush" Color="#101828" />
+    <SolidColorBrush x:Key="PetCapDotBrush" Color="#BFD6FF" />
+
+    <SolidColorBrush x:Key="PetMetricAllBg" Color="#F2F7FF" />
+    <SolidColorBrush x:Key="PetMetricAllBorder" Color="#D6E5FF" />
+    <SolidColorBrush x:Key="PetMetricAllHover" Color="#9FC2FF" />
+    <SolidColorBrush x:Key="PetMetricAllNum" Color="#101828" />
+    <SolidColorBrush x:Key="PetMetricOpenBg" Color="#E6F0FF" />
+    <SolidColorBrush x:Key="PetMetricOpenBorder" Color="#B9D4FF" />
+    <SolidColorBrush x:Key="PetMetricOpenHover" Color="#7FA9F5" />
+    <SolidColorBrush x:Key="PetMetricOverdueBg" Color="#FFF3E2" />
+    <SolidColorBrush x:Key="PetMetricOverdueBorder" Color="#FFD5A6" />
+    <SolidColorBrush x:Key="PetMetricOverdueHover" Color="#F0AE64" />
+    <SolidColorBrush x:Key="PetMetricOverdueNum" Color="#C2620D" />
+    <SolidColorBrush x:Key="PetMetricUrgentBg" Color="#FFEAED" />
+    <SolidColorBrush x:Key="PetMetricUrgentBorder" Color="#FFC6CE" />
+    <SolidColorBrush x:Key="PetMetricUrgentHover" Color="#F2929E" />
+    <SolidColorBrush x:Key="PetMetricUrgentNum" Color="#DC4C56" />
+
+    <SolidColorBrush x:Key="PetPluginBg" Color="#F2F7FF" />
+    <SolidColorBrush x:Key="PetPluginBorder" Color="#D6E5FF" />
+    <SolidColorBrush x:Key="PetPluginHoverBg" Color="#E6F0FF" />
+    <SolidColorBrush x:Key="PetPluginHoverBorder" Color="#B9D4FF" />
+
+    <SolidColorBrush x:Key="PetAddBorder" Color="#3B84F5" />
+    <LinearGradientBrush x:Key="PetAddBrush" StartPoint="0.3,0" EndPoint="0.7,1">
+        <GradientStop Color="#FF5AA6FF" Offset="0" />
+        <GradientStop Color="#FF3B84F5" Offset="0.55" />
+        <GradientStop Color="#FF2A62E2" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- 指标小方块：34×34 圆角 11；Tag 里放悬停描边色 -->
+    <Style x:Key="PetMetricButton" TargetType="Button">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            CornerRadius="11"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1.5"
+                            RenderTransformOrigin="0.5,0.5">
+                        <Grid>
+                            <Border x:Name="Ring"
+                                    CornerRadius="11"
+                                    BorderThickness="1.5"
+                                    Opacity="0"
+                                    BorderBrush="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                            <Setter TargetName="Bd" Property="RenderTransform">
+                                <Setter.Value>
+                                    <ScaleTransform ScaleX="1.05" ScaleY="1.05" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                            <Setter TargetName="Bd" Property="RenderTransform">
+                                <Setter.Value>
+                                    <ScaleTransform ScaleX="0.93" ScaleY="0.93" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 泳道 / 盯住小横条：72×34 圆角 12，左侧色条 + 名称 + 数量 -->
+    <Style x:Key="PetStageTileButton" TargetType="Button">
+        <Setter Property="Width" Value="72" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Background" Value="{Binding SoftBrush}" />
+        <Setter Property="BorderBrush" Value="{Binding LineBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            CornerRadius="12"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1.5"
+                            RenderTransformOrigin="0.5,0.5">
+                        <Grid>
+                            <Border x:Name="Hover" Background="#12000000" CornerRadius="11" Opacity="0" />
+                            <Rectangle Width="3.5" Height="20" RadiusX="2" RadiusY="2"
+                                       Fill="{Binding ColorBrush}" HorizontalAlignment="Left" Margin="7,0,0,0" />
+                            <Grid Margin="16,0,8,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding Name}"
+                                           FontSize="10.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource PetCapSoftTextBrush}"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
+                                           Margin="0,0,3,0" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding CountText}"
+                                           FontSize="13"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource PetCapNumBrush}"
+                                           VerticalAlignment="Center" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Hover" Property="Opacity" Value="1" />
+                            <Setter TargetName="Bd" Property="RenderTransform">
+                                <Setter.Value>
+                                    <ScaleTransform ScaleX="1.03" ScaleY="1.03" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Hover" Property="Opacity" Value="1" />
+                            <Setter TargetName="Hover" Property="Background" Value="#24000000" />
+                            <Setter TargetName="Bd" Property="RenderTransform">
+                                <Setter.Value>
+                                    <ScaleTransform ScaleX="0.95" ScaleY="0.95" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 插件圆钮：30×30 -->
+    <Style x:Key="PetPluginButton" TargetType="Button">
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="{StaticResource PetPluginBg}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PetPluginBorder}" />
+        <Setter Property="Foreground" Value="{StaticResource PetCapInkBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            CornerRadius="15"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1.5"
+                            RenderTransformOrigin="0.5,0.5">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          TextElement.Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource PetPluginHoverBg}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource PetPluginHoverBorder}" />
+                            <Setter Property="Foreground" Value="{StaticResource PetCapBlueBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="RenderTransform">
+                                <Setter.Value>
+                                    <ScaleTransform ScaleX="0.92" ScaleY="0.92" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 新建任务钮：36×36 圆角 12，蓝色渐变 -->
+    <Style x:Key="PetAddButton" TargetType="Button">
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            CornerRadius="12"
+                            BorderBrush="{StaticResource PetAddBorder}"
+                            BorderThickness="1.5"
+                            Background="{StaticResource PetAddBrush}"
+                            RenderTransformOrigin="0.5,0.5">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#2A62E2" BlurRadius="5" ShadowDepth="2" Direction="270"
+                                              Opacity="0.35" RenderingBias="Performance" />
+                        </Border.Effect>
+                        <Grid>
+                            <Border CornerRadius="10,10,10,10" Height="9" Margin="2,1.5,2,0" VerticalAlignment="Top"
+                                    IsHitTestVisible="False">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#73FFFFFF" Offset="0" />
+                                        <GradientStop Color="#00FFFFFF" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="RenderTransform">
+                                <Setter.Value>
+                                    <ScaleTransform ScaleX="1.05" ScaleY="1.05" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="RenderTransform">
+                                <Setter.Value>
+                                    <ScaleTransform ScaleX="0.93" ScaleY="0.93" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

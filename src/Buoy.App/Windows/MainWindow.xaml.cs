@@ -24,6 +24,7 @@ using Buoy.App.Platform;
 using Buoy.App.Services;
 using Buoy.App.ViewModels;
 using Buoy.Core;
+using Buoy.Data;
 
 namespace Buoy.App.Windows;
 
@@ -135,13 +136,11 @@ public partial class MainWindow : Window
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
-        DataPathText.Text = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "Buoy",
-            "buoy.db");
+        DataPathText.Text = BuoyPaths.DatabaseFile;
         _tickerTimer.Tick += TickerTimer_Tick;
         ApplyRemoteContent(RemoteContent.Default);
         SyncAppearance();
+        PetTopmostBox.SelectedIndex = _viewModel.PetTopmost ? 0 : 1;
         PluginBrowser.Attach(viewModel);
         PluginBrowser.OpenRequested += id => OpenPluginRequested?.Invoke(id);
         PluginBrowser.RescanRequested += (_, _) => RescanPluginsRequested?.Invoke(this, EventArgs.Empty);
@@ -160,7 +159,7 @@ public partial class MainWindow : Window
     /// <summary>应用远程/缓存/内置的帮助提示与关于信息；版本号始终读取程序集。</summary>
     public void ApplyRemoteContent(RemoteContent content)
     {
-        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
+        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.1.0";
         AboutVersionText.Text = $"{content.AboutName} {version}";
         AboutTaglineText.Text = content.AboutTagline;
         AboutDescriptionText.Text = content.AboutDescription;
@@ -2133,6 +2132,15 @@ public partial class MainWindow : Window
     private void Glass_Click(object sender, RoutedEventArgs e)
     {
         ThemeService.SetGlass(_viewModel, GlassCheck.IsChecked == true);
+    }
+
+    // 桌宠显示层级：始终置顶 / 不挡窗口。窗口还在初始化、没接上数据时什么都不做
+    private void PetTopmostBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (DataContext is BoardViewModel viewModel)
+        {
+            viewModel.PetTopmost = PetTopmostBox.SelectedIndex == 0;
+        }
     }
 
     private void AutoStart_Click(object sender, RoutedEventArgs e)

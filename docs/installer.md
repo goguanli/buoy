@@ -31,12 +31,12 @@
 - 开始菜单：`小浮标` 快捷方式（始终创建）
 - 桌面快捷方式：可选，默认不勾选
 - 开机自动启动：可选，默认不勾选；写入 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Buoy`
-- 用户数据：始终保存在 `%APPDATA%\Buoy\buoy.db`，与安装目录无关
+- 用户数据：保存在安装目录下的 `data\buoy.db`（照片、插件、插件数据、缓存、日志也都在该 `data` 目录内），跟随安装目录；旧版 `%APPDATA%\Buoy` 中的数据在新版首次启动时整份搬迁到 `data`（程序目录不可写时继续使用 `%APPDATA%\Buoy`）
 - 内置插件：牛马选餐、牛马树洞、截图随安装包安装到 `{app}\plugins\<id>`，升级时一并更新
-- 自定义插件：仍可放到 `%APPDATA%\Buoy\plugins\<id>`；与内置插件同 id 时按版本比较，用户副本版本不低于内置版本才覆盖，旧版本用户副本会被内置新版取代
-- 插件数据：保存在 `%APPDATA%\Buoy\plugin-data\<id>`，升级不丢失
+- 自定义插件：仍可放到 `<安装目录>\data\plugins\<id>`；与内置插件同 id 时按版本比较，用户副本版本不低于内置版本才覆盖，旧版本用户副本会被内置新版取代
+- 插件数据：保存在 `<安装目录>\data\plugin-data\<id>`，升级不丢失
 - 升级：应用内「设置 › 关于 › 检查更新」或直接运行任意位置的安装包，都以同一 AppId 原地覆盖，保留数据；已有的开机自启项会自动改指向新安装位置
-- 卸载：删除程序、开始菜单/桌面快捷方式、开机自启项；**不删除** `%APPDATA%\Buoy` 中的用户数据
+- 卸载：删除程序文件、开始菜单/桌面快捷方式、开机自启项；**不删除**安装目录下 `data` 中的用户数据（未搬迁的旧版 `%APPDATA%\Buoy` 同样不删）
 
 静默安装/卸载（供脚本使用）：
 
@@ -55,7 +55,7 @@ rem 卸载：
 
 应用启动约 2 秒后会静默检查一次更新清单：发现比当前版本更高、且未被跳过的新版本时弹出主题化提醒，可选择「立即更新」「稍后提醒」或「跳过此版本」。跳过只针对当前版本（保存在本机设置 `update.skipped-version`），出现更高版本时仍会提醒；启动检测失败或已是最新版本时不打扰，设置页的手动「检查更新」始终可用。
 
-清单读取按 `https://gitee.com/goguanli/buoy/raw/master/update/latest.json`、`https://raw.githubusercontent.com/goguanli/buoy/master/update/latest.json` 顺序尝试，任一源成功即停止。下载时按清单里的 `url`、`mirrors` 顺序依次尝试安装包到 `%TEMP%\Buoy-update`，每个源下载后都会校验 SHA-256，某源失败或校验不符会自动切换到下一个源，全部失败才报错。校验通过后静默调起安装器（`/VERYSILENT /CLOSEAPPLICATIONS /RELAUNCH=1`），装完自动重启。失败只提示，不会改动当前版本；安装前会把数据库备份到 `%APPDATA%\Buoy\backups\pre-update-<时间>`。
+清单读取按 `https://gitee.com/goguanli/buoy/raw/master/update/latest.json`、`https://raw.githubusercontent.com/goguanli/buoy/master/update/latest.json` 顺序尝试，任一源成功即停止。下载时按清单里的 `url`、`mirrors` 顺序依次尝试安装包到 `%TEMP%\Buoy-update`，每个源下载后都会校验 SHA-256，某源失败或校验不符会自动切换到下一个源，全部失败才报错。校验通过后静默调起安装器（`/VERYSILENT /CLOSEAPPLICATIONS /RELAUNCH=1`），装完自动重启。失败只提示，不会改动当前版本；安装前会把数据库备份到 `<数据目录>\backups\pre-update-<时间>`。
 
 `update/latest.json` 示例：
 
@@ -85,7 +85,7 @@ rem 卸载：
 
 ## 远程内容与在线插件目录
 
-客户端在启动时、每 12 小时以及点击插件页「刷新目录」时读取仓库里的两个静态 JSON，地址统一由 `RemoteResources.RawBase` 决定（当前为 `https://gitee.com/goguanli/buoy/raw/master/`）。仓库必须公开、raw 文件可被匿名访问；换 GitHub / GitLab 托管时只改 `RemoteResources.RawBase`，并同步 `update/plugins.json` 里的插件与图标直链。读取失败时继续显示 `%APPDATA%\Buoy\cache\` 里的上次结果；内容缺失或非法时回退内置默认。
+客户端在启动时、每 12 小时以及点击插件页「刷新目录」时读取仓库里的两个静态 JSON，地址统一由 `RemoteResources.RawBase` 决定（当前为 `https://gitee.com/goguanli/buoy/raw/master/`）。仓库必须公开、raw 文件可被匿名访问；换 GitHub / GitLab 托管时只改 `RemoteResources.RawBase`，并同步 `update/plugins.json` 里的插件与图标直链。读取失败时继续显示 `<安装目录>\data\cache\` 里的上次结果；内容缺失或非法时回退内置默认。
 
 `update/content.json`（改完推送即生效，无需发版）：
 
@@ -120,7 +120,7 @@ rem 卸载：
 - `iconUrl`、`downloadUrl`：仅允许 HTTPS（或本机回环 HTTP）；ZIP 包不超过 32 MB，图标不超过 512 KB
 - `sha256`：ZIP 包校验值，不符会拒绝安装；单条字段非法只跳过该条
 
-安装 / 更新流程：用户点击「安装 / 更新」后才下载 ZIP，校验 SHA-256，解压到 `%APPDATA%\Buoy\plugin-staging` 并校验 `plugin.json` 的 id、版本、kind 与入口，再替换到 `%APPDATA%\Buoy\plugins\<id>`；更新运行中的插件会先卸载，文件被占用时排到 `%APPDATA%\Buoy\plugin-pending\<id>`，下次启动自动生效。缓存与图标位于 `%APPDATA%\Buoy\cache\` 和 `%APPDATA%\Buoy\plugin-icons\`。
+安装 / 更新流程：用户点击「安装 / 更新」后才下载 ZIP，校验 SHA-256，解压到 `<安装目录>\data\plugin-staging` 并校验 `plugin.json` 的 id、版本、kind 与入口，再替换到 `<安装目录>\data\plugins\<id>`；更新运行中的插件会先卸载，文件被占用时排到 `<安装目录>\data\plugin-pending\<id>`，下次启动自动生效。缓存与图标位于 `<安装目录>\data\cache\` 和 `<安装目录>\data\plugin-icons\`。
 
 发布新插件：把插件构建目录（内含 `plugin.json` 与入口程序集，放在 ZIP 根目录或单层文件夹内均可）压成 ZIP，计算 SHA-256，上传 ZIP 与图标到可匿名访问的 HTTPS 地址，再把条目写入 `update/plugins.json` 并推送仓库即可。
 

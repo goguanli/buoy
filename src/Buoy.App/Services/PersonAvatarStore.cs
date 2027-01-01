@@ -2,21 +2,19 @@ using System;
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Buoy.Data;
 
 namespace Buoy.App.Services;
 
 /// <summary>
-/// 人物头像文件：统一放在 %APPDATA%\Buoy\avatars，数据库只存文件名。
+/// 人物头像文件：统一放在数据目录下的 avatars（数据目录跟随程序目录），数据库只存文件名。
 /// 读取失败或文件被删时返回 null，界面自动回落到首字圆形头像。
 /// </summary>
 public static class PersonAvatarStore
 {
     private static readonly string[] AllowedExtensions = [".png", ".jpg", ".jpeg", ".bmp", ".gif"];
 
-    public static string RootDirectory { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Buoy",
-        "avatars");
+    public static string RootDirectory => Path.Combine(BuoyPaths.DataRoot, "avatars");
 
     public static bool IsSupported(string path) =>
         Array.IndexOf(AllowedExtensions, Path.GetExtension(path).ToLowerInvariant()) >= 0;

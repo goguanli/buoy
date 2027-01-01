@@ -53,6 +53,9 @@ public sealed class TrayService : IDisposable
     public event EventHandler? ToggleBarRequested;
     public event EventHandler? ExitRequested;
 
+    /// <summary>托盘第二项的文字，随驻留形态变化：显示 / 隐藏边条、显示 / 隐藏桌宠。</summary>
+    public string ToggleLabel { get; set; } = "显示 / 隐藏边条";
+
     public void Dispose()
     {
         if (_disposed)
@@ -143,7 +146,7 @@ public sealed class TrayService : IDisposable
         try
         {
             AppendMenu(menu, MfString, CmdOpenPanel, "打开看板");
-            AppendMenu(menu, MfString, CmdToggleBar, "显示 / 隐藏边条");
+            AppendMenu(menu, MfString, CmdToggleBar, ToggleLabel);
             AppendMenu(menu, MfSeparator, 0, null);
             AppendMenu(menu, MfString, CmdExit, "退出小浮标");
 

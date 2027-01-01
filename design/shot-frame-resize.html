@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>小浮标 · 截图选框调整大小设计稿</title>
+<style>
+  :root {
+    --bg: #eef2f8;
+    --accent: #2f6feb;
+    --accent-text: #2960d0;
+    --accent-soft: #ebf1fe;
+    --accent-line: #c7d8fa;
+    --text: #101828;
+    --muted: #5f6c82;
+    --faint: #7d8a9e;
+    --line: #e4eaf2;
+    --danger: #dc4c56;
+    --success: #15855f;
+    --shadow: 0 18px 50px rgba(15, 23, 42, .14), 0 2px 8px rgba(15, 23, 42, .04);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    color: var(--text); -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(1000px 520px at 8% -6%, #e1ebff 0%, rgba(225, 235, 255, 0) 60%),
+      radial-gradient(900px 480px at 100% 0%, #e9f0ff 0%, rgba(233, 240, 255, 0) 58%),
+      var(--bg);
+  }
+  .page { max-width: 1240px; margin: 0 auto; padding: 34px 20px 72px; }
+  .kicker { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(47,111,235,.1); border: 1px solid rgba(47,111,235,.28); color: var(--accent); font-size: 11px; letter-spacing: .6px; }
+  .kicker::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  h1 { margin: 14px 0 8px; font-size: 28px; letter-spacing: -.4px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .sub { margin: 0 0 24px; max-width: 980px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+  .section { margin-top: 30px; }
+  .cap { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 10px; flex-wrap: wrap; }
+  .cap .no { flex: none; width: 24px; height: 24px; border-radius: 8px; display: inline-grid; place-items: center;
+    font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); align-self: center; }
+  .cap .name { font-size: 14px; font-weight: 600; }
+  .cap .desc { font-size: 11.5px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 20px; align-items: start; }
+  .card { background: #fff; border: 1px solid #dce3ee; border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+  .pad { padding: 18px 20px; }
+  .pad h3 { margin: 0 0 10px; font-size: 13px; }
+  .pad ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.9; }
+  .pad ul b { color: var(--text); font-weight: 600; }
+  .pad code { font-family: Consolas, monospace; font-size: 11px; background: #f2f5fa; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; color: #36445c; }
+
+  /* ============ 编辑层（全屏遮罩 + 选框控制点） ============ */
+  .stage { position: relative; height: 470px; overflow: hidden; background: #060b14; user-select: none; touch-action: none; }
+  .world { position: absolute; left: 0; top: 0; background: linear-gradient(135deg, #edf3fb 0%, #dbe7f6 52%, #e9f0fb 100%); overflow: hidden; }
+  .w-topbar { position: absolute; left: 24px; right: 24px; top: 20px; height: 36px; border-radius: 10px; background: #fff;
+    box-shadow: 0 6px 16px rgba(15,23,42,.08); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--muted); font-size: 11px; }
+  .w-dot { width: 9px; height: 9px; border-radius: 50%; background: #d7e1ef; }
+  .w-cards { position: absolute; left: 24px; right: 24px; top: 74px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .w-card { height: 118px; border-radius: 14px; background: #fff; border: 1px solid #e3eaf4; padding: 14px; box-shadow: 0 8px 20px rgba(15,23,42,.06); }
+  .w-card i { display: block; height: 9px; width: 56%; border-radius: 99px; background: #dce6f3; margin-bottom: 10px; }
+  .w-card b { display: block; height: 12px; width: 78%; border-radius: 99px; background: #c7d6eb; margin-bottom: 8px; }
+  .w-card span { display: block; height: 8px; width: 100%; border-radius: 99px; background: #e8eef7; margin-bottom: 7px; }
+  .w-card span:last-child { width: 65%; }
+  .w-card.hot { border-color: #f2c6ca; background: #fff6f6; }
+  .w-card.warm { border-color: #f5ddba; background: #fffaf2; }
+  .w-cards.row2 { top: 210px; }
+  .w-banner { position: absolute; left: 24px; right: 24px; bottom: 26px; height: 56px; border-radius: 14px; background: #ffffffcc;
+    border: 1px dashed #b9cbe6; display: flex; align-items: center; padding: 0 16px; color: var(--muted); font-size: 12px; }
+
+  .dim { position: absolute; background: rgba(6, 11, 20, .72); pointer-events: none; }
+  .frame { position: absolute; overflow: hidden; outline: 1.5px solid #3b82f6; outline-offset: -1px; pointer-events: none; }
+  .frame .world { pointer-events: none; }
+  .anno-layer { position: absolute; inset: 0; pointer-events: none; }
+  .anno-rect { position: absolute; border: 2.5px solid #e5484d; }
+  .anno-text { position: absolute; color: #e5484d; font-size: 15px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 0 #fff; }
+  .anno-arrow { position: absolute; width: 96px; height: 58px; overflow: visible; }
+
+  .handle { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; display: grid; place-items: center;
+    cursor: pointer; z-index: 6; }
+  .handle::before { content: ""; width: 9px; height: 9px; border-radius: 2px; background: #fff; border: 1.5px solid #3b82f6;
+    box-shadow: 0 1px 3px rgba(15,23,42,.3); transition: transform .1s ease; }
+  .handle:hover::before { transform: scale(1.18); }
+  .h-nw { cursor: nwse-resize; } .h-se { cursor: nwse-resize; }
+  .h-ne { cursor: nesw-resize; } .h-sw { cursor: nesw-resize; }
+  .h-n, .h-s { cursor: ns-resize; } .h-w, .h-e { cursor: ew-resize; }
+
+  .badge { position: absolute; padding: 4px 9px; border-radius: 6px; background: rgba(15,23,42,.92); color: #fff;
+    font: 11.5px Consolas, monospace; pointer-events: none; white-space: nowrap; z-index: 4; }
+  .toolbar { position: absolute; display: flex; align-items: center; gap: 0; padding: 8px 10px 7px; border-radius: 14px;
+    background: #fff; border: 1px solid #e4eaf2; box-shadow: 0 12px 28px rgba(15,23,42,.26); white-space: nowrap;
+    z-index: 5; pointer-events: none; max-width: calc(100% - 16px); overflow: hidden; }
+  .tb-sep { width: 1px; height: 18px; background: #e4eaf2; margin: 0 8px; flex: none; }
+  .tb-btn { height: 30px; padding: 0 10px; border-radius: 999px; font-size: 12px; color: var(--muted);
+    display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; border: 0; background: transparent;
+    font-family: inherit; flex: none; }
+  .tb-btn.on { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+  .tb-btn.small { padding: 0 8px; font-size: 11.5px; }
+  .tb-btn.primary { background: var(--accent); color: #fff; font-weight: 600; }
+  .dot { width: 22px; height: 22px; margin: 0 2px; border-radius: 50%; border: 1.5px solid transparent; display: inline-grid; place-items: center; flex: none; }
+  .dot i { width: 14px; height: 14px; border-radius: 50%; display: block; }
+  .dot.on { border-color: var(--text); }
+  .tb-right { display: flex; align-items: center; gap: 6px; margin-left: 6px; flex: none; }
+
+  .stage-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px;
+    border-top: 1px solid var(--line); background: #fbfcfe; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; }
+  .stage-foot .status { color: var(--text); }
+  .reset-btn { height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff;
+    color: var(--muted); font-size: 11.5px; cursor: pointer; font-family: inherit; }
+  .reset-btn:hover { border-color: var(--accent-line); color: var(--accent-text); background: var(--accent-soft); }
+
+  .cursor-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .cursor-table td { padding: 7px 0; border-bottom: 1px solid var(--line); color: var(--muted); vertical-align: middle; }
+  .cursor-table tr:last-child td { border-bottom: 0; }
+  .cursor-table td:first-child { width: 112px; color: var(--text); font-weight: 600; }
+  .mini-frame { position: relative; width: 78px; height: 44px; border: 1.5px solid #3b82f6; background: #f3f7ff; border-radius: 1px; }
+  .mini-frame .mh { position: absolute; width: 7px; height: 7px; background: #fff; border: 1.5px solid #3b82f6; border-radius: 1.5px; }
+  .mini-frame .mh.tl { left: -4px; top: -4px; } .mini-frame .mh.t { left: 50%; top: -4px; margin-left: -3.5px; }
+  .mini-frame .mh.tr { right: -4px; top: -4px; } .mini-frame .mh.r { right: -4px; top: 50%; margin-top: -3.5px; }
+  .mini-frame .mh.br { right: -4px; bottom: -4px; } .mini-frame .mh.b { left: 50%; bottom: -4px; margin-left: -3.5px; }
+  .mini-frame .mh.bl { left: -4px; bottom: -4px; } .mini-frame .mh.l { left: -4px; top: 50%; margin-top: -3.5px; }
+
+  @media (max-width: 900px) {
+    h1 { font-size: 24px; }
+    .stage { height: 430px; }
+    .toolbar { padding: 6px 8px; }
+    .tb-sep { margin: 0 5px; }
+    .tb-btn { padding: 0 8px; }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 24px 14px 56px; }
+    .grid { grid-template-columns: 1fr; }
+    .stage { height: 360px; }
+    .w-cards { grid-template-columns: repeat(2, 1fr); }
+    .w-cards .w-card:nth-child(3) { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="kicker">截图插件 · 修复设计稿 · 2027-01-01</span>
+  <h1>截图编辑：拖动控制点调整<em>框选范围</em></h1>
+  <p class="sub">保持「松开直接进入编辑」不变。进入编辑后，选框的四个角和四条边出现 8 个控制点，拖动即可扩大或收缩截图范围；画面从同一张全屏快照重新裁切（往外拉能看到原屏露出的内容），已画的标注留在原来的屏幕位置、不跟着边框拉伸，工具条继续跟随选框。复制和保存按调整后的范围输出。</p>
+
+  <div class="section">
+    <div class="cap"><span class="no">1</span><span class="name">编辑层交互</span><span class="desc">直接拖动选框上的白色控制点；最小 16×16，不能拖出屏幕</span></div>
+    <div class="card">
+      <div class="stage" id="stage">
+        <div class="world" id="world">
+          <div class="w-topbar"><span class="w-dot"></span><span class="w-dot"></span><span class="w-dot"></span><span style="margin-left:8px">示例窗口 · 全屏快照</span></div>
+          <div class="w-cards">
+            <div class="w-card"><i></i><b></b><span></span><span></span></div>
+            <div class="w-card hot"><i></i><b></b><span></span><span></span></div>
+            <div class="w-card warm"><i></i><b></b><span></span><span></span></div>
+          </div>
+          <div class="w-cards row2">
+            <div class="w-card"><i></i><b></b><span></span><span></span></div>
+            <div class="w-card"><i></i><b></b><span></span><span></span></div>
+            <div class="w-card warm"><i></i><b></b><span></span><span></span></div>
+          </div>
+          <div class="w-banner">桌面 / 其它窗口 · 扩出选框时露出的就是这部分原屏画面</div>
+        </div>
+
+        <div class="dim" id="dTop"></div>
+        <div class="dim" id="dBottom"></div>
+        <div class="dim" id="dLeft"></div>
+        <div class="dim" id="dRight"></div>
+
+        <div class="frame" id="frame">
+          <div class="world" id="frameWorld">
+            <div class="w-topbar"><span class="w-dot"></span><span class="w-dot"></span><span class="w-dot"></span><span style="margin-left:8px">示例窗口 · 全屏快照</span></div>
+            <div class="w-cards">
+              <div class="w-card"><i></i><b></b><span></span><span></span></div>
+              <div class="w-card hot"><i></i><b></b><span></span><span></span></div>
+              <div class="w-card warm"><i></i><b></b><span></span><span></span></div>
+            </div>
+            <div class="w-cards row2">
+              <div class="w-card"><i></i><b></b><span></span><span></span></div>
+              <div class="w-card"><i></i><b></b><span></span><span></span></div>
+              <div class="w-card warm"><i></i><b></b><span></span><span></span></div>
+            </div>
+            <div class="w-banner">桌面 / 其它窗口 · 扩出选框时露出的就是这部分原屏画面</div>
+          </div>
+          <div class="anno-layer" id="annoLayer">
+            <div class="anno-rect" id="annoRect"></div>
+            <svg class="anno-arrow" id="annoArrow" viewBox="0 0 96 58">
+              <line x1="6" y1="52" x2="72" y2="14" stroke="#e5484d" stroke-width="3.5" stroke-linecap="round" />
+              <polygon points="88,6 62,12 76,30" fill="#e5484d" />
+            </svg>
+            <div class="anno-text" id="annoText">这段要改</div>
+          </div>
+        </div>
+
+        <div class="badge" id="badge">— × —</div>
+        <div class="toolbar" id="toolbar">
+          <span class="tb-btn on">笔</span><span class="tb-btn">方框</span><span class="tb-btn">箭头</span><span class="tb-btn">文字</span><span class="tb-btn">马赛克</span>
+          <span class="tb-sep"></span>
+          <span class="dot on"><i style="background:#E5484D"></i></span>
+          <span class="dot"><i style="background:#F59E0B"></i></span>
+          <span class="dot"><i style="background:#10B981"></i></span>
+          <span class="dot"><i style="background:#2F6FEB"></i></span>
+          <span class="dot"><i style="background:#FFFFFF;border:1px solid #d5dce8"></i></span>
+          <span class="dot"><i style="background:#111827"></i></span>
+          <span class="tb-sep"></span>
+          <span class="tb-btn small">细</span><span class="tb-btn small on">中</span><span class="tb-btn small">粗</span>
+          <span class="tb-sep"></span>
+          <span class="tb-btn">撤销</span><span class="tb-btn">重做</span>
+          <span class="tb-right">
+            <span class="tb-btn">保存</span>
+            <span class="tb-btn primary">完成</span>
+            <span class="tb-btn">✕</span>
+          </span>
+        </div>
+
+        <div class="handle h-nw" data-edge="nw" title="拖动调整左上角"></div>
+        <div class="handle h-n" data-edge="n" title="拖动调整上边"></div>
+        <div class="handle h-ne" data-edge="ne" title="拖动调整右上角"></div>
+        <div class="handle h-e" data-edge="e" title="拖动调整右边"></div>
+        <div class="handle h-se" data-edge="se" title="拖动调整右下角"></div>
+        <div class="handle h-s" data-edge="s" title="拖动调整下边"></div>
+        <div class="handle h-sw" data-edge="sw" title="拖动调整左下角"></div>
+        <div class="handle h-w" data-edge="w" title="拖动调整左边"></div>
+      </div>
+      <div class="stage-foot">
+        <span class="status" id="status">拖动白色控制点调整截图范围；标注留在原屏幕位置</span>
+        <button class="reset-btn" id="resetBtn" type="button">还原初始选框</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section grid">
+    <div class="card pad">
+      <h3>规则与边界</h3>
+      <ul>
+        <li><b>保持现有流程</b>：框选松手直接进入编辑；双击全屏、右键 / Esc 退出、P / R / A / T / M、Ctrl+Z / Y / C / S 都不变。</li>
+        <li><b>继续调整</b>：进入编辑后选框四角 + 四边共 8 个控制点；最小 16×16，四条边都不能拖出屏幕。</li>
+        <li><b>画面来源</b>：始终从同一张全屏快照按新范围重新裁切，往外拉露出原屏内容，所见即所得；不是把旧图拉伸。</li>
+        <li><b>标注不跟着变形</b>：已画的笔、方框、箭头、文字、马赛克留在原来的屏幕位置；左上边移动时跟着平移，超出新范围的由选框裁掉。</li>
+        <li><b>工具条跟随</b>：继续放在选框下方；下方放不下翻到上方，再不行贴底，水平方向夹在屏幕内。</li>
+        <li><b>输出</b>：完成（复制）与保存按调整后的范围输出，像素尺寸与选框物理像素一致。</li>
+      </ul>
+    </div>
+    <div class="card pad">
+      <h3>控制点与光标</h3>
+      <table class="cursor-table">
+        <tr>
+          <td><div class="mini-frame"><span class="mh tl"></span><span class="mh t"></span><span class="mh tr"></span><span class="mh r"></span><span class="mh br"></span><span class="mh b"></span><span class="mh bl"></span><span class="mh l"></span></div></td>
+          <td>8 个控制点：9×9 白底 + 1.5px 蓝描边，命中区 18×18；四角为斜向箭头光标，四边为上下 / 左右箭头光标。</td>
+        </tr>
+        <tr><td>拖动中</td><td>选框、快照裁切、遮罩、尺寸角标、控制点与工具条实时更新；松手即定稿，可继续拖动其他控制点。</td></tr>
+        <tr><td>极小与越界</td><td>缩到 16×16 为止；试图拖出屏幕外时停在屏幕边缘。</td></tr>
+        <tr><td>快照不可用时</td><td>（极少数全屏抓取失败的兜底路径）不显示控制点，保持原来的固定范围编辑。</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var frame = document.getElementById('frame');
+  var frameWorld = document.getElementById('frameWorld');
+  var badge = document.getElementById('badge');
+  var toolbar = document.getElementById('toolbar');
+  var status = document.getElementById('status');
+  var dims = {
+    top: document.getElementById('dTop'),
+    bottom: document.getElementById('dBottom'),
+    left: document.getElementById('dLeft'),
+    right: document.getElementById('dRight')
+  };
+  var annoRect = document.getElementById('annoRect');
+  var annoArrow = document.getElementById('annoArrow');
+  var annoText = document.getElementById('annoText');
+  var handles = {};
+  Array.prototype.forEach.call(document.querySelectorAll('.handle'), function (el) { handles[el.dataset.edge] = el; });
+
+  var MIN = 16;
+  var rect = { x: 0, y: 0, w: 0, h: 0 };
+  var initial = null;
+  var drag = null;
+
+  function SW() { return stage.clientWidth; }
+  function SH() { return stage.clientHeight; }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function reset() {
+    var w = SW(), h = SH();
+    rect = { x: Math.round(w * 0.22), y: Math.round(h * 0.18), w: Math.round(w * 0.54), h: Math.round(h * 0.50) };
+    initial = { x: rect.x, y: rect.y, w: rect.w, h: rect.h };
+    render();
+  }
+
+  function setFrame(next) {
+    rect = {
+      x: Math.max(0, Math.min(next.x, SW() - MIN)),
+      y: Math.max(0, Math.min(next.y, SH() - MIN)),
+      w: Math.min(Math.max(MIN, next.w), SW()),
+      h: Math.min(Math.max(MIN, next.h), SH())
+    };
+    if (rect.x + rect.w > SW()) rect.w = SW() - rect.x;
+    if (rect.y + rect.h > SH()) rect.h = SH() - rect.y;
+    render();
+  }
+
+  function render() {
+    var w = SW(), h = SH(), r = rect;
+    frame.style.left = r.x + 'px';
+    frame.style.top = r.y + 'px';
+    frame.style.width = r.w + 'px';
+    frame.style.height = r.h + 'px';
+    frameWorld.style.width = w + 'px';
+    frameWorld.style.height = h + 'px';
+    frameWorld.style.left = (-r.x) + 'px';
+    frameWorld.style.top = (-r.y) + 'px';
+
+    dims.top.style.cssText = 'left:0;top:0;width:' + w + 'px;height:' + r.y + 'px';
+    dims.bottom.style.cssText = 'left:0;top:' + (r.y + r.h) + 'px;width:' + w + 'px;height:' + (h - r.y - r.h) + 'px';
+    dims.left.style.cssText = 'left:0;top:' + r.y + 'px;width:' + r.x + 'px;height:' + r.h + 'px';
+    dims.right.style.cssText = 'left:' + (r.x + r.w) + 'px;top:' + r.y + 'px;width:' + (w - r.x - r.w) + 'px;height:' + r.h + 'px';
+
+    var pts = {
+      nw: [r.x, r.y], n: [r.x + r.w / 2, r.y], ne: [r.x + r.w, r.y], e: [r.x + r.w, r.y + r.h / 2],
+      se: [r.x + r.w, r.y + r.h], s: [r.x + r.w / 2, r.y + r.h], sw: [r.x, r.y + r.h], w: [r.x, r.y + r.h / 2]
+    };
+    Object.keys(pts).forEach(function (k) {
+      handles[k].style.left = pts[k][0] + 'px';
+      handles[k].style.top = pts[k][1] + 'px';
+    });
+
+    var rw = 140, rh = 72;
+    var ax = w * 0.34, ay = h * 0.27;
+    annoRect.style.width = rw + 'px';
+    annoRect.style.height = rh + 'px';
+    annoRect.style.left = (ax - r.x) + 'px';
+    annoRect.style.top = (ay - r.y) + 'px';
+    annoArrow.style.left = (w * 0.60 - r.x) + 'px';
+    annoArrow.style.top = (h * 0.22 - r.y) + 'px';
+    annoText.style.left = (w * 0.36 - r.x) + 'px';
+    annoText.style.top = (h * 0.62 - r.y) + 'px';
+
+    badge.textContent = Math.round(r.w) + ' × ' + Math.round(r.h);
+    var bw = badge.offsetWidth, bh = badge.offsetHeight;
+    var bl = clamp(r.x, 4, Math.max(4, w - bw - 4));
+    var bt = r.y - bh - 8;
+    if (bt < 4) bt = r.y + 8;
+    badge.style.left = bl + 'px';
+    badge.style.top = bt + 'px';
+
+    var tw = toolbar.offsetWidth, th = toolbar.offsetHeight;
+    var tl = clamp(r.x + r.w / 2 - tw / 2, 8, Math.max(8, w - tw - 8));
+    var below = r.y + r.h + 10, above = r.y - th - 10, tt;
+    if (below + th <= h - 8) tt = below;
+    else if (above >= 8) tt = above;
+    else tt = Math.max(8, h - th - 8);
+    toolbar.style.left = tl + 'px';
+    toolbar.style.top = tt + 'px';
+  }
+
+  function onDown(e) {
+    var edge = e.currentTarget.dataset.edge;
+    drag = { edge: edge, sx: e.clientX, sy: e.clientY, rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h } };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  }
+
+  function onMove(e) {
+    if (!drag) return;
+    var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    var r = drag.rect, edge = drag.edge, w = SW(), h = SH();
+    var left = r.x, top = r.y, right = r.x + r.w, bottom = r.y + r.h;
+    if (edge.indexOf('w') >= 0) left = clamp(r.x + dx, 0, right - MIN);
+    if (edge.indexOf('e') >= 0) right = clamp(r.x + r.w + dx, left + MIN, w);
+    if (edge.indexOf('n') >= 0) top = clamp(r.y + dy, 0, bottom - MIN);
+    if (edge.indexOf('s') >= 0) bottom = clamp(r.y + r.h + dy, top + MIN, h);
+    setFrame({ x: left, y: top, w: right - left, h: bottom - top });
+  }
+
+  function onUp() {
+    if (!drag) return;
+    drag = null;
+    status.textContent = '已调整到 ' + Math.round(rect.w) + ' × ' + Math.round(rect.h) + '；标注仍钉在原屏幕位置';
+  }
+
+  Object.keys(handles).forEach(function (k) { handles[k].addEventListener('pointerdown', onDown); });
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    reset();
+    status.textContent = '已还原初始选框';
+  });
+  window.addEventListener('resize', function () {
+    var w = SW(), h = SH();
+    if (!w || !h) return;
+    setFrame({ x: Math.min(rect.x, Math.max(0, w - rect.w)), y: Math.min(rect.y, Math.max(0, h - rect.h)),
+      w: Math.min(rect.w, w), h: Math.min(rect.h, h) });
+    if (!initial) initial = { x: rect.x, y: rect.y, w: rect.w, h: rect.h };
+  });
+
+  reset();
+
+  function dragHandle(edge, dx, dy) {
+    var el = handles[edge];
+    var hr = el.getBoundingClientRect();
+    var cx = hr.left + hr.width / 2, cy = hr.top + hr.height / 2;
+    var opts = { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 9 };
+    el.dispatchEvent(new PointerEvent('pointerdown', opts));
+    window.dispatchEvent(new PointerEvent('pointermove', Object.assign({}, opts, { clientX: cx + dx, clientY: cy + dy })));
+    window.dispatchEvent(new PointerEvent('pointerup', Object.assign({}, opts, { clientX: cx + dx, clientY: cy + dy })));
+  }
+
+  function selftest() {
+    var out = [], fails = 0;
+    function check(name, ok) { out.push((ok ? 'PASS ' : 'FAIL ') + name); if (!ok) fails++; }
+    function near(a, b) { return Math.abs(a - b) < 0.51; }
+
+    reset();
+    var base = { x: rect.x, y: rect.y, w: rect.w, h: rect.h };
+    dragHandle('se', 30, 20);
+    check('拖动右下角：宽高 +30/+20，左上不动', near(rect.w, base.w + 30) && near(rect.h, base.h + 20) && near(rect.x, base.x) && near(rect.y, base.y));
+
+    reset();
+    base = { x: rect.x, y: rect.y, w: rect.w, h: rect.h };
+    var annoBefore = { x: rect.x + parseFloat(annoRect.style.left), y: rect.y + parseFloat(annoRect.style.top) };
+    dragHandle('nw', 26, 16);
+    check('拖动左上角：左上 +26/+16，宽高 -26/-16', near(rect.x, base.x + 26) && near(rect.y, base.y + 16) && near(rect.w, base.w - 26) && near(rect.h, base.h - 16));
+    var annoAfter = { x: rect.x + parseFloat(annoRect.style.left), y: rect.y + parseFloat(annoRect.style.top) };
+    check('左上移动后标注仍钉在原屏幕位置', near(annoBefore.x, annoAfter.x) && near(annoBefore.y, annoAfter.y));
+
+    reset();
+    dragHandle('e', 40, 0);
+    check('拖动右边：只改宽', near(rect.w, initial.w + 40) && near(rect.h, initial.h) && near(rect.x, initial.x));
+    dragHandle('s', 0, 30);
+    check('拖动下边：只改高', near(rect.h, initial.h + 30) && near(rect.w, initial.w + 40));
+
+    reset();
+    dragHandle('se', -5000, -5000);
+    check('最小尺寸 16×16', rect.w === 16 && rect.h === 16);
+    dragHandle('nw', -5000, -5000);
+    check('拖出屏幕时停在 0,0', rect.x === 0 && rect.y === 0);
+    dragHandle('se', 5000, 5000);
+    check('拖出右下时停在屏幕边缘', rect.x + rect.w === SW() && rect.y + rect.h === SH());
+
+    check('遮罩与选框对齐', parseFloat(dims.top.style.height) === rect.y && parseFloat(dims.left.style.width) === rect.x);
+
+    reset();
+    var sr = stage.getBoundingClientRect(), tr = toolbar.getBoundingClientRect();
+    var below = tr.top >= sr.top + rect.y + rect.h + 9;
+    check('工具条在选框下方且不出屏幕', below && tr.left >= sr.left && tr.right <= sr.right + 1 && tr.bottom <= sr.bottom + 1);
+    dragHandle('s', 0, 5000);
+    tr = toolbar.getBoundingClientRect();
+    var above = tr.bottom <= sr.top + rect.y - 9;
+    check('选框贴底时工具条翻到上方', above && tr.top >= sr.top);
+    check('工具条不含「桌宠」等无关字样', document.body.innerText.indexOf('桌宠') === -1);
+
+    reset();
+    check('还原初始选框', rect.w === initial.w && rect.h === initial.h && rect.x === initial.x);
+
+    var summary = (fails === 0 ? 'PASS' : 'FAIL') + ' · ' + (out.length - fails) + '/' + out.length + ' · 截图选框调整设计稿';
+    document.title = summary;
+    return { fails: fails, results: out };
+  }
+
+  window.__resizeDemo = { get frame() { return Object.assign({}, rect); }, setFrame: setFrame, reset: reset, selftest: selftest };
+  if (location.hash.indexOf('selftest') >= 0) selftest();
+})();
+</script>
+</body>
+</html>

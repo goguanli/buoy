@@ -1,0 +1,162 @@
+<UserControl x:Class="Buoy.App.Controls.BarCapsuleView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Themes/BarCapsule.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- 边条折叠态那条胶囊：宽 58（卡片 48，四周留 5），圆角 17 -->
+    <Border x:Name="Card"
+            Margin="5"
+            CornerRadius="17"
+            Background="{DynamicResource BarSurfaceBrush}"
+            BorderBrush="{DynamicResource BarBorderVisualBrush}"
+            BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="10" ShadowDepth="1" Direction="270" Opacity="0.22"
+                              Color="#101828" RenderingBias="Performance" />
+        </Border.Effect>
+        <Grid ClipToBounds="True">
+            <StackPanel Margin="3,8,3,8" VerticalAlignment="Center">
+                <Button x:Name="BrandButton"
+                        Tag="bar-action"
+                        Style="{StaticResource BarBrandButton}"
+                        HorizontalAlignment="Center"
+                        Click="BrandButton_Click"
+                        ToolTip="打开主界面">
+                    <Image Width="28" Height="28" Source="/Assets/Buoy-64.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Button>
+
+                <!-- 指标卡：标签统一中性灰，仅数字按语义着色 -->
+                <Border Margin="0,6,0,0"
+                        CornerRadius="12"
+                        Background="{DynamicResource SurfaceAltBrush}"
+                        BorderBrush="{DynamicResource HairlineBrush}"
+                        BorderThickness="1"
+                        Padding="0,2">
+                    <StackPanel>
+                        <Button x:Name="AllStat" Tag="bar-action" Style="{StaticResource BarMetricButton}" Click="AllStat_Click" ToolTip="打开看板 · 查看全部任务">
+                            <StackPanel>
+                                <TextBlock Text="任务" FontSize="10" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="CountText" Text="0" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextBrush}" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="8,0" />
+                        <Button x:Name="OpenStat" Tag="bar-action" Style="{StaticResource BarMetricButton}" Click="OpenStat_Click" ToolTip="打开看板 · 只看未完成">
+                            <StackPanel>
+                                <TextBlock Text="未完成" FontSize="10" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="OpenText" Text="0" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <StackPanel x:Name="OverdueGroup" Visibility="Collapsed">
+                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="8,0" />
+                            <Button x:Name="OverdueStat" Tag="bar-action" Style="{StaticResource BarMetricButton}" Click="OverdueStat_Click" ToolTip="打开看板 · 只看逾期任务">
+                                <StackPanel>
+                                    <TextBlock Text="逾期" FontSize="10" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
+                                    <TextBlock x:Name="OverdueText" Text="0" FontSize="15" FontWeight="Bold" Foreground="{StaticResource OverdueBrush}" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <StackPanel x:Name="UrgentGroup" Visibility="Collapsed">
+                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="8,0" />
+                            <Button x:Name="UrgentStat" Tag="bar-action" Style="{StaticResource BarMetricButton}" Click="UrgentStat_Click" ToolTip="打开看板 · 只看紧急任务">
+                                <StackPanel>
+                                    <TextBlock Text="紧急" FontSize="10" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
+                                    <TextBlock x:Name="UrgentText" Text="0" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource DangerBrush}" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <ScrollViewer x:Name="StageScroller"
+                              Margin="0,6,0,0"
+                              Focusable="False"
+                              VerticalScrollBarVisibility="Hidden"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="StageList" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource BarStageTileButton}"
+                                        Tag="bar-action"
+                                        Click="BarStage_Click"
+                                        ToolTip="{Binding Name, StringFormat='打开看板 · 只看「{0}」'}">
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="从边条移除" Click="UnpinBarStage_Click" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- 桌宠独有：盯住了任务时多一块同款小方块；没盯时不占位 -->
+                <Button x:Name="FocusTile"
+                        Style="{StaticResource BarStageTileButton}"
+                        Visibility="Collapsed"
+                        Click="FocusTile_Click" />
+                <Border Height="1" Width="20" Background="{DynamicResource DividerBrush}" Margin="0,7,0,5" />
+                <ToggleButton x:Name="PinToggle"
+                              Style="{StaticResource BarPinToggle}"
+                              HorizontalAlignment="Center"
+                              Click="PinToggle_Click" />
+                <StackPanel x:Name="PluginGroup"
+                            HorizontalAlignment="Center"
+                            Visibility="Collapsed">
+                    <Button x:Name="PluginButton"
+                            Style="{StaticResource BarPluginButton}"
+                            Tag="bar-action"
+                            FontFamily="Segoe MDL2 Assets"
+                            Content="&#xEA86;"
+                            Width="32"
+                            Height="32"
+                            Click="PluginButton_Click"
+                            ToolTip="插件" />
+                </StackPanel>
+                <Button x:Name="AddButton"
+                        Tag="bar-action"
+                        Style="{StaticResource BarAddButton}"
+                        Content="&#xE710;"
+                        FontFamily="Segoe MDL2 Assets"
+                        FontSize="14"
+                        Width="38"
+                        Height="38"
+                        HorizontalAlignment="Center"
+                        Margin="0,6,0,0"
+                        Click="AddButton_Click"
+                        ToolTip="新建任务" />
+            </StackPanel>
+            <Border Background="{DynamicResource GlassSheenBrush}"
+                    Margin="4"
+                    CornerRadius="17"
+                    IsHitTestVisible="False" />
+            <!-- 任务卡、泳道头拖到边条上时的提示层 -->
+            <Border x:Name="DropOverlay"
+                    Margin="7"
+                    CornerRadius="13"
+                    Background="{DynamicResource AccentSoftBrush}"
+                    BorderBrush="{DynamicResource AccentBrush}"
+                    BorderThickness="1"
+                    Visibility="Collapsed"
+                    IsHitTestVisible="False">
+                <TextBlock Text="松手固定"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentTextBrush}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center">
+                    <TextBlock.LayoutTransform>
+                        <RotateTransform Angle="90" />
+                    </TextBlock.LayoutTransform>
+                </TextBlock>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

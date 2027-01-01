@@ -184,10 +184,17 @@ public partial class ItemEditorWindow : Window
 
         if (!ItemPhotoStore.IsSupported(dialog.FileName))
         {
-            UiHint.ShowError(NameBox, "不支持的图片格式，请选择 PNG、JPG、BMP、GIF 或 WEBP 图片。");
+            UiHint.ShowError(NameBox, ItemPhotoStore.UnsupportedFormatMessage);
             return;
         }
 
+        if (ItemPhotoStore.LoadFile(dialog.FileName) is null)
+        {
+            UiHint.ShowError(NameBox, ItemPhotoStore.UnreadableMessage);
+            return;
+        }
+
+        ShowError(null);
         if (_item is null)
         {
             _pendingPhotoPath = dialog.FileName;
@@ -245,6 +252,10 @@ public partial class ItemEditorWindow : Window
         {
             UiHint.ShowError(NameBox, "照片复制失败，请确认图片没有被其他程序占用。");
         }
+        catch (UnauthorizedAccessException)
+        {
+            UiHint.ShowError(NameBox, "照片保存失败，请检查磁盘空间或文件夹权限。");
+        }
     }
 
     private void RemovePhoto_Click(object sender, RoutedEventArgs e)
@@ -284,20 +295,22 @@ public partial class ItemEditorWindow : Window
     {
         if (_pendingPhotoPath is { } pending && ItemPhotoStore.LoadFile(pending) is { } pendingImage)
         {
-            ShowPhotoPreview(pendingImage);
+            ShowPhotoPreview(pendingImage, hasPhoto: true);
             return;
         }
 
-        ShowPhotoPreview(ItemPhotoStore.Load(_photo));
+        var image = ItemPhotoStore.Load(_photo);
+        // 库里记着照片但文件缺失/损坏时，仍显示「移除照片」，让用户能清掉这条坏记录
+        ShowPhotoPreview(image, hasPhoto: image is not null || _photo.Length > 0 || _pendingPhotoPath is not null);
     }
 
-    private void ShowPhotoPreview(ImageSource? image)
+    private void ShowPhotoPreview(ImageSource? image, bool hasPhoto)
     {
+        RemovePhotoButton.Visibility = hasPhoto ? Visibility.Visible : Visibility.Collapsed;
         if (image is null)
         {
             PhotoBox.Background = TryFindResource("CardBrush") as Brush ?? Brushes.Transparent;
             PhotoHint.Visibility = Visibility.Visible;
-            RemovePhotoButton.Visibility = Visibility.Collapsed;
             return;
         }
 
@@ -305,7 +318,6 @@ public partial class ItemEditorWindow : Window
         brush.Freeze();
         PhotoBox.Background = brush;
         PhotoHint.Visibility = Visibility.Collapsed;
-        RemovePhotoButton.Visibility = Visibility.Visible;
     }
 
     private void CategorySuggest_Click(object sender, RoutedEventArgs e)

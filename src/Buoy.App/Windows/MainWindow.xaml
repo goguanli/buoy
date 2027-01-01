@@ -4258,6 +4258,33 @@
                                         </DockPanel>
                                         <DockPanel Margin="0,14,0,0">
                                             <StackPanel>
+                                                <TextBlock Text="驻留形态" FontSize="12.5" />
+                                                <TextBlock Text="桌面上留一个入口：贴边的边条，或一只跟着任务变表情的阿标" FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <ComboBox x:Name="BarFormBox"
+                                                      DockPanel.Dock="Right"
+                                                      Width="112"
+                                                      Height="32"
+                                                      VerticalAlignment="Center"
+                                                      SelectedValuePath="Tag"
+                                                      SelectedValue="{Binding BarForm, Mode=TwoWay}">
+                                                <ComboBoxItem Content="边条" Tag="edge" />
+                                                <ComboBoxItem Content="阿标" Tag="pet" />
+                                            </ComboBox>
+                                        </DockPanel>
+                                        <StackPanel x:Name="EdgeOnlyRows">
+                                            <StackPanel.Style>
+                                                <Style TargetType="StackPanel">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsPetForm}" Value="True">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </StackPanel.Style>
+                                        <DockPanel Margin="0,14,0,0">
+                                            <StackPanel>
                                                 <TextBlock Text="边条位置" FontSize="12.5" />
                                                 <TextBlock Text="拖到屏幕边缘自动吸附，拖到中间自由悬浮，位置会被记住" FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
                                             </StackPanel>
@@ -4274,6 +4301,64 @@
                                                 <ComboBoxItem Content="贴底部" Tag="bottom" />
                                             </ComboBox>
                                         </DockPanel>
+                                        </StackPanel>
+                                        <StackPanel x:Name="PetOnlyRows">
+                                            <StackPanel.Style>
+                                                <Style TargetType="StackPanel">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsPetForm}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </StackPanel.Style>
+                                            <DockPanel Margin="0,14,0,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="阿标位置" FontSize="12.5" />
+                                                    <TextBlock Text="按住阿标拖到任意位置，位置会被记住" FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <DockPanel Margin="0,14,0,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="显示层级" FontSize="12.5" />
+                                                    <TextBlock Text="全屏应用在前台时自动避让" FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <ComboBox x:Name="PetTopmostBox"
+                                                          DockPanel.Dock="Right"
+                                                          Width="112"
+                                                          Height="32"
+                                                          VerticalAlignment="Center"
+                                                          SelectionChanged="PetTopmostBox_SelectionChanged">
+                                                    <ComboBoxItem Content="始终置顶" />
+                                                    <ComboBoxItem Content="不挡窗口" />
+                                                </ComboBox>
+                                            </DockPanel>
+                                            <DockPanel Margin="0,14,0,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="主动提醒" FontSize="12.5" />
+                                                    <TextBlock Text="出现逾期或紧急任务时说一次，不重复" FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <CheckBox AutomationProperties.Name="主动提醒"
+                                                          DockPanel.Dock="Right"
+                                                          HorizontalAlignment="Right"
+                                                          VerticalAlignment="Center"
+                                                          Style="{StaticResource ToggleCheck}"
+                                                          IsChecked="{Binding PetRemind, Mode=TwoWay}" />
+                                            </DockPanel>
+                                            <DockPanel Margin="0,14,0,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="随机段子" FontSize="12.5" />
+                                                    <TextBlock Text="每隔十几分钟冒一句，不讲重复的；告急时不讲" FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <CheckBox AutomationProperties.Name="随机段子"
+                                                          DockPanel.Dock="Right"
+                                                          HorizontalAlignment="Right"
+                                                          VerticalAlignment="Center"
+                                                          Style="{StaticResource ToggleCheck}"
+                                                          IsChecked="{Binding PetQuips, Mode=TwoWay}" />
+                                            </DockPanel>
+                                        </StackPanel>
                                         <DockPanel Margin="0,14,0,0">
                                             <StackPanel>
                                                 <TextBlock Text="全局快捷键" FontSize="12.5" />
@@ -4420,7 +4505,7 @@
                                     <StackPanel>
                                         <TextBlock Text="关于" FontSize="13" FontWeight="SemiBold" />
                                         <TextBlock x:Name="AboutVersionText"
-                                                   Text="小浮标 1.0.0"
+                                                   Text="小浮标 1.1.0"
                                                    FontSize="14"
                                                    FontWeight="SemiBold"
                                                    Margin="0,10,0,0" />

@@ -44,12 +44,31 @@ public partial class ShotEditorView : UserControl
         ("粗", 5.5, "ShotWidthThick")
     ];
 
-    private readonly Drawing.Bitmap _baseBitmap;
-    private readonly BitmapSource _baseSource;
-    private readonly double _selectionLeft;
-    private readonly double _selectionTop;
-    private readonly double _selectionWidth;
-    private readonly double _selectionHeight;
+    private const double MinFrameSize = 16;
+    private const double HandleHitSize = 18;
+    private const double HandleDotSize = 9;
+    private static readonly SolidColorBrush HandleAccent = CreateFrozenBrush(Color.FromRgb(0x3B, 0x82, 0xF6));
+
+    private static readonly (string Edge, string Label, string AutomationId, Cursor Cursor, double OffsetX, double OffsetY)[] HandleSpecs =
+    [
+        ("nw", "左上", "ShotHandleNw", Cursors.SizeNWSE, 0, 0),
+        ("n", "上", "ShotHandleN", Cursors.SizeNS, 0.5, 0),
+        ("ne", "右上", "ShotHandleNe", Cursors.SizeNESW, 1, 0),
+        ("e", "右", "ShotHandleE", Cursors.SizeWE, 1, 0.5),
+        ("se", "右下", "ShotHandleSe", Cursors.SizeNWSE, 1, 1),
+        ("s", "下", "ShotHandleS", Cursors.SizeNS, 0.5, 1),
+        ("sw", "左下", "ShotHandleSw", Cursors.SizeNESW, 0, 1),
+        ("w", "左", "ShotHandleW", Cursors.SizeWE, 0, 0.5)
+    ];
+
+    private readonly BitmapSource? _fullSnapshot;
+    private readonly List<(Border Handle, double OffsetX, double OffsetY)> _handles = [];
+    private Drawing.Bitmap _baseBitmap;
+    private BitmapSource _baseSource;
+    private double _selectionLeft;
+    private double _selectionTop;
+    private double _selectionWidth;
+    private double _selectionHeight;
     private readonly List<FrameworkElement> _elements = [];
     private readonly List<FrameworkElement> _redo = [];
     private readonly Dictionary<Tool, Button> _toolButtons = [];
@@ -69,6 +88,11 @@ public partial class ShotEditorView : UserControl
     private Polygon? _arrowHead;
     private Point _drawStart;
     private bool _drawing;
+    private string? _resizeEdge;
+    private Border? _resizeHandle;
+    private Point _resizeStart;
+    private Rect _resizeOrigin;
+    private bool _resizeMoved;
     private bool _status;
     private bool _copying;
     private bool _closed;
@@ -78,6 +102,7 @@ public partial class ShotEditorView : UserControl
         _requestClose = requestClose;
         _baseBitmap = bitmap;
         _baseSource = ShotBitmap.ToBitmapSource(bitmap);
+        _fullSnapshot = fullSnapshot;
         _selectionLeft = selection.X;
         _selectionTop = selection.Y;
         _selectionWidth = selection.Width;
@@ -99,8 +124,10 @@ public partial class ShotEditorView : UserControl
         BuildTools();
         BuildPalette();
         BuildWidths();
+        BuildHandles();
         UpdateToolVisuals();
         UpdateUndoRedo();
+        UpdateHandles();
         Annotations.Cursor = Cursors.Cross;
 
         _closeTimer = new DispatcherTimer();
@@ -185,6 +212,314 @@ public partial class ShotEditorView : UserControl
         }
 
         Toolbar.Margin = new Thickness(left, top, 0, 0);
+    }
+
+    private static SolidColorBrush CreateFrozenBrush(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private void BuildHandles()
+    {
+        foreach (var spec in HandleSpecs)
+        {
+            var handle = new Border
+            {
+                Width = HandleHitSize,
+                Height = HandleHitSize,
+                Background = Brushes.Transparent,
+                Cursor = spec.Cursor,
+                Tag = spec.Edge,
+                Child = new Border
+                {
+                    Width = HandleDotSize,
+                    Height = HandleDotSize,
+                    CornerRadius = new CornerRadius(2),
+                    Background = Brushes.White,
+                    BorderBrush = HandleAccent,
+                    BorderThickness = new Thickness(1.5),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            AutomationProperties.SetAutomationId(handle, spec.AutomationId);
+            AutomationProperties.SetName(handle, spec.Label);
+            handle.MouseLeftButtonDown += Handle_MouseLeftButtonDown;
+            handle.MouseMove += Handle_MouseMove;
+            handle.MouseLeftButtonUp += Handle_MouseLeftButtonUp;
+            handle.LostMouseCapture += Handle_LostMouseCapture;
+            _handles.Add((handle, spec.OffsetX, spec.OffsetY));
+            HandleLayer.Children.Add(handle);
+        }
+    }
+
+    private void UpdateHandles()
+    {
+        var canResize = _fullSnapshot is not null;
+        foreach (var (handle, offsetX, offsetY) in _handles)
+        {
+            if (!canResize)
+            {
+                handle.Visibility = Visibility.Collapsed;
+                continue;
+            }
+
+            handle.Visibility = Visibility.Visible;
+            Canvas.SetLeft(handle, _selectionLeft + (_selectionWidth * offsetX) - (HandleHitSize / 2));
+            Canvas.SetTop(handle, _selectionTop + (_selectionHeight * offsetY) - (HandleHitSize / 2));
+        }
+    }
+
+    private void Handle_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_status || _copying || _drawing || _fullSnapshot is null
+            || sender is not Border { Tag: string edge } handle)
+        {
+            return;
+        }
+
+        CommitText();
+        _resizeEdge = edge;
+        _resizeHandle = handle;
+        _resizeStart = e.GetPosition(this);
+        _resizeOrigin = new Rect(_selectionLeft, _selectionTop, _selectionWidth, _selectionHeight);
+        _resizeMoved = false;
+        handle.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void Handle_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_resizeEdge is null)
+        {
+            return;
+        }
+
+        var point = e.GetPosition(this);
+        var dx = point.X - _resizeStart.X;
+        var dy = point.Y - _resizeStart.Y;
+        var left = _resizeOrigin.Left;
+        var top = _resizeOrigin.Top;
+        var right = _resizeOrigin.Right;
+        var bottom = _resizeOrigin.Bottom;
+        var maxWidth = ActualWidth > 0 ? ActualWidth : Width;
+        var maxHeight = ActualHeight > 0 ? ActualHeight : Height;
+        if (_resizeEdge.Contains('w'))
+        {
+            left = Math.Clamp(_resizeOrigin.Left + dx, 0, right - MinFrameSize);
+        }
+        if (_resizeEdge.Contains('e'))
+        {
+            right = Math.Clamp(_resizeOrigin.Right + dx, left + MinFrameSize, maxWidth);
+        }
+        if (_resizeEdge.Contains('n'))
+        {
+            top = Math.Clamp(_resizeOrigin.Top + dy, 0, bottom - MinFrameSize);
+        }
+        if (_resizeEdge.Contains('s'))
+        {
+            bottom = Math.Clamp(_resizeOrigin.Bottom + dy, top + MinFrameSize, maxHeight);
+        }
+
+        ApplyFrame(new Rect(left, top, right - left, bottom - top));
+        e.Handled = true;
+    }
+
+    private void Handle_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_resizeEdge is null)
+        {
+            return;
+        }
+
+        FinishResize();
+        e.Handled = true;
+    }
+
+    private void Handle_LostMouseCapture(object sender, MouseEventArgs e)
+    {
+        if (_resizeEdge is not null)
+        {
+            FinishResize();
+        }
+    }
+
+    private void FinishResize()
+    {
+        var handle = _resizeHandle;
+        var moved = _resizeMoved;
+        _resizeEdge = null;
+        _resizeHandle = null;
+        _resizeMoved = false;
+        if (handle is { IsMouseCaptured: true })
+        {
+            handle.ReleaseMouseCapture();
+        }
+
+        if (moved)
+        {
+            // 底图换成新框的裁剪结果，后续马赛克按新框换算像素
+            var next = ToDrawingBitmap(_baseSource);
+            _baseBitmap.Dispose();
+            _baseBitmap = next;
+        }
+    }
+
+    private void ApplyFrame(Rect frame)
+    {
+        if (frame.Left == _selectionLeft && frame.Top == _selectionTop
+            && frame.Width == _selectionWidth && frame.Height == _selectionHeight)
+        {
+            return;
+        }
+
+        if (CropFromSnapshot(frame) is { } crop)
+        {
+            _baseSource = crop;
+            BaseImage.Source = crop;
+        }
+
+        // 画布原点跟着框走，标注反向平移，画面位置保持不动
+        var dx = _selectionLeft - frame.Left;
+        var dy = _selectionTop - frame.Top;
+        var frameSize = new Size(frame.Width, frame.Height);
+
+        _selectionLeft = frame.Left;
+        _selectionTop = frame.Top;
+        _selectionWidth = frame.Width;
+        _selectionHeight = frame.Height;
+        _resizeMoved = true;
+
+        StageHost.Width = _selectionWidth;
+        StageHost.Height = _selectionHeight;
+        StageHost.Margin = new Thickness(_selectionLeft, _selectionTop, 0, 0);
+        Annotations.Width = _selectionWidth;
+        Annotations.Height = _selectionHeight;
+        SelectionOutline.Width = _selectionWidth;
+        SelectionOutline.Height = _selectionHeight;
+        SelectionOutline.Margin = new Thickness(_selectionLeft, _selectionTop, 0, 0);
+
+        foreach (var element in _elements)
+        {
+            ShiftElement(element, dx, dy, frameSize);
+        }
+
+        foreach (var element in _redo)
+        {
+            ShiftElement(element, dx, dy, frameSize);
+        }
+
+        UpdateDim();
+        PositionToolbar();
+        UpdateHandles();
+    }
+
+    private BitmapSource? CropFromSnapshot(Rect frame)
+    {
+        var snapshot = _fullSnapshot;
+        if (snapshot is null || ActualWidth <= 0 || ActualHeight <= 0)
+        {
+            return null;
+        }
+
+        var scaleX = snapshot.PixelWidth / ActualWidth;
+        var scaleY = snapshot.PixelHeight / ActualHeight;
+        var left = Math.Clamp((int)Math.Floor(frame.Left * scaleX), 0, snapshot.PixelWidth - 1);
+        var top = Math.Clamp((int)Math.Floor(frame.Top * scaleY), 0, snapshot.PixelHeight - 1);
+        var right = Math.Clamp((int)Math.Ceiling(frame.Right * scaleX), left + 1, snapshot.PixelWidth);
+        var bottom = Math.Clamp((int)Math.Ceiling(frame.Bottom * scaleY), top + 1, snapshot.PixelHeight);
+        var crop = new CroppedBitmap(snapshot, new Int32Rect(left, top, right - left, bottom - top));
+        crop.Freeze();
+        return crop;
+    }
+
+    private static void ShiftElement(FrameworkElement element, double dx, double dy, Size frame)
+    {
+        switch (element)
+        {
+            case Canvas arrow:
+                arrow.Width = frame.Width;
+                arrow.Height = frame.Height;
+                foreach (var child in arrow.Children)
+                {
+                    if (child is FrameworkElement childElement)
+                    {
+                        ShiftElement(childElement, dx, dy, frame);
+                    }
+                }
+                break;
+            case Polyline polyline:
+                ShiftPoints(polyline.Points, dx, dy);
+                break;
+            case Polygon polygon:
+                ShiftPoints(polygon.Points, dx, dy);
+                break;
+            case Line line:
+                line.X1 += dx;
+                line.Y1 += dy;
+                line.X2 += dx;
+                line.Y2 += dy;
+                break;
+            default:
+                if (dx != 0 || dy != 0)
+                {
+                    Canvas.SetLeft(element, CanvasOffset(Canvas.GetLeft(element)) + dx);
+                    Canvas.SetTop(element, CanvasOffset(Canvas.GetTop(element)) + dy);
+                }
+                break;
+        }
+    }
+
+    private static void ShiftPoints(PointCollection points, double dx, double dy)
+    {
+        if (dx == 0 && dy == 0)
+        {
+            return;
+        }
+
+        for (var i = 0; i < points.Count; i++)
+        {
+            var point = points[i];
+            points[i] = new Point(point.X + dx, point.Y + dy);
+        }
+    }
+
+    private static double CanvasOffset(double value) => double.IsNaN(value) ? 0 : value;
+
+    private static Drawing.Bitmap ToDrawingBitmap(BitmapSource source)
+    {
+        BitmapSource bgra = source.Format == PixelFormats.Bgra32
+            ? source
+            : new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        var width = bgra.PixelWidth;
+        var height = bgra.PixelHeight;
+        var stride = width * 4;
+        var pixels = new byte[stride * height];
+        bgra.CopyPixels(pixels, stride, 0);
+
+        var bitmap = new Drawing.Bitmap(width, height, Drawing.Imaging.PixelFormat.Format32bppArgb);
+        var data = bitmap.LockBits(
+            new Drawing.Rectangle(0, 0, width, height),
+            Drawing.Imaging.ImageLockMode.WriteOnly,
+            Drawing.Imaging.PixelFormat.Format32bppArgb);
+        try
+        {
+            for (var y = 0; y < height; y++)
+            {
+                var row = data.Stride >= 0
+                    ? IntPtr.Add(data.Scan0, y * data.Stride)
+                    : IntPtr.Add(data.Scan0, (height - 1 - y) * data.Stride);
+                Marshal.Copy(pixels, y * stride, row, stride);
+            }
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+
+        return bitmap;
     }
 
     private void BuildTools()
@@ -855,15 +1190,21 @@ public partial class ShotEditorView : UserControl
 
     private BitmapSource Compose()
     {
-        var width = _baseBitmap.Width;
-        var height = _baseBitmap.Height;
+        var width = _baseSource.PixelWidth;
+        var height = _baseSource.PixelHeight;
         var visual = new DrawingVisual();
         using (var context = visual.RenderOpen())
         {
             context.DrawImage(_baseSource, new Rect(0, 0, width, height));
             if (Annotations.Children.Count > 0)
             {
-                var brush = new VisualBrush(Annotations) { Stretch = Stretch.Fill };
+                // 用绝对视口裁到当前框内，框外的标注不参与输出
+                var brush = new VisualBrush(Annotations)
+                {
+                    Stretch = Stretch.Fill,
+                    ViewboxUnits = BrushMappingMode.Absolute,
+                    Viewbox = new Rect(0, 0, _selectionWidth, _selectionHeight)
+                };
                 context.DrawRectangle(brush, null, new Rect(0, 0, width, height));
             }
         }

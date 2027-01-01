@@ -5,6 +5,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using Buoy.App.Services;
+using Buoy.Data;
 
 namespace Buoy.App.Plugins;
 
@@ -31,13 +32,11 @@ public static class PluginPackageInstaller
     public const long MaxExtractedBytes = 64L * 1024 * 1024;
     public const int MaxExtractedFiles = 500;
 
-    public static string DefaultStagingRoot => Path.Combine(AppData, "Buoy", "plugin-staging");
+    public static string DefaultStagingRoot => Path.Combine(BuoyPaths.DataRoot, "plugin-staging");
 
-    public static string DefaultPendingRoot => Path.Combine(AppData, "Buoy", "plugin-pending");
+    public static string DefaultPendingRoot => Path.Combine(BuoyPaths.DataRoot, "plugin-pending");
 
-    public static string DefaultBackupsRoot => Path.Combine(AppData, "Buoy", "plugin-backups");
-
-    private static string AppData => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+    public static string DefaultBackupsRoot => Path.Combine(BuoyPaths.DataRoot, "plugin-backups");
 
     public static StagedPlugin Stage(
         string zipPath,

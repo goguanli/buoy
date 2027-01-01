@@ -909,12 +909,7 @@ public sealed class BoardRepositoryTests : IDisposable
         reopened.Initialize();
 
         var migrated = new BoardRepository(reopened).LoadTaskAttachments(task.Id).Single();
-        var expected = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "Buoy",
-            "attachments",
-            task.Id,
-            "copy.txt");
+        var expected = Path.Combine(BuoyPaths.DataRoot, "attachments", task.Id, "copy.txt");
         Assert.Equal(expected, migrated.FilePath);
         Assert.Equal("旧文件.txt", migrated.FileName);
         Assert.Equal(1234, migrated.Size);

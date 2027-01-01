@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Media.Imaging;
 using Buoy.App.Platform;
 using Buoy.App.ViewModels;
+using Buoy.Data;
 using Buoy.Plugins;
 
 namespace Buoy.App.Plugins;
@@ -29,12 +30,12 @@ internal sealed class PluginHost : IDisposable
     public PluginHost(BoardViewModel viewModel)
     {
         _viewModel = viewModel;
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        _pluginsRoot = Path.Combine(appData, "Buoy", PluginsFolder);
+        var dataRoot = BuoyPaths.DataRoot;
+        _pluginsRoot = Path.Combine(dataRoot, PluginsFolder);
         _builtInPluginsRoot = Path.Combine(AppContext.BaseDirectory, PluginsFolder);
-        _dataRoot = Path.Combine(appData, "Buoy", DataFolder);
-        _pendingRoot = Path.Combine(appData, "Buoy", "plugin-pending");
-        _backupsRoot = Path.Combine(appData, "Buoy", "plugin-backups");
+        _dataRoot = Path.Combine(dataRoot, DataFolder);
+        _pendingRoot = Path.Combine(dataRoot, "plugin-pending");
+        _backupsRoot = Path.Combine(dataRoot, "plugin-backups");
     }
 
     public IReadOnlyList<PluginBarItem> BarItems =>

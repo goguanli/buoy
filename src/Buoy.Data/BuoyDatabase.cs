@@ -8,10 +8,7 @@ public sealed class BuoyDatabase
 {
     public BuoyDatabase(string? databasePath = null)
     {
-        DatabasePath = databasePath ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "Buoy",
-            "buoy.db");
+        DatabasePath = databasePath ?? BuoyPaths.DatabaseFile;
 
         ConnectionString = new SqliteConnectionStringBuilder
         {
@@ -164,10 +161,7 @@ public sealed class BuoyDatabase
 
         EnsureColumn(connection, "task_attachments", "file_path", "TEXT NOT NULL DEFAULT ''");
 
-        var legacyRoot = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "Buoy",
-            "attachments");
+        var legacyRoot = Path.Combine(BuoyPaths.DataRoot, "attachments");
 
         using var transaction = connection.BeginTransaction();
 

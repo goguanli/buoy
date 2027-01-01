@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Buoy.Data;
 
 namespace Buoy.App;
 
@@ -11,10 +12,7 @@ public static class CrashLogger
     {
         try
         {
-            var directory = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "Buoy",
-                "logs");
+            var directory = Path.Combine(BuoyPaths.DataRoot, "logs");
             Directory.CreateDirectory(directory);
             File.AppendAllText(
                 Path.Combine(directory, "crash.log"),

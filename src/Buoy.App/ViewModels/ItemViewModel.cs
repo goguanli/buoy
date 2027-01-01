@@ -86,18 +86,19 @@ public sealed class ItemViewModel : ObservableObject
         HasQuantity = Quantity.Length > 0;
         HasNote = Note.Length > 0;
         HasCategory = Category.Length > 0;
-        HasPhoto = Photo.Length > 0;
         IsOutOfStock = Status == ItemStatus.OutOfStock;
         UpdatedAt = item.UpdatedAt;
         TimeText = item.UpdatedAt.ToLocalTime().ToString("MM-dd HH:mm", CultureInfo.InvariantCulture);
         SearchText = $"{Name}\n{Spot}\n{Quantity}\n{Note}\n{Category}\n{CabinetName}";
 
-        if (HasPhoto && ItemPhotoStore.Load(Photo) is { } photo)
+        if (Photo.Length > 0 && ItemPhotoStore.Load(Photo) is { } photo)
         {
             var brush = new ImageBrush(photo) { Stretch = Stretch.UniformToFill };
             brush.Freeze();
             PhotoBrush = brush;
         }
+
+        HasPhoto = PhotoBrush is not null;
 
         if (HasCategory)
         {

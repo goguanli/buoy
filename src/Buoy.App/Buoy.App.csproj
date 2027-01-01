@@ -21,7 +21,7 @@
     <ApplicationIcon>Assets\Buoy.ico</ApplicationIcon>
     <Product>小浮标</Product>
     <Description>桌面边条式工作进度与泳道看板</Description>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
   </PropertyGroup>
 
 </Project>

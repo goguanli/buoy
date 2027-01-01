@@ -67,6 +67,19 @@ public sealed class BoardViewModel : ObservableObject
     private string _recordCountText = "共 0 条流程记录";
     private bool _panelPinned;
     private bool _barPinned;
+    private string _barForm = "pet";
+    private double _petLeft = double.NaN;
+    private double _petTop = double.NaN;
+    private bool _petTopmost;
+    private bool _petRemind;
+    private bool _petQuips;
+    private string? _focusTaskId;
+    private PetFocusInfo? _focusTask;
+    private PetState _petState = PetState.Empty;
+    private int _doneBaseline = -1;
+    private bool _alertBaseline;
+    private readonly PetAlertMemory _petAlerts = new();
+    private readonly Queue<PetAlertLine> _petAlertLines = new();
     private IReadOnlyList<Cabinet> _cabinetRecords = [];
     private List<ItemViewModel> _allItems = [];
     private long _selectedCabinetId;
@@ -127,6 +140,13 @@ public sealed class BoardViewModel : ObservableObject
         _barStageIds.AddRange(ParseStageIds(settings.Get("bar.stages")));
         _panelPinned = settings.Get("panel.pinned") == "1";
         _barPinned = settings.Get("bar.pinned") == "1";
+        _barForm = settings.Get("bar.form") == "edge" ? "edge" : "pet";
+        _petLeft = ParseBarPosition(settings.Get("bar.pet.left"));
+        _petTop = ParseBarPosition(settings.Get("bar.pet.top"));
+        _petTopmost = settings.Get("bar.pet.topmost") != "0";
+        _petRemind = settings.Get("bar.pet.remind") != "0";
+        _petQuips = settings.Get("bar.pet.quips") != "0";
+        _focusTaskId = settings.Get("bar.pet.focus") is { Length: > 0 } focus ? focus : null;
 
         // 下拉框按引用匹配选中项，这里换成集合里的实例，避免初始值不在列表里导致空白。
         _itemStatusFilter = ItemStatusFilters[0];
@@ -870,6 +890,131 @@ public sealed class BoardViewModel : ObservableObject
         }
     }
 
+    /// <summary>驻留形态：pet 阿标（默认），edge 边条。缺省或非法值一律当阿标。</summary>
+    public string BarForm
+    {
+        get => _barForm;
+        set
+        {
+            if (value is not ("edge" or "pet"))
+            {
+                return;
+            }
+
+            if (SetProperty(ref _barForm, value))
+            {
+                _settings.Set("bar.form", value);
+                OnPropertyChanged(nameof(IsPetForm));
+            }
+        }
+    }
+
+    public bool IsPetForm => _barForm == "pet";
+
+    /// <summary>桌宠位置（DIP）；NaN 表示还没放过，用工作区右下角的默认位置。</summary>
+    public double PetLeft => _petLeft;
+    public double PetTop => _petTop;
+
+    public void SetPetPosition(double left, double top)
+    {
+        _petLeft = left;
+        _petTop = top;
+        _settings.Set("bar.pet.left", left.ToString("0.##", CultureInfo.InvariantCulture));
+        _settings.Set("bar.pet.top", top.ToString("0.##", CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>桌宠始终置顶；关掉后是「不挡窗口」，会被最大化窗口盖住。</summary>
+    public bool PetTopmost
+    {
+        get => _petTopmost;
+        set
+        {
+            if (SetProperty(ref _petTopmost, value))
+            {
+                _settings.Set("bar.pet.topmost", value ? "1" : "0");
+            }
+        }
+    }
+
+    /// <summary>出现逾期或紧急任务时主动说一次。</summary>
+    public bool PetRemind
+    {
+        get => _petRemind;
+        set
+        {
+            if (SetProperty(ref _petRemind, value))
+            {
+                _settings.Set("bar.pet.remind", value ? "1" : "0");
+                if (!value)
+                {
+                    _petAlertLines.Clear();
+                    OnPropertyChanged(nameof(HasPetAlerts));
+                }
+            }
+        }
+    }
+
+    /// <summary>每隔十几分钟冒一句随机段子。</summary>
+    public bool PetQuips
+    {
+        get => _petQuips;
+        set
+        {
+            if (SetProperty(ref _petQuips, value))
+            {
+                _settings.Set("bar.pet.quips", value ? "1" : "0");
+            }
+        }
+    }
+
+    /// <summary>盯住的任务 id；「盯住」不改任务的任何字段。</summary>
+    public string? FocusTaskId => _focusTaskId;
+
+    /// <summary>盯住的任务现在显示在胶囊小方块上的内容；没盯或任务已完成、已删除时为 null。</summary>
+    public PetFocusInfo? FocusTask
+    {
+        get => _focusTask;
+        private set => SetProperty(ref _focusTask, value);
+    }
+
+    public void SetFocusTask(string? taskId)
+    {
+        if (taskId == _focusTaskId)
+        {
+            return;
+        }
+
+        _focusTaskId = taskId;
+        _settings.Set("bar.pet.focus", taskId ?? "");
+        OnPropertyChanged(nameof(FocusTaskId));
+        RefreshFocusTask();
+    }
+
+    /// <summary>桌宠当前情绪，任务一变就重算。「开心」是瞬时状态，由 <see cref="PetHappy"/> 触发、窗口计时。</summary>
+    public PetState PetState
+    {
+        get => _petState;
+        private set => SetProperty(ref _petState, value);
+    }
+
+    /// <summary>完成数比上一次多：任何地方完成了一个任务。</summary>
+    public event EventHandler? PetHappy;
+
+    /// <summary>还有等着说的提醒。</summary>
+    public bool HasPetAlerts => _petAlertLines.Count > 0;
+
+    /// <summary>取走下一条提醒（提醒气泡 6 秒收起后再取）。</summary>
+    public PetAlertLine? TakePetAlert()
+    {
+        if (!_petAlertLines.TryDequeue(out var line))
+        {
+            return null;
+        }
+
+        OnPropertyChanged(nameof(HasPetAlerts));
+        return line;
+    }
+
     /// <summary>插件启停变更（设置页 Toggle），AppController 据此刷新边条。</summary>
     public event EventHandler? PluginsChanged;
 
@@ -1200,8 +1345,66 @@ public sealed class BoardViewModel : ObservableObject
         LoadRecords();
         ReloadItems();
         ReloadPersons(board);
+        UpdatePet(board, doneStageIds, urgent, overdue, summary.Completed);
         BuildBarStages();
         TasksReloaded?.Invoke(this, EventArgs.Empty);
+    }
+
+    // ---- 桌宠：情绪、盯住、主动提醒、开心。状态是数据的纯函数，任何入口改了任务都会走到 Reload ----
+
+    private void UpdatePet(Board board, IReadOnlySet<long> doneStageIds, List<TaskItem> urgent, List<TaskItem> overdue, int completed)
+    {
+        // 盯住的任务完成或删除后自动取消
+        if (_focusTaskId is not null && FindFocusTask(board, doneStageIds) is null)
+        {
+            SetFocusTask(null);
+        }
+        else
+        {
+            RefreshFocusTask();
+        }
+
+        // 刚出现的逾期、紧急任务各说一次；启动时先认一遍现有的，不把老任务当成「刚出现」
+        var overdueIds = overdue.Select(task => task.Id).ToHashSet();
+        var fresh = _petAlerts.Take(overdueIds.Concat(urgent.Select(task => task.Id)).ToArray());
+        if (_alertBaseline && _petRemind && fresh.Count > 0)
+        {
+            foreach (var id in fresh)
+            {
+                var overdueTask = overdue.FirstOrDefault(task => task.Id == id);
+                var text = overdueTask is not null
+                    ? $"「{overdueTask.Title}」已经{DueDisplay.Describe(overdueTask.EndAt).Text}了"
+                    : $"「{urgent.First(task => task.Id == id).Title}」是紧急任务";
+                _petAlertLines.Enqueue(new PetAlertLine(id, text));
+            }
+
+            OnPropertyChanged(nameof(HasPetAlerts));
+        }
+
+        _alertBaseline = true;
+
+        // 完成数比上一次多，就是任何地方完成了一个任务
+        if (_doneBaseline >= 0 && completed > _doneBaseline)
+        {
+            PetHappy?.Invoke(this, EventArgs.Empty);
+        }
+
+        _doneBaseline = completed;
+        PetState = urgent.Count > 0 || overdue.Count > 0 ? PetState.Alert
+            : PanelDoing.Count > 0 ? PetState.Working
+            : OpenTasks > 0 ? PetState.Calm
+            : PetState.Empty;
+    }
+
+    private TaskItem? FindFocusTask(Board board, IReadOnlySet<long> doneStageIds) =>
+        _focusTaskId is null
+            ? null
+            : board.Tasks.FirstOrDefault(task => task.Id == _focusTaskId && !IsCompleted(task, doneStageIds));
+
+    private void RefreshFocusTask()
+    {
+        var task = _focusTaskId is null ? null : _repository.LoadTask(_focusTaskId);
+        FocusTask = task is null ? null : new PetFocusInfo(task.Id, task.Title, task.Progress, task.CardColor);
     }
 
     /// <summary>看板数据整体刷新完成（拖拽换阶段、保存、完成、删除等都会触发）。</summary>

@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Buoy.App.Plugins;
+using Buoy.Data;
 
 namespace Buoy.App.Services;
 
@@ -38,14 +39,12 @@ public sealed class PluginCatalogService
     }
 
     public static string DefaultCachePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Buoy",
+        BuoyPaths.DataRoot,
         "cache",
         "plugins.json");
 
     public static string DefaultIconsRoot => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Buoy",
+        BuoyPaths.DataRoot,
         "plugin-icons");
 
     public DateTime? LastUpdatedUtc { get; private set; }

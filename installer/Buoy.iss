@@ -1,10 +1,10 @@
 ; 小浮标 Windows 安装包
 ; 自包含版：build\publish.ps1
 ; 框架依赖版：build\publish.ps1 -FrameworkDependent（目标机需 .NET 10 桌面运行时）
-; 编译：ISCC.exe /DAppVersion=1.0.0 installer\Buoy.iss
+; 编译：ISCC.exe /DAppVersion=1.1.0 installer\Buoy.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.1.0"
 #endif
 
 #ifndef PublishDir
@@ -75,9 +75,6 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "立即运行{#AppName}"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\{#AppExeName}"; Check: ShouldRelaunch; Flags: nowait
-
-[UninstallDelete]
-Type: filesandordirs; Name: "{app}"
 
 [Code]
 const
@@ -153,7 +150,7 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  { 卸载只清理程序与自启项，保留 %APPDATA%\Buoy 中的用户数据 }
+  { 卸载只清理安装的程序与自启项；用户数据在安装目录的 data 文件夹（旧版在 %APPDATA%\Buoy），不清理 }
   if CurUninstallStep = usPostUninstall then
     RegDeleteValue(HKEY_CURRENT_USER, RunKey, RunValueName);
 end;

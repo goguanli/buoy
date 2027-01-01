@@ -19,7 +19,7 @@ namespace Buoy.App;
 
 public sealed class AppController : IDisposable
 {
-    private readonly EdgeBarWindow _bar;
+    private IResidentHost _host;
     private readonly MainWindow _panel;
     private readonly BoardViewModel _viewModel;
     private readonly TrayService _tray;
@@ -39,24 +39,17 @@ public sealed class AppController : IDisposable
     private bool _syncingPlacement;
     private bool _disposed;
 
-    public AppController(EdgeBarWindow bar, MainWindow panel, BoardViewModel viewModel, TrayService tray)
+    public AppController(MainWindow panel, BoardViewModel viewModel, TrayService tray)
     {
-        _bar = bar;
         _panel = panel;
         _viewModel = viewModel;
         _tray = tray;
         _stickies = new StickyNoteManager(viewModel);
         _plugins = new PluginHost(viewModel);
+        _host = CreateHost();
 
-        _bar.BoardRequested += OnBarBoardRequested;
-        _bar.BoardPresetRequested += OnBarBoardPresetRequested;
-        _bar.ManagePluginsRequested += OnBarManagePluginsRequested;
-        _bar.NewTaskRequested += OnBarNewTaskRequested;
         _panel.TaskStickyRequested += OnTaskStickyRequested;
         _stickies.OpenTaskRequested += OnStickyOpenTask;
-        _bar.TaskOpenRequested += OnBarTaskOpenRequested;
-        _bar.PlacementChanged += OnBarPlacementChanged;
-        _bar.PluginRequested += OnPluginRequested;
         _panel.OpenPluginRequested += OnPanelOpenPluginRequested;
         _panel.RescanPluginsRequested += OnPanelRescanPluginsRequested;
         _panel.RefreshPluginCatalogRequested += OnPanelRefreshPluginCatalogRequested;
@@ -76,19 +69,11 @@ public sealed class AppController : IDisposable
         _panel.ApplyRemoteContent(_contentService.LoadCached());
         _catalogEntries = _catalogService.LoadCached();
         _viewModel.Reload();
-        _bar.SetPlacement(
-            _viewModel.BarEdge,
-            _viewModel.BarFloating,
-            _viewModel.BarFloatLeft,
-            _viewModel.BarFloatTop,
-            _viewModel.BarHorizontal);
-        UpdateBar();
-        _bar.Show();
-        _bar.ShowBar();
+        StartHost();
         _stickies.Restore();
         _plugins.Load();
         _viewModel.LoadPluginItems(_plugins.ManagedItems);
-        _bar.SetPlugins(_plugins.BarItems);
+        _host.SetPlugins(_plugins.BarItems);
         ApplyCatalogState();
         QueueCatalogIcons(_catalogEntries);
         _remoteTimer.Start();
@@ -96,21 +81,90 @@ public sealed class AppController : IDisposable
         _panel.StartStartupUpdateCheck();
     }
 
+    // 桌面上只留一个入口：按「驻留形态」建边条或桌宠，两边发同一组请求
+    private IResidentHost CreateHost()
+    {
+        IResidentHost host = _viewModel.IsPetForm ? new PetWindow(_viewModel) : new EdgeBarWindow(_viewModel);
+        host.BoardRequested += OnBarBoardRequested;
+        host.BoardPresetRequested += OnBarBoardPresetRequested;
+        host.ManagePluginsRequested += OnBarManagePluginsRequested;
+        host.NewTaskRequested += OnBarNewTaskRequested;
+        host.TaskOpenRequested += OnBarTaskOpenRequested;
+        host.PluginRequested += OnPluginRequested;
+        switch (host)
+        {
+            case EdgeBarWindow bar:
+                bar.PlacementChanged += OnBarPlacementChanged;
+                break;
+            case PetWindow pet:
+                pet.FormSwitchRequested += OnPetFormSwitchRequested;
+                pet.ExitRequested += OnTrayExit;
+                break;
+        }
+
+        _tray.ToggleLabel = _viewModel.IsPetForm ? "显示 / 隐藏阿标" : "显示 / 隐藏边条";
+        return host;
+    }
+
+    private void DetachHost(IResidentHost host)
+    {
+        host.BoardRequested -= OnBarBoardRequested;
+        host.BoardPresetRequested -= OnBarBoardPresetRequested;
+        host.ManagePluginsRequested -= OnBarManagePluginsRequested;
+        host.NewTaskRequested -= OnBarNewTaskRequested;
+        host.TaskOpenRequested -= OnBarTaskOpenRequested;
+        host.PluginRequested -= OnPluginRequested;
+        switch (host)
+        {
+            case EdgeBarWindow bar:
+                bar.PlacementChanged -= OnBarPlacementChanged;
+                break;
+            case PetWindow pet:
+                pet.FormSwitchRequested -= OnPetFormSwitchRequested;
+                pet.ExitRequested -= OnTrayExit;
+                break;
+        }
+    }
+
+    private void StartHost()
+    {
+        if (_host is EdgeBarWindow bar)
+        {
+            bar.SetPlacement(
+                _viewModel.BarEdge,
+                _viewModel.BarFloating,
+                _viewModel.BarFloatLeft,
+                _viewModel.BarFloatTop,
+                _viewModel.BarHorizontal);
+        }
+
+        UpdateBar();
+        _host.KeepVisible = _panel.IsVisible;
+        _host.Show();
+        _host.ShowBar();
+        _host.SetPlugins(_plugins.BarItems);
+    }
+
+    // 切换形态 = 关旧的、建新的；数据和插件重放一遍，边条的贴边位置、桌宠的位置各自记着
+    private void SwitchHost()
+    {
+        DetachHost(_host);
+        _host.Close();
+        _host = CreateHost();
+        StartHost();
+    }
+
+    private void OnPetFormSwitchRequested(object? sender, EventArgs e) => _viewModel.BarForm = "edge";
+
     public void Dispose()
     {
         _disposed = true;
         _remoteTimer.Stop();
         _remoteTimer.Tick -= OnRemoteTimerTick;
         _remoteCts.Cancel();
-        _bar.BoardRequested -= OnBarBoardRequested;
-        _bar.BoardPresetRequested -= OnBarBoardPresetRequested;
-        _bar.ManagePluginsRequested -= OnBarManagePluginsRequested;
-        _bar.NewTaskRequested -= OnBarNewTaskRequested;
+        DetachHost(_host);
         _panel.TaskStickyRequested -= OnTaskStickyRequested;
         _stickies.OpenTaskRequested -= OnStickyOpenTask;
-        _bar.TaskOpenRequested -= OnBarTaskOpenRequested;
-        _bar.PlacementChanged -= OnBarPlacementChanged;
-        _bar.PluginRequested -= OnPluginRequested;
         _panel.OpenPluginRequested -= OnPanelOpenPluginRequested;
         _panel.RescanPluginsRequested -= OnPanelRescanPluginsRequested;
         _panel.RefreshPluginCatalogRequested -= OnPanelRefreshPluginCatalogRequested;
@@ -125,7 +179,7 @@ public sealed class AppController : IDisposable
 
         _stickies.Dispose();
         _plugins.Dispose();
-        _bar.Close();
+        _host.Close();
         _panel.AllowClose();
         _panel.Close();
         _tray.Dispose();
@@ -199,7 +253,7 @@ public sealed class AppController : IDisposable
     {
         _plugins.Load();
         _viewModel.LoadPluginItems(_plugins.ManagedItems);
-        _bar.SetPlugins(_plugins.BarItems);
+        _host.SetPlugins(_plugins.BarItems);
         ApplyCatalogState();
     }
 
@@ -664,10 +718,10 @@ public sealed class AppController : IDisposable
 
     private void OnPanelVisibilityChanged(object? sender, DependencyPropertyChangedEventArgs e)
     {
-        _bar.KeepVisible = _panel.IsVisible;
+        _host.KeepVisible = _panel.IsVisible;
         if (_panel.IsVisible)
         {
-            _bar.ShowBar();
+            _host.ShowBar();
         }
     }
 
@@ -682,13 +736,20 @@ public sealed class AppController : IDisposable
             UpdateBar();
         }
 
-        if (e.PropertyName is nameof(BoardViewModel.BarEdge) && !_syncingPlacement)
+        if (e.PropertyName == nameof(BoardViewModel.BarForm))
+        {
+            SwitchHost();
+        }
+
+        if (e.PropertyName is nameof(BoardViewModel.BarEdge)
+            && !_syncingPlacement
+            && _host is EdgeBarWindow { } bar)
         {
             var edge = _viewModel.BarEdge;
             if (edge.Length > 0)
             {
                 var horizontal = edge is "top" or "bottom";
-                _bar.SetPlacement(edge, false, 0, 0, horizontal);
+                bar.SetPlacement(edge, false, 0, 0, horizontal);
                 _syncingPlacement = true;
                 try
                 {
@@ -704,7 +765,7 @@ public sealed class AppController : IDisposable
 
     private void UpdateBar()
     {
-        _bar.SetState(
+        _host.SetState(
             _viewModel.TotalTasks,
             _viewModel.OpenTasks,
             _viewModel.OverdueCount,
@@ -715,14 +776,14 @@ public sealed class AppController : IDisposable
 
     private void OnTrayToggleBar(object? sender, EventArgs e)
     {
-        if (_bar.IsVisible)
+        if (_host.IsVisible)
         {
-            _bar.Hide();
+            _host.Hide();
             return;
         }
 
-        _bar.Show();
-        _bar.ShowBar();
+        _host.Show();
+        _host.ShowBar();
     }
 
     private void OnTrayExit(object? sender, EventArgs e) => Exit();
@@ -731,6 +792,13 @@ public sealed class AppController : IDisposable
     {
         _viewModel.Reload();
         _panel.ShowNearEdge();
+
+        // 桌宠选了「不挡窗口」会被最大化的窗口盖住：主界面已经开着时不会有可见性变化，
+        // 所以这里直接叫它到前面（跳一下）。
+        if (_host is PetWindow)
+        {
+            _host.ShowBar();
+        }
     }
 
     private void Exit()

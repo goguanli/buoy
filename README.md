@@ -46,8 +46,8 @@
 
 从 [Gitee Releases](https://gitee.com/goguanli/buoy/releases) 或 [GitHub Releases](https://github.com/goguanli/buoy/releases) 下载 `Buoy-<版本>-win-x64-setup.exe` 并运行安装即可。安装包已内置 .NET 10 运行时，无需另行安装。
 
-- 安装目录：`%LOCALAPPDATA%\Programs\Buoy`
-- 用户数据：`%APPDATA%\Buoy\buoy.db`
+- 安装目录：`%LOCALAPPDATA%\Programs\Buoy`（安装时可改选其它磁盘，如 `D:\小浮标`）
+- 用户数据：`<安装目录>\data\buoy.db`，跟随安装目录；旧版 `%APPDATA%\Buoy` 的数据首次启动会自动搬迁过来
 - 环境要求：Windows 10 x64 / Windows 11 x64
 
 ## 从源码构建
@@ -72,15 +72,15 @@ powershell -ExecutionPolicy Bypass -File build\publish.ps1
 
 ## 插件
 
-- 内置插件位于程序目录的 `plugins\<插件 id>`，自定义插件可放到 `%APPDATA%\Buoy\plugins\<插件 id>`。
-- 插件数据保存在 `%APPDATA%\Buoy\plugin-data\<插件 id>`。
-- `samples\` 下包含示例插件源码，`src\Buoy.Plugins.Abstractions\` 定义了插件接口；运行 `build\install-plugins.ps1` 可把示例插件编译并安装到用户插件目录。
+- 内置插件位于程序目录的 `plugins\<插件 id>`，自定义插件可放到 `<安装目录>\data\plugins\<插件 id>`。
+- 插件数据保存在 `<安装目录>\data\plugin-data\<插件 id>`。
+- `samples\` 下包含示例插件源码，`src\Buoy.Plugins.Abstractions\` 定义了插件接口；运行 `build\install-plugins.ps1` 可把示例插件编译并安装到用户插件目录（`<安装目录>\data\plugins`，默认程序目录 `%LOCALAPPDATA%\Programs\Buoy`，用 `-AppDir` 可指定其它程序目录）。
 
 ## 数据与隐私
 
-- 任务、进度、记录和设置默认保存在本机 `%APPDATA%\Buoy\buoy.db`，核心功能离线可用，无需注册账号。
+- 任务、进度、记录和设置默认保存在安装目录下的 `data\buoy.db`，照片、插件与插件数据也在 `data` 内，跟着安装目录走（装到非系统盘时重装系统不丢数据），核心功能离线可用，无需注册账号。
 - 应用仅在检查更新、刷新插件目录或获取远程内容时访问网络。
-- 卸载程序不会删除 `%APPDATA%\Buoy` 下的用户数据。
+- 卸载程序只删除程序文件，不会删除安装目录下 `data` 中的用户数据。
 
 ## 开源协议
 

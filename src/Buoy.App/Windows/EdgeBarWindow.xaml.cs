@@ -15,7 +15,7 @@ using Buoy.App.ViewModels;
 
 namespace Buoy.App.Windows;
 
-public partial class EdgeBarWindow : Window
+public partial class EdgeBarWindow : Window, IResidentHost
 {
     private const double BarThickness = 58;
     private const double BarRadius = 20;
@@ -57,8 +57,14 @@ public partial class EdgeBarWindow : Window
         _viewModel = viewModel;
         VerticalPanel.DataContext = viewModel;
         HorizontalPanel.DataContext = viewModel;
-        VBarStages.ItemsSource = viewModel.BarStages;
         HBarStages.ItemsSource = viewModel.BarStages;
+        VCapsule.Stages = viewModel.BarStages;
+        VCapsule.BoardRequested += (_, _) => OpenBoardFromBar();
+        VCapsule.BoardPresetRequested += RequestBoardPreset;
+        VCapsule.NewTaskRequested += (_, _) => OpenNewTaskFromBar();
+        VCapsule.PluginMenuRequested += Capsule_PluginMenuRequested;
+        VCapsule.PinChanged += SetBarPinned;
+        VCapsule.StageUnpinRequested += id => _viewModel.UnpinBarStage(id);
         viewModel.BarStages.CollectionChanged += OnBarStagesChanged;
         SyncBarPins();
         foreach (var panel in new[] { VerticalPanel, HorizontalPanel })
@@ -112,9 +118,12 @@ public partial class EdgeBarWindow : Window
 
     private bool IsPinned => _viewModel.PanelPinned;
 
-    private void BarPin_Click(object sender, RoutedEventArgs e)
+    private void BarPin_Click(object sender, RoutedEventArgs e) =>
+        SetBarPinned(sender is ToggleButton { IsChecked: true });
+
+    private void SetBarPinned(bool pinned)
     {
-        _viewModel.BarPinned = sender is ToggleButton { IsChecked: true };
+        _viewModel.BarPinned = pinned;
         SyncBarPins();
         if (_viewModel.BarPinned)
         {
@@ -125,10 +134,9 @@ public partial class EdgeBarWindow : Window
     private void SyncBarPins()
     {
         var pinned = _viewModel.BarPinned;
-        VBarPin.IsChecked = pinned;
-        HBarPin.IsChecked = pinned;
         var tip = pinned ? "取消固定" : "固定面板";
-        VBarPin.ToolTip = tip;
+        VCapsule.SetPinned(pinned, tip);
+        HBarPin.IsChecked = pinned;
         HBarPin.ToolTip = tip;
     }
 
@@ -189,10 +197,7 @@ public partial class EdgeBarWindow : Window
 
     public void SetState(int total, int open, int overdue, int urgent)
     {
-        CountText.Text = total.ToString();
-        OpenText.Text = open.ToString();
-        OverdueText.Text = overdue.ToString();
-        UrgentText.Text = urgent.ToString();
+        VCapsule.SetState(total, open, overdue, urgent);
         HCountText.Text = total.ToString();
         HOpenText.Text = open.ToString();
         HOverdueText.Text = overdue.ToString();
@@ -200,8 +205,6 @@ public partial class EdgeBarWindow : Window
 
         var hasOverdue = overdue > 0;
         var hasUrgent = urgent > 0;
-        VOverdueGroup.Visibility = hasOverdue ? Visibility.Visible : Visibility.Collapsed;
-        VUrgentGroup.Visibility = hasUrgent ? Visibility.Visible : Visibility.Collapsed;
         HOverdueGroup.Visibility = hasOverdue ? Visibility.Visible : Visibility.Collapsed;
         HUrgentGroup.Visibility = hasUrgent ? Visibility.Visible : Visibility.Collapsed;
 
@@ -258,6 +261,15 @@ public partial class EdgeBarWindow : Window
         _timer.Start();
     }
 
+    // 换成桌宠形态后这个窗口会被关掉：别让看板 VM 一直攥着它
+    protected override void OnClosed(EventArgs e)
+    {
+        _timer.Stop();
+        _hoverCloseTimer.Stop();
+        _viewModel.BarStages.CollectionChanged -= OnBarStagesChanged;
+        base.OnClosed(e);
+    }
+
     private void OnBarStagesChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         UpdateStageViews();
@@ -308,23 +320,10 @@ public partial class EdgeBarWindow : Window
     private double MeasureVerticalLength(Rect work)
     {
         var max = Math.Max(PillMinLength, work.Height - 24);
-        VBarStageScroller.MaxHeight = double.PositiveInfinity;
-        VerticalBar.InvalidateMeasure();
-        VerticalBar.Measure(new Size(BarThickness, double.PositiveInfinity));
-        var desired = VerticalBar.DesiredSize.Height;
+        var desired = VCapsule.MeasureHeight(max);
         if (double.IsNaN(desired) || desired <= 0)
         {
             desired = PillMinLength;
-        }
-
-        if (desired > max)
-        {
-            var margin = VBarStageScroller.Margin.Top + VBarStageScroller.Margin.Bottom;
-            var available = VBarStageScroller.DesiredSize.Height - (desired - max) - margin;
-            VBarStageScroller.MaxHeight = Math.Max(0, available);
-            VerticalBar.InvalidateMeasure();
-            VerticalBar.Measure(new Size(BarThickness, double.PositiveInfinity));
-            desired = VerticalBar.DesiredSize.Height;
         }
 
         return Math.Clamp(Math.Ceiling(desired), PillMinLength, max);
@@ -532,7 +531,7 @@ public partial class EdgeBarWindow : Window
         {
             if (ReferenceEquals(sender, VerticalBar))
             {
-                VerticalDropOverlay.Visibility = Visibility.Visible;
+                VCapsule.ShowDropOverlay(true);
             }
             else
             {
@@ -558,19 +557,23 @@ public partial class EdgeBarWindow : Window
 
     private void HideDropOverlays()
     {
-        VerticalDropOverlay.Visibility = Visibility.Collapsed;
+        VCapsule.ShowDropOverlay(false);
         HorizontalDropOverlay.Visibility = Visibility.Collapsed;
     }
 
-    private void AddButton_Click(object sender, RoutedEventArgs e)
+    private void AddButton_Click(object sender, RoutedEventArgs e) => OpenNewTaskFromBar();
+
+    // ＋ 按钮 = 直接打开空白新建任务窗口；原边条面板改由双击边条空白处展开
+    private void OpenNewTaskFromBar()
     {
-        // ＋ 按钮 = 直接打开空白新建任务窗口；原边条面板改由双击边条空白处展开
         Collapse();
         NewTaskRequested?.Invoke(this, EventArgs.Empty);
     }
 
     // 直接打开主界面（看板），不用先点统计胶囊再进“打开完整看板”
-    private void BoardButton_Click(object sender, RoutedEventArgs e)
+    private void BoardButton_Click(object sender, RoutedEventArgs e) => OpenBoardFromBar();
+
+    private void OpenBoardFromBar()
     {
         Collapse();
         BoardRequested?.Invoke(this, EventArgs.Empty);
@@ -579,8 +582,8 @@ public partial class EdgeBarWindow : Window
     public void SetPlugins(IReadOnlyList<PluginBarItem> plugins)
     {
         _plugins = plugins;
+        VCapsule.ShowPlugins(plugins.Count > 0);
         var visibility = plugins.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        VPluginGroup.Visibility = visibility;
         HPluginGroup.Visibility = visibility;
         SchedulePillLengthUpdate();
     }
@@ -588,7 +591,15 @@ public partial class EdgeBarWindow : Window
     private void PluginMenuButton_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
-        if (_plugins.Count == 0 || sender is not FrameworkElement anchor)
+        TogglePluginFlyout(sender as FrameworkElement);
+    }
+
+    private void Capsule_PluginMenuRequested(object? sender, EventArgs e) =>
+        TogglePluginFlyout(sender as FrameworkElement);
+
+    private void TogglePluginFlyout(FrameworkElement? anchor)
+    {
+        if (_plugins.Count == 0 || anchor is null)
         {
             return;
         }

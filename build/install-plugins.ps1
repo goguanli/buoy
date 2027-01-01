@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$Configuration = "Release",
+    [string]$AppDir = (Join-Path $env:LOCALAPPDATA "Programs\Buoy"),
     [switch]$Uninstall
 )
 
@@ -12,7 +13,7 @@ if (-not (Test-Path $dotnet)) {
     $dotnet = (Get-Command dotnet.exe -ErrorAction Stop).Source
 }
 
-$pluginsRoot = Join-Path $env:APPDATA "Buoy\plugins"
+$pluginsRoot = Join-Path $AppDir "data\plugins"
 $artifacts = Join-Path $root "artifacts\plugins"
 $projects = @(
     "Buoy.Sample.Meal",

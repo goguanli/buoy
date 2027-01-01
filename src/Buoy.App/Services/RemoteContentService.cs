@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Buoy.Data;
 
 namespace Buoy.App.Services;
 
@@ -31,8 +32,7 @@ public sealed class RemoteContentService
     }
 
     public static string DefaultCachePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Buoy",
+        BuoyPaths.DataRoot,
         "cache",
         "content.json");
 

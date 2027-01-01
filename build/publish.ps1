@@ -16,7 +16,7 @@ if (-not (Test-Path $dotnet)) {
 $project = Join-Path $root "src\Buoy.App\Buoy.App.csproj"
 [xml]$projectXml = Get-Content $project
 $version = ($projectXml.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
-if (-not $version) { $version = "1.0.0" }
+if (-not $version) { $version = "1.1.0" }
 
 $publishDir = if ($FrameworkDependent) {
     Join-Path $root "artifacts\publish\win-x64-framework"

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>小浮标 · 桌宠改名阿标与默认形态设计稿</title>
+<style>
+  :root {
+    --bg: #eef2f8;
+    --accent: #2f6feb;
+    --accent-text: #2960d0;
+    --accent-soft: #ebf1fe;
+    --accent-line: #c7d8fa;
+    --text: #101828;
+    --muted: #5f6c82;
+    --faint: #7d8a9e;
+    --line: #e4eaf2;
+    --shadow: 0 18px 50px rgba(15, 23, 42, .14), 0 2px 8px rgba(15, 23, 42, .04);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    color: var(--text); -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(1000px 520px at 8% -6%, #e1ebff 0%, rgba(225, 235, 255, 0) 60%),
+      radial-gradient(900px 480px at 100% 0%, #e9f0ff 0%, rgba(233, 240, 255, 0) 58%),
+      var(--bg);
+  }
+  .page { max-width: 1120px; margin: 0 auto; padding: 34px 20px 72px; }
+  .kicker { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(47,111,235,.1); border: 1px solid rgba(47,111,235,.28); color: var(--accent); font-size: 11px; letter-spacing: .6px; }
+  .kicker::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  h1 { margin: 14px 0 8px; font-size: 28px; letter-spacing: -.4px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .sub { margin: 0 0 24px; max-width: 900px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+  .section { margin-top: 28px; }
+  .cap { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 10px; flex-wrap: wrap; }
+  .cap .no { flex: none; width: 24px; height: 24px; border-radius: 8px; display: inline-grid; place-items: center;
+    font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); align-self: center; }
+  .cap .name { font-size: 14px; font-weight: 600; }
+  .cap .desc { font-size: 11.5px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 20px; align-items: start; }
+  .card { background: #fff; border: 1px solid #dce3ee; border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+  .pad { padding: 18px 20px; }
+  .pad h3 { margin: 0 0 10px; font-size: 13px; }
+  .pad ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.9; }
+  .pad ul b { color: var(--text); font-weight: 600; }
+  .pad code { font-family: Consolas, monospace; font-size: 11px; background: #f2f5fa; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; color: #36445c; }
+
+  .settings { padding: 6px 22px 14px; }
+  .s-title { padding: 16px 0 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .s-title .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; }
+  .row .t { font-size: 12.5px; }
+  .row .d { margin-top: 3px; font-size: 10.5px; color: var(--muted); line-height: 1.6; }
+  .combo { position: relative; width: 132px; flex: none; }
+  .combo-btn { height: 32px; border-radius: 8px; border: 1px solid #cfd9e8; background: #fff; padding: 0 10px;
+    display: flex; align-items: center; justify-content: space-between; font-size: 12px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .combo-btn .chev { color: var(--faint); font-size: 10px; }
+  .combo-menu { position: absolute; left: 0; right: 0; top: 36px; background: #fff; border: 1px solid #cfd9e8; border-radius: 8px;
+    box-shadow: 0 12px 28px rgba(15,23,42,.18); padding: 4px; z-index: 2; }
+  .combo-item { height: 30px; border-radius: 6px; padding: 0 9px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text); }
+  .combo-item.on { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+  .combo-item .tick { font-size: 11px; }
+  .combo-item .tag { font-size: 10px; color: var(--faint); font-weight: 400; margin-left: 6px; }
+  .row.ghost { opacity: .55; }
+  .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent-text); font-size: 10.5px; font-weight: 600; border: 1px solid var(--accent-line); }
+
+  .tray { padding: 14px 18px 18px; }
+  .tray-card { max-width: 260px; border: 1px solid #cfd9e8; border-radius: 10px; background: #fff;
+    box-shadow: 0 14px 34px rgba(15,23,42,.16); padding: 6px; }
+  .tray-item { height: 32px; border-radius: 6px; padding: 0 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .tray-item.hl { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+  .tray-item .glyph { width: 14px; text-align: center; color: var(--faint); font-size: 11px; }
+  .tray-item.hl .glyph { color: var(--accent); }
+  .tray-sep { height: 1px; background: var(--line); margin: 5px 6px; }
+  .tray-label { padding: 0 10px 6px; font-size: 10.5px; color: var(--faint); }
+  .tray-wrap { display: flex; gap: 22px; flex-wrap: wrap; }
+  .tray-col { flex: 1 1 220px; }
+  .tray-col .cap2 { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+
+  .before-after { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px; }
+  .ba { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fbfcfe; }
+  .ba .k { font-size: 10.5px; color: var(--faint); margin-bottom: 6px; }
+  .ba .v { color: var(--muted); line-height: 1.7; }
+  .ba.now .v { color: var(--text); }
+
+  @media (max-width: 900px) {
+    h1 { font-size: 24px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 24px 14px 56px; }
+    .combo { width: 104px; }
+    .before-after { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="kicker">驻留形态 · 文案与默认值 · 2027-01-01</span>
+  <h1>桌宠改名「<em>阿标</em>」，新装默认就是阿标形态</h1>
+  <p class="sub">界面里所有用户可见的「桌宠」改叫「阿标」（这是它的名字）；首次安装 / 没有保存过形态设置时，默认驻留形态从边条改为阿标形态。之前明确选过「边条」的用户保持边条不变；数据格式、设置键（<code>bar.form = edge / pet</code>）与其它功能都不动。</p>
+
+  <div class="section grid">
+    <div>
+      <div class="cap"><span class="no">1</span><span class="name">设置 → 通用 → 驻留形态</span><span class="desc">改名的 4 处文案；默认选中「阿标」</span></div>
+      <div class="card">
+        <div class="settings">
+          <div class="s-title"><span class="dot"></span>通用</div>
+          <div class="row">
+            <div>
+              <div class="t">驻留形态</div>
+              <div class="d">桌面上留一个入口：贴边的边条，或一只跟着任务变表情的阿标</div>
+            </div>
+            <div class="combo">
+              <div class="combo-btn"><span id="formValue">阿标</span><span class="chev">▾</span></div>
+              <div class="combo-menu" role="listbox" aria-label="驻留形态">
+                <div class="combo-item" data-form="edge" role="option" aria-selected="false"><span>边条</span></div>
+                <div class="combo-item on" data-form="pet" role="option" aria-selected="true"><span>阿标<span class="tag">默认</span></span><span class="tick">✓</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="row ghost">
+            <div>
+              <div class="t">边条位置</div>
+              <div class="d">拖到屏幕边缘自动吸附，拖到中间自由悬浮，位置会被记住</div>
+            </div>
+            <span class="pill">选「边条」时显示</span>
+          </div>
+          <div class="row">
+            <div>
+              <div class="t">阿标位置</div>
+              <div class="d">按住阿标拖到任意位置，位置会被记住</div>
+            </div>
+            <span class="pill">当前形态：阿标</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="cap"><span class="no">2</span><span class="name">托盘菜单文字</span><span class="desc">第二项随形态变化，桌宠形态改叫阿标</span></div>
+      <div class="card">
+        <div class="tray">
+          <div class="tray-wrap">
+            <div class="tray-col">
+              <div class="cap2">阿标形态（新装默认）</div>
+              <div class="tray-card">
+                <div class="tray-item"><span class="glyph">▦</span><span>打开小浮标</span></div>
+                <div class="tray-item"><span class="glyph">＋</span><span>添加任务</span></div>
+                <div class="tray-item hl"><span class="glyph">◉</span><span>显示 / 隐藏阿标</span></div>
+                <div class="tray-sep"></div>
+                <div class="tray-item"><span class="glyph">⏻</span><span>退出小浮标</span></div>
+              </div>
+            </div>
+            <div class="tray-col">
+              <div class="cap2">边条形态（手动选过才进入）</div>
+              <div class="tray-card">
+                <div class="tray-item"><span class="glyph">▦</span><span>打开小浮标</span></div>
+                <div class="tray-item"><span class="glyph">＋</span><span>添加任务</span></div>
+                <div class="tray-item hl"><span class="glyph">◉</span><span>显示 / 隐藏边条</span></div>
+                <div class="tray-sep"></div>
+                <div class="tray-item"><span class="glyph">⏻</span><span>退出小浮标</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section grid">
+    <div class="card pad">
+      <h3>改了什么</h3>
+      <div class="before-after">
+        <div class="ba">
+          <div class="k">之前</div>
+          <div class="v">桌宠 · 桌宠位置 · 按住桌宠拖动 · 显示 / 隐藏桌宠<br>新装默认：边条</div>
+        </div>
+        <div class="ba now">
+          <div class="k">现在</div>
+          <div class="v">阿标 · 阿标位置 · 按住阿标拖动 · 显示 / 隐藏阿标<br>新装默认：阿标</div>
+        </div>
+      </div>
+    </div>
+    <div class="card pad">
+      <h3>边界与兼容</h3>
+      <ul>
+        <li><b>只改可见文案</b>：右键菜单「切换为边条」、退出项、胶囊、动画等其它功能都不动。</li>
+        <li><b>默认值</b>：没有 <code>bar.form</code> 或值非法时按阿标处理；<code>bar.form=edge</code> 的老用户仍是边条。</li>
+        <li><b>设置键不变</b>：仍写 <code>bar.form</code> 为 <code>pet</code> / <code>edge</code>，旧数据与图标、位置设置照常读取。</li>
+        <li><b>内部命名不变</b>：类名、服务、设置键不改，避免动到已确定的功能。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  function selftest() {
+    var out = [], fails = 0;
+    function check(name, ok) { out.push((ok ? 'PASS ' : 'FAIL ') + name); if (!ok) fails++; }
+    var text = document.body.innerText;
+    var uiText = document.querySelector('.settings').innerText + '\n' + document.querySelector('.tray').innerText;
+    check('设置与托盘 mock 不再出现「桌宠」', uiText.indexOf('桌宠') === -1);
+    check('驻留形态说明使用「阿标」', text.indexOf('一只跟着任务变表情的阿标') >= 0);
+    check('下拉有「阿标」选项且默认选中', document.querySelector('.combo-item.on').dataset.form === 'pet' && document.querySelector('.combo-item.on').innerText.indexOf('阿标') >= 0);
+    check('阿标位置文案', text.indexOf('阿标位置') >= 0 && text.indexOf('按住阿标拖到任意位置，位置会被记住') >= 0);
+    check('托盘文案为「显示 / 隐藏阿标」', uiText.indexOf('显示 / 隐藏阿标') >= 0 && uiText.indexOf('显示 / 隐藏边条') >= 0);
+    check('备用选项为「边条」', document.querySelector('.combo-item[data-form="edge"]').innerText.trim() === '边条');
+    var summary = (fails === 0 ? 'PASS' : 'FAIL') + ' · ' + (out.length - fails) + '/' + out.length + ' · 桌宠改名阿标设计稿';
+    document.title = summary;
+    return { fails: fails, results: out };
+  }
+  window.__renameDemo = { selftest: selftest };
+  if (location.hash.indexOf('selftest') >= 0) selftest();
+})();
+</script>
+</body>
+</html>
