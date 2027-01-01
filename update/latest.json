@@ -1,9 +1,9 @@
 {
-    "version":  "1.0.0",
-    "url":  "https://gitee.com/goguanli/buoy/releases/download/v1.0.0/Buoy-1.0.0-win-x64-setup.exe",
+    "version":  "1.1.0",
+    "url":  "https://gitee.com/goguanli/buoy/releases/download/v1.1.0/Buoy-1.1.0-win-x64-setup.exe",
     "mirrors":  [
-                    "https://github.com/goguanli/buoy/releases/download/v1.0.0/Buoy-1.0.0-win-x64-setup.exe"
+                    "https://github.com/goguanli/buoy/releases/download/v1.1.0/Buoy-1.1.0-win-x64-setup.exe"
                 ],
-    "sha256":  "7500392c48f6e28fb1957d54e7189a966ea2bf6b6fc518a6253e60f65544ae27",
+    "sha256":  "76fbbd3211856db654614aa029f5464ff3fb15020c05077d36a322c2e1addb48",
     "notes":  ""
 }
